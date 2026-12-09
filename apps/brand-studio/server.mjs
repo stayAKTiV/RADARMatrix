@@ -8,6 +8,7 @@ import { BrandGateway } from '../mcp-server/src/runtime/brand-gateway.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || '0.0.0.0';
 const workspaceId = process.env.RADARMATRIX_WORKSPACE_ID || 'w_dev';
 const runtimeMode = process.env.RADARMATRIX_RUNTIME_MODE || 'development';
 const callerId = process.env.RADARMATRIX_CALLER_ID || (runtimeMode === 'development' ? 'admin_123' : '');
@@ -129,8 +130,8 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
 if (process.env.RADARMATRIX_NO_LISTEN !== '1') {
   const runtime = await createRuntime();
   const server = createServer(createRequestHandler(runtime));
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`RADARMatrix Brand Studio running at http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    console.log(`RADARMatrix Brand Studio running at http://${host}:${port}`);
     console.log(`Workspace storage: ${runtime.storageMode}`);
     console.log(`Development caller: ${callerId || 'not configured'}`);
   });
