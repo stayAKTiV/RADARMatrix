@@ -415,6 +415,25 @@ export async function runAllTests() {
     assert.equal(tasks[0].status, 'DEAD_LETTER', 'unwired executor must dead-letter honestly');
   });
 
+  await checkAsync('Worker entry: unwired-executor failure classification is deterministic even for ids containing error-code digits', async () => {
+    const shim = freshD1();
+    const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
+    const queue = createD1TaskQueue(shim, {});
+    // Regression: error classification scans messages; random task ids can
+    // contain digit sequences (503/500/401/429) that resemble error codes.
+    // Such ids must never flip a PERMANENT failure into a retry.
+    for (const id of ['task_503_regression', 'task_500_regression', 'task_401_regression', 'task_429_regression']) {
+      await queue.enqueue({ id, kind: 'agent.plan', agentId: 'radarforge_engineering_orchestrator', input: { request: 'x' }, priority: 'P2' });
+    }
+    await workerEntry.queue({ messages: [{ id: 'msg-digits', body: {} }] }, env);
+    const tasks = shim.db.prepare('SELECT * FROM agent_tasks ORDER BY task_id').all();
+    assert.equal(tasks.length, 4);
+    for (const task of tasks) {
+      assert.equal(task.status, 'DEAD_LETTER', `${task.task_id} must dead-letter permanently, never retry`);
+      assert.equal(JSON.parse(task.last_error_json).class, 'PERMANENT');
+    }
+  });
+
   console.log(`D1 event gateway tests: ${passed} passed, ${failed} failed`);
   return { failed };
 }

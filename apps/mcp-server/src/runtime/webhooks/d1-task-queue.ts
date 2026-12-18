@@ -103,7 +103,7 @@ export function createD1TaskQueue(
 
   async function findRow(taskId: string) {
     const row = await first("SELECT * FROM agent_tasks WHERE task_id = ?", taskId);
-    if (!row) throw new D1StoreError("TASK_NOT_FOUND", `No task with id: ${taskId}`, { taskId });
+    if (!row) throw new D1StoreError("TASK_NOT_FOUND", "Task not found", { taskId });
     return row;
   }
 
@@ -235,7 +235,7 @@ export function createD1TaskQueue(
     async advanceCycle(id: string, { workerId = null }: { workerId?: string | null } = {}) {
       return mutateTask(id, (task) => {
         if (workerId && task.lease && task.lease.workerId !== workerId) {
-          throw new D1StoreError("LEASE_OWNER_MISMATCH", `Task ${id} is leased to another worker`, { taskId: id });
+          throw new D1StoreError("LEASE_OWNER_MISMATCH", "Task is leased to another worker", { taskId: id });
         }
         let updated: Record<string, any>;
         try {
@@ -287,7 +287,7 @@ export function createD1TaskQueue(
           throw new D1StoreError("NOT_RUNNING", `Cannot checkpoint a task in status ${task.status}`, { taskId: id });
         }
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new D1StoreError("LEASE_OWNER_MISMATCH", `Task ${id} is leased to another worker`, { taskId: id });
+          throw new D1StoreError("LEASE_OWNER_MISMATCH", "Task is leased to another worker", { taskId: id });
         }
         task.checkpoint = { at: now().toISOString(), workerId, data: data || null };
         logEvent(task, "checkpoint", { workerId });
@@ -297,7 +297,7 @@ export function createD1TaskQueue(
     async complete(id: string, { workerId, result = null, verification = null }: { workerId: string; result?: unknown; verification?: unknown }) {
       return mutateTask(id, (task) => {
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new D1StoreError("LEASE_OWNER_MISMATCH", `Task ${id} is leased to another worker`, { taskId: id });
+          throw new D1StoreError("LEASE_OWNER_MISMATCH", "Task is leased to another worker", { taskId: id });
         }
         task.result = result;
         task.verification = verification;
@@ -310,7 +310,7 @@ export function createD1TaskQueue(
     async fail(id: string, { workerId, error, cancel = false }: { workerId: string; error: unknown; cancel?: boolean }) {
       const updated = await mutateTask(id, (task) => {
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new D1StoreError("LEASE_OWNER_MISMATCH", `Task ${id} is leased to another worker`, { taskId: id });
+          throw new D1StoreError("LEASE_OWNER_MISMATCH", "Task is leased to another worker", { taskId: id });
         }
         task.lease = null;
         const errorClass = loop.classifyError(error);
@@ -388,7 +388,7 @@ export function createD1TaskQueue(
       }
       const row = await findRow(id);
       if (row.status !== "APPROVAL_WAITING") {
-        throw new D1StoreError("NOT_AWAITING_APPROVAL", `Task ${id} is not awaiting approval`);
+        throw new D1StoreError("NOT_AWAITING_APPROVAL", "Task is not awaiting approval", { taskId: id });
       }
       return mutateTask(id, (task) => {
         task.approval = { decision, approverId, reason: reason || null, at: now().toISOString() };

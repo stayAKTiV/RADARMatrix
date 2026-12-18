@@ -80,9 +80,13 @@ function getRuntime(env: EventGatewayEnv): GatewayRuntime {
 }
 
 /** Honest fail-closed executor used when no executor is wired. */
-function unconfiguredExecutor(task: { id?: string }): Promise<never> {
+function unconfiguredExecutor(): Promise<never> {
+  // Deliberately no task id in the message: error classification scans the
+  // message, and random ids can contain digit sequences that resemble error
+  // codes (503/500/401/...), which would misclassify this PERMANENT failure
+  // as transient. The id stays in the task record, not the message.
   const error = new Error(
-    `No executor wired for task ${task?.id || "(unknown)"}: register executors in event-gateway-executors.ts before enabling processing`,
+    "No executor wired for task kind 'agent.plan': register executors in event-gateway-executors.ts before enabling processing",
   ) as Error & { code: string };
   error.code = "NO_EXECUTOR_CONFIGURED";
   return Promise.reject(error);
