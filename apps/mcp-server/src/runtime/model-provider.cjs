@@ -230,6 +230,78 @@ async function invoke(opts = {}) {
   };
 }
 
+/**
+ * Live connection check for the model-provider integration.
+ *
+ * Performs a real, minimal request against the first configured provider in
+ * the existing fallback chain and reports the honest outcome:
+ *
+ *   NOT_AUTHORIZED   catalogue record is not AUTHORIZED_VERIFIED / adapter missing
+ *   NOT_CONFIGURED   no provider in the catalog has its credential env var set
+ *   AVAILABLE        the provider answered a real request
+ *   UNREACHABLE      the request failed at the network/transport level
+ *   ERROR            the provider answered with an error status or invalid body
+ *
+ * The result never contains a credential value: every string is scrubbed.
+ * A check that did not run is never reported as AVAILABLE.
+ */
+async function checkConnection({ env = process.env, fetchImpl = globalThis.fetch, catalogueData = null, timeoutMs = 10000, preferredProviderId = null } = {}) {
+  const checkedAt = new Date().toISOString();
+  const auth = providerAuthorization({ catalogueData });
+  if (!auth.authorized) {
+    return { available: false, state: 'UNAVAILABLE', reason: auth.reason, providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
+  }
+  const available = availableProviders({ env, catalogueData });
+  if (available.providers.length === 0) {
+    return { available: false, state: 'UNAVAILABLE', reason: 'NOT_CONFIGURED', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
+  }
+  if (typeof fetchImpl !== 'function') {
+    return { available: false, state: 'UNAVAILABLE', reason: 'NO_FETCH', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
+  }
+  const secrets = collectSecrets(env);
+  const chain = llm.buildFallbackChain({ preferredProviderId, env });
+  if (chain.length === 0) {
+    return { available: false, state: 'UNAVAILABLE', reason: 'NOT_CONFIGURED', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
+  }
+  const entry = chain[0];
+  const startedAt = Date.now();
+  let timer = null;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new ModelProviderError('TIMEOUT', `Provider ${entry.providerId} timed out after ${timeoutMs}ms`)), timeoutMs);
+    });
+    const result = await Promise.race([
+      llm.chat({ providerId: entry.providerId, model: entry.model, messages: [{ role: 'user', content: 'ping' }], maxTokens: 1, env, fetchImpl }),
+      timeout,
+    ]);
+    clearTimeout(timer);
+    return {
+      available: true,
+      state: 'AVAILABLE',
+      reason: null,
+      providerId: entry.providerId,
+      model: result.model || entry.model,
+      latencyMs: Date.now() - startedAt,
+      checkedAt,
+      detail: null,
+    };
+  } catch (error) {
+    clearTimeout(timer);
+    const code = error?.code || 'UNKNOWN';
+    const transport = ['TIMEOUT', 'NETWORK_ERROR', 'FETCH_FAILED', 'ECONNREFUSED', 'ENOTFOUND'].includes(code) || error?.status == null;
+    return {
+      available: false,
+      state: 'UNAVAILABLE',
+      reason: transport ? 'UNREACHABLE' : 'ERROR',
+      providerId: entry.providerId,
+      model: entry.model,
+      latencyMs: Date.now() - startedAt,
+      checkedAt,
+      detail: scrub(error?.message || String(error), secrets),
+    };
+  }
+}
+
 module.exports = {
   ModelProviderError,
   CATALOGUE_RECORD_ID,
@@ -237,5 +309,6 @@ module.exports = {
   availableProviders,
   parseStructured,
   invoke,
+  checkConnection,
   scrub,
 };
