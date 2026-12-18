@@ -1,0 +1,23 @@
+name: API Vault Guard
+
+on:
+  pull_request:
+    paths:
+      - "api-vault/**"
+  push:
+    branches: [main]
+    paths:
+      - "api-vault/**"
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pynacl
+        run: pip install pynacl
+      - name: Verify registry/vault consistency and no plaintext secrets
+        run: python3 api-vault/check_vault.py
