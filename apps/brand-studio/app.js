@@ -369,7 +369,30 @@ async function loadAdmin() {
     const apprEl = document.querySelector('#admin-approvals');
     apprEl.replaceChildren();
     if (status.pendingApprovals.length === 0) apprEl.append(makeTextElement('p', 'agent-directory-empty', 'No pending skill approvals. The import workflow is stateless; records appear here when supplied.'));
-    else status.pendingApprovals.forEach((p) => apprEl.append(adminCard(p.name, p.skillId, p.action, [`lifecycle: ${p.lifecycle}`, `validation: ${p.validationStatus}`])));
+    else status.pendingApprovals.forEach((p) => {
+      const card = adminCard(p.name, p.skillId, p.action, [`lifecycle: ${p.lifecycle}`, `validation: ${p.validationStatus}`]);
+      const actions = document.createElement('div');
+      actions.className = 'approval-actions';
+      [['Approve', 'APPROVE'], ['Reject', 'REJECT']].forEach(([label, decision]) => {
+        const button = document.createElement('button');
+        button.className = decision === 'APPROVE' ? 'secondary-button' : 'danger-button';
+        button.textContent = label;
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            await api('/api/admin/approvals', { method: 'POST', body: JSON.stringify({ skillId: p.skillId, decision }) });
+            await loadAdmin();
+          } catch (error) {
+            button.disabled = false;
+            const note = makeTextElement('p', 'agent-directory-empty', `Decision failed: ${error.message}`);
+            actions.append(note);
+          }
+        });
+        actions.append(button);
+      });
+      card.append(actions);
+      apprEl.append(card);
+    });
   } catch (error) {
     agentsEl.replaceChildren(makeTextElement('p', 'agent-directory-empty', `Admin status unavailable: ${error.message}`));
   }
