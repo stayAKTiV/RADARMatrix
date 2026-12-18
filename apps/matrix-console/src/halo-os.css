@@ -214,9 +214,11 @@
 @media(max-height:500px) and (max-width:1000px) and (orientation:landscape){.halo-install-panel{top:calc(48px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));max-height:calc(100% - 60px - env(safe-area-inset-top))}}
 @media(min-width:1600px) and (min-aspect-ratio:16/9){.halo-install-panel{top:78px;right:28px;width:min(420px,calc(100% - 80px));padding:24px}.halo-install-checks p,.halo-install-instructions{font-size:15px}.halo-install-checks p{padding:14px 0}}
 
-/* Original RADARCharts wallpaper: full panorama on desktop, framed portrait crop on phones. */
-.halo-wallpaper{background-color:var(--h-bg);background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-wallpaper.webp'),radial-gradient(ellipse at 78% 18%,rgba(83,133,160,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover,cover,cover,cover;background-position:center,center,center,center;background-repeat:no-repeat}
-@media(max-width:760px) and (orientation:portrait){.halo-wallpaper{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-portrait.webp'),radial-gradient(ellipse at 78% 18%,rgba(83,133,160,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover,auto 82%,cover,cover;background-position:center,center,center,center}}
+/* Approved lime-on-black reference: terminal sphere on a black void, landscape on desktop, portrait on phones. */
+.halo-wallpaper{background-color:#000;background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-wallpaper.webp');background-size:cover,cover;background-position:center,center;background-repeat:no-repeat}
+@media(max-width:760px) and (orientation:portrait){.halo-wallpaper{background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-portrait.webp');background-size:cover,cover;background-position:center,center}}
+.halo-wallpaper.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-wallpaper.webp')}
+@media(max-width:760px) and (orientation:portrait){.halo-wallpaper.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-portrait.webp');background-size:cover,auto 82%,cover;background-position:center,center,center}}
 
 /* Layered glass glyphs: compact supplied MIT SVGs with a restrained, category-colored hover bloom. */
 .halo-glass-icon{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px rgba(4,8,14,.32))}
@@ -267,6 +269,7 @@
 .halo-gallery img{display:block;width:100%;height:120px;object-fit:cover}
 .halo-gallery figcaption{padding:7px 9px;font-size:9px;color:var(--h-text-dim)}
 .halo-settings-preview select,.halo-settings-preview input[type=checkbox]{background:var(--h-hairline);color:var(--h-white);border:1px solid var(--h-hairline);border-radius:var(--h-radius-sm);padding:3px 6px;font-size:10px}
-.halo-wallpaper.is-portrait{background-image:url('/assets/halo-stadium-portrait.webp')}
+.halo-wallpaper.is-portrait{background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-portrait.webp');background-size:cover,cover;background-position:center,center}
+.halo-wallpaper.is-portrait.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-portrait.webp')}
 .halo-reduce-motion *{animation:none!important;transition:none!important}
 @media(max-width:760px){.halo-gallery{grid-template-columns:1fr}}

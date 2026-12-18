@@ -46,16 +46,16 @@ function saveWindowState(state: WindowState) {
   }
 }
 
-type HaloSettings = { wallpaper: 'stadium' | 'portrait'; reduceMotion: boolean };
+type HaloSettings = { wallpaper: 'lime' | 'lime-portrait' | 'stadium' | 'portrait'; reduceMotion: boolean };
 
 function loadSettings(): HaloSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (raw) return { wallpaper: 'stadium', reduceMotion: false, ...JSON.parse(raw) };
+    if (raw) return { wallpaper: 'lime', reduceMotion: false, ...JSON.parse(raw) };
   } catch {
     // fall through to defaults
   }
-  return { wallpaper: 'stadium', reduceMotion: false };
+  return { wallpaper: 'lime', reduceMotion: false };
 }
 
 function getTime() {
@@ -212,7 +212,7 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
 
   return (
     <main ref={shellRef} className={`halo-shell ${settings.reduceMotion ? 'halo-reduce-motion' : ''}`} aria-label="Halo OS desktop">
-      <div className={`halo-wallpaper ${settings.wallpaper === 'portrait' ? 'is-portrait' : ''}`} />
+      <div className={`halo-wallpaper ${settings.wallpaper === 'lime-portrait' || settings.wallpaper === 'portrait' ? 'is-portrait' : ''} ${settings.wallpaper === 'stadium' || settings.wallpaper === 'portrait' ? 'is-stadium' : ''}`} />
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
         <div className="halo-top-brand"><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
@@ -284,14 +284,16 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
               <p>{selected.description}</p>
               {selected.destination.kind === 'surface' && selected.destination.surface === 'gallery' && (
                 <div className="halo-gallery">
-                  <figure><img src="/assets/halo-stadium-wallpaper.webp" alt="RADARCharts stadium wallpaper, landscape" loading="lazy" /><figcaption>RADARCharts stadium · landscape</figcaption></figure>
-                  <figure><img src="/assets/halo-stadium-portrait.webp" alt="RADARCharts stadium wallpaper, portrait" loading="lazy" /><figcaption>RADARCharts stadium · portrait</figcaption></figure>
+                  <figure><img src="/assets/halo-lime-wallpaper.webp" alt="Lime-on-black terminal sphere wallpaper, landscape" loading="lazy" /><figcaption>Lime terminal · landscape</figcaption></figure>
+                  <figure><img src="/assets/halo-lime-portrait.webp" alt="Lime-on-black terminal sphere wallpaper, portrait" loading="lazy" /><figcaption>Lime terminal · portrait</figcaption></figure>
                 </div>
               )}
               {selected.destination.kind === 'surface' && selected.destination.surface === 'settings' && (
                 <div className="halo-settings-preview">
                   <label><span>Wallpaper</span>
                     <select value={settings.wallpaper} onChange={(e) => setSettings((s) => ({ ...s, wallpaper: e.target.value as HaloSettings['wallpaper'] }))}>
+                      <option value="lime">Lime terminal</option>
+                      <option value="lime-portrait">Lime terminal · portrait</option>
                       <option value="stadium">RADARCharts stadium</option>
                       <option value="portrait">RADARCharts portrait</option>
                     </select>

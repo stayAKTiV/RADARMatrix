@@ -15,6 +15,8 @@ const required = [
   'dist/icons/halo-192.png',
   'dist/icons/halo-512.png',
   'dist/icons/halo-maskable-512.png',
+  'dist/assets/halo-lime-wallpaper.webp',
+  'dist/assets/halo-lime-portrait.webp',
   'dist/assets/halo-stadium-wallpaper.webp',
   'dist/assets/halo-stadium-portrait.webp',
   'dist/THIRD-PARTY-NOTICES.txt',
@@ -33,11 +35,11 @@ for (const marker of ["screen === 'halo'", 'screenFromLocation', "pushState"]) {
   if (!source.includes(marker)) throw new Error(`missing Halo route integration marker: ${marker}`);
 }
 const haloSource = readFileSync(join(root, 'src/HaloDesktop.tsx'), 'utf8');
-for (const marker of ['checkInstallability', 'isStandaloneDisplay', 'PWA readiness checks', 'Add to Home Screen', 'Preview only — these controls', 'Host browser manages extensions', 'cannot install or manage extensions', 'RADARCharts stadium']) {
+for (const marker of ['checkInstallability', 'isStandaloneDisplay', 'PWA readiness checks', 'Add to Home Screen', 'Preview only — these controls', 'Host browser manages extensions', 'cannot install or manage extensions', 'Lime terminal']) {
   if (!haloSource.includes(marker)) throw new Error(`missing Halo installability/truthfulness marker: ${marker}`);
 }
 const haloStyles = readFileSync(join(root, 'src/halo-os.css'), 'utf8');
-for (const marker of ['halo-stadium-wallpaper.webp', 'halo-stadium-portrait.webp', 'orientation:portrait', 'prefers-reduced-motion', 'pointer:fine', '--halo-glow', 'repeat(8,124px)', 'min-aspect-ratio:16/9']) {
+for (const marker of ['halo-lime-wallpaper.webp', 'halo-lime-portrait.webp', 'orientation:portrait', 'prefers-reduced-motion', 'pointer:fine', '--halo-glow', 'repeat(8,124px)', 'min-aspect-ratio:16/9']) {
   if (!haloStyles.includes(marker)) throw new Error(`missing Halo wallpaper/icon responsiveness marker: ${marker}`);
 }
 const iconLicense = readFileSync(join(root, 'src/vendor/icons8-liquid-glass-icons/LICENSE'), 'utf8');
@@ -62,11 +64,11 @@ for (const relative of ['dist/icons/halo-180.png', 'dist/icons/halo-192.png', 'd
 }
 
 const html = readFileSync(join(root, 'dist/index.html'), 'utf8');
-for (const marker of ['manifest.webmanifest', 'apple-mobile-web-app-capable', 'apple-touch-icon', 'halo-stadium-wallpaper.webp', 'halo-stadium-portrait.webp', 'fetchpriority="high"']) {
+for (const marker of ['manifest.webmanifest', 'apple-mobile-web-app-capable', 'apple-touch-icon', 'halo-lime-wallpaper.webp', 'halo-lime-portrait.webp', 'fetchpriority="high"']) {
   if (!html.includes(marker)) throw new Error(`missing PWA HTML metadata: ${marker}`);
 }
 const worker = readFileSync(join(root, 'dist/sw.js'), 'utf8');
-for (const marker of ['CACHE_VERSION', 'v3', 'caches.delete', 'offline.html', "request.mode === 'navigate'", 'halo-stadium-wallpaper.webp', 'halo-stadium-portrait.webp']) {
+for (const marker of ['CACHE_VERSION', 'v4', 'caches.delete', 'offline.html', "request.mode === 'navigate'", 'halo-lime-wallpaper.webp', 'halo-lime-portrait.webp']) {
   if (!worker.includes(marker)) throw new Error(`missing service-worker behavior marker: ${marker}`);
 }
 const offline = readFileSync(join(root, 'dist/offline.html'), 'utf8');
