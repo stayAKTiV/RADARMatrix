@@ -118,6 +118,7 @@ import { runAllTests as runNotificationTests } from "./notifications.test.mjs";
 import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
 import { runAllTests as runBrowserExtensionTests } from "./browser-extension.test.mjs";
 import { runAllTests as runAnalyticsTests } from "./analytics.test.mjs";
+import { runAllTests as runAcceptanceTests } from "./acceptance.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -168,6 +169,7 @@ const suites = [
   { name: "▶ Extension Ecosystem Tests (lifecycle, permission review, trust boundary, no execution)", run: runExtensionTests },
   { name: "▶ Browser Extension & Task API Tests (manifest security, message validation, build, POST /api/tasks)", run: runBrowserExtensionTests },
   { name: "▶ Analytics & Continuous Monitoring Tests (real metrics, activity feed, idempotent notifications)", run: runAnalyticsTests },
+  { name: "▶ Practical Acceptance Scenarios (the directive's twelve acceptance scenarios, honestly reported)", run: runAcceptanceTests },
 ];
 
 const results = [];
