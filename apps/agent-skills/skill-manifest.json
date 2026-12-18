@@ -9,12 +9,12 @@
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 14,
+    "skills": 15,
     "workflows": 15,
     "references": 4,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 38
+    "total": 39
   },
   "skills": [
     {
@@ -128,6 +128,14 @@
       "sourcePath": "skills/radar-repo-operations/SKILL.md",
       "sha256": "3fc99dd896cb304bd1ce5f1c915a1020841160efb55dc8b85700548cb52fa44c",
       "bytes": 5179
+    },
+    {
+      "id": "radarmatrix-systems-architect",
+      "name": "RADARMatrix Systems Intelligence Architect",
+      "file": "skills/radarmatrix-systems-architect/SKILL.md",
+      "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
+      "sha256": "23a5d05f82d93681589f088802953e217de8c81069901de5655483daf4f10cb1",
+      "bytes": 1737
     }
   ],
   "workflows": [
