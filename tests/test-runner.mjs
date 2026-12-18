@@ -76,6 +76,7 @@
  * - master-agent.test.mjs (master-agent load contract + self-upgrade)
  * - llm-providers.test.mjs (free-LLM catalog wiring + credential contract)
  * - laboratory.test.mjs (isolation, task ledger, approval gate)
+ * - agent-ecosystem.test.mjs (agent registry, lifecycle, permissions, audit)
  */
 
 import { runAllTests as runGatewayTests } from "./v0.7-gateway.test.mjs";
@@ -97,6 +98,7 @@ import { runAllTests as runM3GithubPathBoundary } from "./github-readonly-path-b
 import { runAllTests as runMasterAgentTests } from "./master-agent.test.mjs";
 import { runAllTests as runLlmProviderTests } from "./llm-providers.test.mjs";
 import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
+import { runAllTests as runAgentEcosystemTests } from "./agent-ecosystem.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -126,6 +128,7 @@ const suites = [
   { name: "▶ RADAR Master Agent Tests (load contract + self-upgrade)", run: runMasterAgentTests },
   { name: "▶ LLM Provider Registry Tests (free-LLM catalog wiring + credential contract)", run: runLlmProviderTests },
   { name: "▶ Laboratory Tests (isolation, task ledger, approval gate)", run: runLaboratoryTests },
+  { name: "▶ Agent Ecosystem Tests (registry, lifecycle, permissions, audit)", run: runAgentEcosystemTests },
 ];
 
 const results = [];
