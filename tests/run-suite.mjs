@@ -13,6 +13,7 @@ const SUITES = {
   'webhook-gateway': () => import('./webhook-gateway.test.mjs'),
   'webhook-d1': () => import('./webhook-d1.test.mjs'),
   'agent-operations': () => import('./agent-operations.test.mjs'),
+  'event-acceptance': () => import('./event-acceptance.test.mjs'),
 };
 
 const names = process.argv.slice(2);

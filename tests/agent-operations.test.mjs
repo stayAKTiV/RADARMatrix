@@ -233,6 +233,9 @@ export async function runAllTests() {
     assert.equal(queue.retryable, 1);
     assert.equal(queue.awaitingApproval, 1);
     assert.equal(queue.deadLettered, 0);
+    const asyncQueue = controlCentre.agentQueueView({ taskQueue: { summary: async () => ({ total: 1, byStatus: {} }) } });
+    assert.equal(asyncQueue.available, false, 'async queues must require a preloaded summary');
+    assert.equal(asyncQueue.reason, 'ASYNC_TASK_QUEUE_REQUIRES_PRELOADED_SUMMARY');
 
     const workers = controlCentre.workerMonitor({
       heartbeats: [

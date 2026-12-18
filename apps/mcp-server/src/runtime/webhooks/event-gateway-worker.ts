@@ -64,9 +64,9 @@ function getRuntime(env: EventGatewayEnv): GatewayRuntime {
   const key = JSON.stringify(Object.keys(configs).sort());
   if (runtimeCache && runtimeCache.key === key && runtimeCache.db === env.EVENT_DB) return runtimeCache.runtime;
   const stores = createD1EventStore(env.EVENT_DB);
-  const taskQueue = createD1TaskQueue(env.EVENT_DB);
-  const scheduler = createD1Scheduler(env.EVENT_DB);
   const operations = createD1OperationsStore(env.EVENT_DB, { audit: stores.audit });
+  const taskQueue = createD1TaskQueue(env.EVENT_DB, { controls: operations.controls });
+  const scheduler = createD1Scheduler(env.EVENT_DB);
   const gateway = createWebhookGateway({
     inbox: stores.inbox,
     idempotency: stores.idempotency,

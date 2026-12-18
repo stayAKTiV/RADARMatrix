@@ -34,6 +34,8 @@ interface TaskQueueOptions {
   baseMs?: number;
   maxMs?: number;
   leaseMs?: number;
+  /** Founder controls: when processing is paused (emergency stop), no task is claimed. */
+  controls?: { isProcessingPaused: () => Promise<boolean> | boolean } | null;
 }
 
 function parseJson(value: string | null, fallback: any = null) {
@@ -85,6 +87,7 @@ export function createD1TaskQueue(
     baseMs = DEFAULT_BASE_MS,
     maxMs = DEFAULT_MAX_MS,
     leaseMs = DEFAULT_LEASE_MS,
+    controls = null,
   }: TaskQueueOptions = {},
 ) {
   async function all<T = Record<string, any>>(sql: string, ...values: unknown[]): Promise<T[]> {
@@ -253,6 +256,9 @@ export function createD1TaskQueue(
       if (!workerId || typeof workerId !== "string") {
         throw new D1StoreError("WORKER_REQUIRED", "A workerId is required to claim a task");
       }
+      // Founder emergency stop: consequential execution stays paused at the
+      // persistence layer, so EVERY consumer through this adapter honours it.
+      if (controls && await controls.isProcessingPaused()) return null;
       const timestamp = now();
       const due = await all(
         `SELECT * FROM agent_tasks

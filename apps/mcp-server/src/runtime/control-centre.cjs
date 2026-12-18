@@ -259,13 +259,22 @@ function webhookMonitor({ events = null } = {}) {
 }
 
 /** Agent Queue view: pending/running/retryable/approval/completed/failed/dead-lettered. */
-function agentQueueView({ taskQueue = null } = {}) {
-  if (!taskQueue) return { available: false, reason: 'NO_TASK_QUEUE_CONFIGURED' };
-  const summary = taskQueue.summary();
-  const byStatus = summary.byStatus || {};
+function agentQueueView({ taskQueue = null, summary = null } = {}) {
+  let data = summary;
+  if (!data && taskQueue) {
+    const result = taskQueue.summary();
+    if (result && typeof result.then === 'function') {
+      // Asynchronous (D1) queues must be preloaded by the caller — this data
+      // layer is synchronous and never fabricates a summary.
+      return { available: false, reason: 'ASYNC_TASK_QUEUE_REQUIRES_PRELOADED_SUMMARY', note: 'Await taskQueue.summary() and pass the result as summary.' };
+    }
+    data = result;
+  }
+  if (!data) return { available: false, reason: 'NO_TASK_QUEUE_CONFIGURED' };
+  const byStatus = data.byStatus || {};
   return {
     available: true,
-    total: summary.total,
+    total: data.total,
     pending: byStatus.QUEUED || 0,
     running: byStatus.RUNNING || 0,
     retryable: byStatus.RETRYABLE || 0,
