@@ -119,6 +119,8 @@ import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
 import { runAllTests as runBrowserExtensionTests } from "./browser-extension.test.mjs";
 import { runAllTests as runAnalyticsTests } from "./analytics.test.mjs";
 import { runAllTests as runAcceptanceTests } from "./acceptance.test.mjs";
+import { runAllTests as runWebhookVerificationTests } from "./webhook-verification.test.mjs";
+import { runAllTests as runWebhookGatewayTests } from "./webhook-gateway.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -170,6 +172,8 @@ const suites = [
   { name: "▶ Browser Extension & Task API Tests (manifest security, message validation, build, POST /api/tasks)", run: runBrowserExtensionTests },
   { name: "▶ Analytics & Continuous Monitoring Tests (real metrics, activity feed, idempotent notifications)", run: runAnalyticsTests },
   { name: "▶ Practical Acceptance Scenarios (the directive's twelve acceptance scenarios, honestly reported)", run: runAcceptanceTests },
+  { name: "▶ Webhook Verification Tests (provider signatures: GitHub HMAC, generic HMAC+timestamp, Telegram, Discord Ed25519)", run: runWebhookVerificationTests },
+  { name: "▶ Webhook Gateway E2E Tests (signed event → verify → record → route → dispatch → acknowledge; replay, rejection, REVIEW)", run: runWebhookGatewayTests },
 ];
 
 const results = [];
