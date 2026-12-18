@@ -8,7 +8,7 @@ export function runAllTests() {
   const summary = getRegistrySummary();
   assert.equal(summary.version, '0.3.0');
   assert.equal(summary.agentCount, 10);
-  assert.equal(summary.skillCount, 14);
+  assert.equal(summary.skillCount, 15);
 
   const directory = getAgentDirectory();
   assert.equal(directory.executionMode, 'plan_only');
