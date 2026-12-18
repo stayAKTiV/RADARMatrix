@@ -114,7 +114,11 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
     }
 
     try {
+      // Operating cycle: ASSIGN → EXECUTE before running the executor.
+      queue.advanceCycle(task.id, { workerId });
       const execution = await executor(task);
+      // EXECUTE → VERIFY: the result carries its verification record.
+      queue.advanceCycle(task.id, { workerId });
       if (task.requiresApproval === true) {
         // High-impact tasks are not self-approved: the result is recorded and
         // the task waits at the approval gate for an authorised approver.
@@ -123,11 +127,14 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
           result: execution.output || null,
           verification: execution.verification || null,
         });
+        // VERIFY → RECORD → LEARN → CONTINUE for the produced result.
+        for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
         return {
           ran: true,
           taskId: task.id,
           outcome: 'awaiting_approval',
           status: waiting.status,
+          cycleStage: queue.get(task.id).cycleStage,
           modelInvoked: execution.modelInvoked === true,
           result: waiting.result || null,
           verification: waiting.verification || null,
@@ -138,15 +145,24 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
         result: execution.output || null,
         verification: execution.verification || null,
       });
+      // VERIFY → RECORD → LEARN → CONTINUE for the completed result.
+      for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
       return {
         ran: true,
         taskId: task.id,
         outcome: 'completed',
         status: completed.status,
+        cycleStage: queue.get(task.id).cycleStage,
         modelInvoked: execution.modelInvoked === true,
         verification: completed.verification,
       };
     } catch (error) {
+      // Never fail a task that already reached a terminal state (for example
+      // if a post-completion cycle recording failed).
+      const current = queue.get(task.id);
+      if (loop.isTerminal(current.status) || current.status === 'APPROVAL_WAITING') {
+        return { ran: true, taskId: task.id, outcome: current.status.toLowerCase(), status: current.status, cycleStage: current.cycleStage, error: error.message };
+      }
       const failed = queue.fail(task.id, { workerId, error });
       return {
         ran: true,

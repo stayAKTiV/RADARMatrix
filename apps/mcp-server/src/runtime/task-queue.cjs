@@ -121,10 +121,43 @@ function createTaskQueue({
         now: () => now().toISOString(),
         id: input.id || `task_${randomUUID()}`,
       });
+      if (input.cycleStage) {
+        if (!loop.CYCLE_STAGES.includes(input.cycleStage)) {
+          throw new TaskQueueError('INVALID_CYCLE_STAGE', `Unknown cycle stage: ${input.cycleStage}`);
+        }
+        task.cycleStage = input.cycleStage;
+      }
       mutate((state) => {
         state.tasks.push(task);
       });
       return { ...task };
+    },
+
+    /**
+     * Advance the operating cycle one stage forward, recording the stage in
+     * the execution log. Reaching CONTINUE ends the cycle; the next advance
+     * honestly starts a new cycle at OBSERVE → UNDERSTAND.
+     */
+    advanceCycle(id, { workerId = null } = {}) {
+      return mutate((state) => {
+        const task = findTask(state, id);
+        if (workerId && task.lease && task.lease.workerId !== workerId) {
+          throw new TaskQueueError('LEASE_OWNER_MISMATCH', `Task ${id} is leased to another worker`, { taskId: id });
+        }
+        let updated;
+        try {
+          updated = loop.advanceCycle(task, { now: () => now().toISOString() });
+        } catch (error) {
+          if (error.code !== 'CYCLE_COMPLETE') throw error;
+          // A new operating cycle begins after CONTINUE.
+          updated = loop.advanceCycle({ ...task, cycleStage: 'OBSERVE' }, { now: () => now().toISOString() });
+          log(task, 'cycle:restart', { previousStage: 'CONTINUE' });
+        }
+        Object.keys(task).forEach((key) => delete task[key]);
+        Object.assign(task, updated);
+        log(task, `cycle:${updated.cycleStage}`);
+        return { ...task };
+      });
     },
 
     /**

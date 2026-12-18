@@ -112,6 +112,7 @@ import { runAllTests as runRadarSonicEngineTests } from "./radar-sonic-engine.te
 import { runAllTests as runAgentLoopTests } from "./agent-loop.test.mjs";
 import { runAllTests as runTaskQueueTests } from "./task-queue.test.mjs";
 import { runAllTests as runControlCentreTests } from "./control-centre.test.mjs";
+import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -156,6 +157,7 @@ const suites = [
   { name: "▶ Agent Loop State Model Tests (statuses, transitions, cycle, priorities, departments)", run: runAgentLoopTests },
   { name: "▶ Durable Task Queue, Scheduler & Worker Tests (leases, retry, DLQ, recovery, approval gate, end-to-end)", run: runTaskQueueTests },
   { name: "▶ Control Centre Data Layer & Endpoint Tests (organisation overview, task observatory, extensions, permissions)", run: runControlCentreTests },
+  { name: "▶ Agent Loop End-to-End Tests (10-step operating cycle, approval gate, scheduled execution)", run: runAgentLoopE2ETests },
 ];
 
 const results = [];
