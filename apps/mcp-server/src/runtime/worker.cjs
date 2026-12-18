@@ -44,13 +44,13 @@ function createAgentPlanExecutor({ adapterRegistry = null, now = () => new Date(
   const registry = adapterRegistry || adapters.createAdapterRegistry();
   return async function executeAgentPlan(task) {
     if (!task.agentId) {
-      throw new WorkerError('AGENT_REQUIRED', `Task ${task.id} of kind agent.plan requires agentId`, { taskId: task.id });
+      throw new WorkerError('AGENT_REQUIRED', 'Task of kind agent.plan requires agentId', { taskId: task.id });
     }
     let adapter;
     try {
       adapter = registry.get(task.agentId);
     } catch (error) {
-      throw new WorkerError('UNKNOWN_AGENT', `Unknown agent for task ${task.id}: ${task.agentId}`, { taskId: task.id, cause: error.message });
+      throw new WorkerError('UNKNOWN_AGENT', `Unknown agent: ${task.agentId}`, { taskId: task.id, cause: error.message });
     }
     const validation = adapter.validate();
     if (!validation.valid) {

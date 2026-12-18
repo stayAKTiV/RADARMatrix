@@ -142,6 +142,34 @@ export async function runAllTests() {
     assert.ok(tasks[0].input.resolution.skillIds.length > 0);
   });
 
+  await checkAsync('unknown-agent failure classification is deterministic even for ids containing error-code digits', async () => {
+    const { createTaskQueue } = require('../apps/mcp-server/src/runtime/task-queue.cjs');
+    const { createWorker } = require('../apps/mcp-server/src/runtime/worker.cjs');
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'unknown-agent-'));
+    try {
+      const queue = createTaskQueue({ filePath: join(dir, 'tasks.json') });
+      // Regression: classifyError scans messages; random task ids containing
+      // digit sequences (503/500/401/429) must never flip a PERMANENT
+      // UNKNOWN_AGENT failure into a retry.
+      for (const id of ['task_503_unknown', 'task_500_unknown', 'task_401_unknown', 'task_429_unknown']) {
+        await queue.enqueue({ id, kind: 'agent.plan', agentId: 'no_such_agent', input: { request: 'x' }, priority: 'P2' });
+      }
+      const worker = createWorker({ queue, workerId: 'bundle-unknown-agent' });
+      await worker.runUntilIdle({ maxCycles: 10 });
+      const tasks = queue.list();
+      assert.equal(tasks.length, 4);
+      for (const task of tasks) {
+        assert.equal(task.status, 'DEAD_LETTER', `${task.id} must dead-letter permanently, never retry`);
+        assert.equal(task.lastError.class, 'PERMANENT');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   console.log(`Worker bundle tests: ${passed} passed, ${failed} failed`);
   return { failed };
 }

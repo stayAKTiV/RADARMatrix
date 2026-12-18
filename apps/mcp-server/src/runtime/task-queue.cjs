@@ -82,7 +82,7 @@ function createTaskQueue({
 
   function findTask(state, id) {
     const task = state.tasks.find((t) => t.id === id);
-    if (!task) throw new TaskQueueError('TASK_NOT_FOUND', `No task with id: ${id}`, { taskId: id });
+    if (!task) throw new TaskQueueError('TASK_NOT_FOUND', 'Task not found', { taskId: id });
     return task;
   }
 
@@ -143,7 +143,7 @@ function createTaskQueue({
       return mutate((state) => {
         const task = findTask(state, id);
         if (workerId && task.lease && task.lease.workerId !== workerId) {
-          throw new TaskQueueError('LEASE_OWNER_MISMATCH', `Task ${id} is leased to another worker`, { taskId: id });
+          throw new TaskQueueError('LEASE_OWNER_MISMATCH', 'Task is leased to another worker', { taskId: id });
         }
         let updated;
         try {
@@ -198,7 +198,7 @@ function createTaskQueue({
           throw new TaskQueueError('NOT_RUNNING', `Cannot checkpoint a task in status ${task.status}`, { taskId: id });
         }
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new TaskQueueError('LEASE_OWNER_MISMATCH', `Task ${id} is leased to another worker`, { taskId: id });
+          throw new TaskQueueError('LEASE_OWNER_MISMATCH', 'Task is leased to another worker', { taskId: id });
         }
         task.checkpoint = { at: now().toISOString(), workerId, data: data || null };
         log(task, 'checkpoint', { workerId });
@@ -211,7 +211,7 @@ function createTaskQueue({
       return mutate((state) => {
         const task = findTask(state, id);
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new TaskQueueError('LEASE_OWNER_MISMATCH', `Task ${id} is leased to another worker`, { taskId: id });
+          throw new TaskQueueError('LEASE_OWNER_MISMATCH', 'Task is leased to another worker', { taskId: id });
         }
         task.result = result;
         task.verification = verification;
@@ -230,7 +230,7 @@ function createTaskQueue({
       return mutate((state) => {
         const task = findTask(state, id);
         if (task.lease && task.lease.workerId !== workerId) {
-          throw new TaskQueueError('LEASE_OWNER_MISMATCH', `Task ${id} is leased to another worker`, { taskId: id });
+          throw new TaskQueueError('LEASE_OWNER_MISMATCH', 'Task is leased to another worker', { taskId: id });
         }
         task.lease = null;
         const errorClass = loop.classifyError(error);
@@ -312,7 +312,7 @@ function createTaskQueue({
       return mutate((state) => {
         const task = findTask(state, id);
         if (task.status !== 'APPROVAL_WAITING') {
-          throw new TaskQueueError('NOT_AWAITING_APPROVAL', `Task ${id} is not awaiting approval`, { taskId: id });
+          throw new TaskQueueError('NOT_AWAITING_APPROVAL', 'Task is not awaiting approval', { taskId: id });
         }
         task.approval = { decision, approverId, reason: reason || null, at: now().toISOString() };
         log(task, `approval:${decision}`, { approverId });
