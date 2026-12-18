@@ -20,6 +20,11 @@ The staging resources are D1 `radarmatrix-event-gateway` (`25764bec-1bb3-48ec-bd
 
 ## Architecture recap
 
+> Worker bundle compatibility: the executor and routing now run inside
+> Workerd with bundled registries (no node:fs at runtime). See
+> [event-gateway-worker-compatibility.md](event-gateway-worker-compatibility.md)
+> for verification results and the owner wiring snippet.
+
 - **Ingress**: `POST /webhooks/:provider` on the event-gateway Worker
   (`wrangler.event-gateway.toml`). Provider verification follows official
   schemes only (GitHub HMAC-SHA256, generic HMAC + timestamp window,

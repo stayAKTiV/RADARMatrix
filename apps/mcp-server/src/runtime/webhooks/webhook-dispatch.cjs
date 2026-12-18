@@ -31,7 +31,7 @@ class WebhookDispatchError extends Error {
  * The task input carries the event reference (never the raw payload) so the
  * agent works from protected references, not untrusted inline content.
  */
-async function dispatchEvent({ event, route, taskQueue, input = null } = {}) {
+async function dispatchEvent({ event, route, taskQueue, input = null, ecosystemRegistry = null, skillRegistry = null } = {}) {
   if (!route || !route.routable) {
     return { dispatched: false, reason: route ? route.reason : 'NOT_ROUTED', eventId: event.eventId };
   }
@@ -64,6 +64,8 @@ async function dispatchEvent({ event, route, taskQueue, input = null } = {}) {
       priority: event.priority,
       requiresApproval: event.requiresApproval === true,
       eventId: event.eventId,
+      ecosystemRegistry: ecosystemRegistry || undefined,
+      skillRegistry: skillRegistry || undefined,
     });
   } catch (error) {
     throw new WebhookDispatchError('DISPATCH_FAILED', error.message, { cause: error, eventId: event.eventId });

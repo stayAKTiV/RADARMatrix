@@ -1,0 +1,147 @@
+/**
+ * Worker Bundle Compatibility Tests (Phase F)
+ *
+ * Node-level verification that the data and injection points the Cloudflare
+ * Worker bundle relies on are correct:
+ *   - bundled registries exactly match the source JSON files (no drift)
+ *   - routing supports validated registry injection and lazy file fallback
+ *   - adapters plan with fully injected registries (no filesystem defaults)
+ *   - the bundled executor factory produces honest deterministic plans
+ *   - gateway context registries flow through routing and dispatch
+ *
+ * The real Workerd runtime verification lives in
+ * tests/event-gateway-worker-local.test.mjs (npm run test:event-gateway-worker-local).
+ */
+
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const routing = require('../apps/mcp-server/src/runtime/agent-routing.cjs');
+const eco = require('../apps/mcp-server/src/runtime/agent-ecosystem.cjs');
+const adapters = require('../apps/mcp-server/src/runtime/agent-adapters.cjs');
+const memory = require('../apps/mcp-server/src/runtime/memory-store.cjs');
+const { createWebhookGateway } = require('../apps/mcp-server/src/runtime/webhooks/webhook-gateway.cjs');
+const { createD1TaskQueue } = await import('../apps/mcp-server/src/runtime/webhooks/d1-task-queue.ts');
+const { agentRegistry, routingRegistry, integrationCatalogue } = await import('../apps/mcp-server/src/runtime/webhooks/bundled-registries.ts');
+const { configureBundledRouting, bundledRegistryContext, createBundledAgentPlanExecutor } = await import('../apps/mcp-server/src/runtime/webhooks/event-gateway-executor.ts');
+const { createD1EventStore } = await import('../apps/mcp-server/src/runtime/webhooks/d1-event-store.ts');
+
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+
+const SAMPLE_INPUT = {
+  request: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix',
+  assignment: 'worker bundle test',
+};
+
+export async function runAllTests() {
+  let failed = 0;
+  let passed = 0;
+  const check = (name, fn) => {
+    try { fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+  };
+  const checkAsync = async (name, fn) => {
+    try { await fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+  };
+
+  check('bundled registries exactly match the source JSON files', () => {
+    assert.deepEqual(agentRegistry, readJson('../apps/agent-skills/agent-registry.json'));
+    assert.deepEqual(routingRegistry, readJson('../apps/agent-skills/registry.json'));
+    assert.deepEqual(integrationCatalogue, readJson('../apps/agent-skills/integration-catalogue.json'));
+  });
+  check('routing registry injection is validated and restores file fallback', () => {
+    routing.setRegistry(routingRegistry);
+    const injected = routing.planTask(SAMPLE_INPUT.request);
+    assert.equal(injected.status, 'planned');
+    assert.ok(injected.assignments.length > 0);
+    routing.setRegistry(null); // restore lazy file-backed loading
+    const fallback = routing.planTask(SAMPLE_INPUT.request);
+    assert.equal(fallback.status, 'planned');
+    assert.throws(() => routing.setRegistry({ schemaVersion: 999 }), /schema is invalid/);
+    routing.setRegistry(null);
+  });
+  check('resolveSkill returns metadata without touching the filesystem; file stays lazy', () => {
+    const resolved = eco.resolveSkill('application-engineering', routingRegistry);
+    assert.equal(resolved.skill.id, 'application-engineering');
+    assert.equal(typeof resolved.file, 'string', 'file getter still works in Node');
+  });
+  await checkAsync('adapter registry plans with fully injected registries', async () => {
+    const auditLog = eco.createAuditLog();
+    const registry = adapters.createAdapterRegistry({
+      registry: agentRegistry,
+      skillRegistry: routingRegistry,
+      catalogueData: integrationCatalogue,
+      auditLog,
+      memoryStore: memory.createMemoryStore({ registry: agentRegistry, auditLog }),
+    });
+    const adapter = registry.get('radarforge_engineering_orchestrator');
+    assert.equal(adapter.validate().valid, true);
+    const plan = adapter.plan({ ...SAMPLE_INPUT });
+    assert.equal(plan.status, 'PLANNED');
+    assert.equal(plan.execution.modelInvoked, false);
+    assert.equal(plan.execution.sideEffectsPerformed, false);
+    assert.ok(plan.skills.length > 0, 'skills resolved from injected registry');
+  });
+  await checkAsync('bundled executor factory produces honest deterministic plans', async () => {
+    const execute = createBundledAgentPlanExecutor();
+    const result = await execute({ id: 'task_bundle_test', agentId: 'radarforge_engineering_orchestrator', input: { ...SAMPLE_INPUT }, projectId: null });
+    assert.equal(result.modelInvoked, false);
+    assert.equal(result.output.status, 'PLANNED');
+    assert.ok(result.output.planId);
+    assert.equal(result.verification.passed, true);
+  });
+  await checkAsync('gateway context registries flow through routing and dispatch', async () => {
+    const { DatabaseSync } = await import('node:sqlite');
+    const crypto = await import('node:crypto');
+    const db = new DatabaseSync(':memory:');
+    db.exec('PRAGMA foreign_keys = ON;');
+    for (const migration of ['0002_event_gateway.sql', '0003_agent_operations.sql']) {
+      db.exec(readFileSync(new URL(`../apps/mcp-server/migrations/${migration}`, import.meta.url), 'utf8'));
+    }
+    function prepare(sql) {
+      let values = [];
+      const statement = {
+        bind(...v) { values = v; return statement; },
+        async run() { const r = db.prepare(sql).run(...values); return { success: true, meta: { changes: Number(r.changes) } }; },
+        async all() { return { results: db.prepare(sql).all(...values), success: true }; },
+        async first(c) { const row = db.prepare(sql).get(...values); if (!row) return null; return c ? row[c] : row; },
+      };
+      return statement;
+    }
+    const shim = { db, prepare, async batch() {}, async exec(sql) { db.exec(sql); } };
+    const queue = createD1TaskQueue(shim, {});
+    const stores = createD1EventStore(shim, {});
+    const gateway = createWebhookGateway({
+      inbox: stores.inbox,
+      idempotency: stores.idempotency,
+      audit: stores.audit,
+      taskQueue: queue,
+      providerConfigs: { github: { secret: 'bundle-test-secret' } },
+    });
+    configureBundledRouting();
+    const payload = { ref: 'refs/heads/main', repository: { full_name: 'stayAKTiV/RADARMatrix' }, commits: [{ id: 'abc', message: 'c' }] };
+    const rawBody = Buffer.from(JSON.stringify(payload));
+    const signature = crypto.createHmac('sha256', 'bundle-test-secret').update(rawBody).digest('hex');
+    const response = await gateway.handleRequest({
+      provider: 'github', method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-hub-signature-256': `sha256=${signature}`,
+        'x-github-delivery': 'bundle-delivery-1',
+        'x-github-event': 'push',
+      },
+      rawBody,
+      context: bundledRegistryContext(),
+    });
+    assert.equal(response.status, 202);
+    assert.equal(response.body.status, 'ACKNOWLEDGED');
+    const tasks = await queue.list();
+    assert.equal(tasks.length, 1);
+    assert.equal(tasks[0].agentId, 'radarforge_engineering_orchestrator');
+    assert.ok(tasks[0].input.resolution.skillIds.length > 0);
+  });
+
+  console.log(`Worker bundle tests: ${passed} passed, ${failed} failed`);
+  return { failed };
+}

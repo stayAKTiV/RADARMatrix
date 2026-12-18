@@ -25,16 +25,16 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CATALOG_PATH = path.resolve(
-  __dirname,
-  '../../../../packages/llm-catalog/catalog.json',
-);
+// Lazy: __dirname does not exist in the Worker bundle.
+function catalogPath() {
+  return path.resolve(__dirname, '../../../../packages/llm-catalog/catalog.json');
+}
 
 let cachedCatalog = null;
 
 function loadCatalog() {
   if (cachedCatalog) return cachedCatalog;
-  const raw = fs.readFileSync(CATALOG_PATH, 'utf8');
+  const raw = fs.readFileSync(catalogPath(), 'utf8');
   const parsed = JSON.parse(raw);
   if (!parsed || !Array.isArray(parsed.providers)) {
     throw new Error('LLM catalog is malformed: missing providers array');
@@ -380,5 +380,7 @@ module.exports = {
   buildFallbackChain,
   chat,
   chatWithFallback,
-  CATALOG_PATH,
+  // Lazy getter: the path is only resolved when accessed (Node); the Worker
+  // bundle never reads the LLM catalog from disk.
+  get CATALOG_PATH() { return catalogPath(); },
 };

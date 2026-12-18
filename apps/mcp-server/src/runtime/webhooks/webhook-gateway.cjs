@@ -148,7 +148,13 @@ function createWebhookGateway({
       }
       let dispatch;
       try {
-        dispatch = await dispatchEvent({ event: recorded, route, taskQueue });
+        dispatch = await dispatchEvent({
+          event: recorded,
+          route,
+          taskQueue,
+          ecosystemRegistry: context.ecosystemRegistry || null,
+          skillRegistry: context.skillRegistry || null,
+        });
       } catch (error) {
         // A dispatch failure is an observable review state — the event stays
         // durably recorded and is never silently discarded or acknowledged.

@@ -14,6 +14,7 @@ const SUITES = {
   'webhook-d1': () => import('./webhook-d1.test.mjs'),
   'agent-operations': () => import('./agent-operations.test.mjs'),
   'event-acceptance': () => import('./event-acceptance.test.mjs'),
+  'worker-bundle': () => import('./worker-bundle.test.mjs'),
 };
 
 const names = process.argv.slice(2);

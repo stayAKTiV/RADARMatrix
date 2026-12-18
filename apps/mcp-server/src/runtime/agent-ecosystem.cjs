@@ -19,9 +19,17 @@
 const { readFileSync } = require('node:fs');
 const { resolve, dirname, sep } = require('node:path');
 
-const REGISTRY_ROOT = resolve(__dirname, '../../../agent-skills');
-const AGENT_REGISTRY_PATH = resolve(REGISTRY_ROOT, 'agent-registry.json');
-const SKILL_REGISTRY_PATH = resolve(REGISTRY_ROOT, 'registry.json');
+// Paths are computed lazily: __dirname does not exist in the Worker bundle,
+// and the Worker injects bundled registries instead of reading files.
+function registryRoot() {
+  return resolve(__dirname, '../../../agent-skills');
+}
+function agentRegistryPath() {
+  return resolve(registryRoot(), 'agent-registry.json');
+}
+function skillRegistryPath() {
+  return resolve(registryRoot(), 'registry.json');
+}
 
 const LIFECYCLE_STATES = [
   'REGISTERED', 'VALIDATED', 'AVAILABLE', 'ASSIGNED', 'EXECUTING',
@@ -67,11 +75,11 @@ function loadJson(path) {
 }
 
 function loadAgentRegistry() {
-  return loadJson(AGENT_REGISTRY_PATH);
+  return loadJson(agentRegistryPath());
 }
 
 function loadSkillRegistry() {
-  return loadJson(SKILL_REGISTRY_PATH);
+  return loadJson(skillRegistryPath());
 }
 
 function validateAgent(agent, { skillIds } = {}) {
@@ -165,13 +173,21 @@ function createAuditLog() {
   };
 }
 
-function resolveSkill(skillId) {
-  const registry = loadSkillRegistry();
+function resolveSkill(skillId, registry = loadSkillRegistry()) {
   const skill = (registry.skills || []).find((s) => s.id === skillId);
   if (!skill) throw new AgentEcosystemError('UNKNOWN_SKILL', `Unknown skill: ${skillId}`, 404);
-  const file = resolve(REGISTRY_ROOT, skill.file);
-  if (!file.startsWith(`${REGISTRY_ROOT}${sep}`)) throw new AgentEcosystemError('PATH_ESCAPE', 'Skill path escaped registry root', 400);
-  return { skill, file };
+  return {
+    skill,
+    // The file path is resolved lazily: metadata consumers (adapter planning)
+    // never touch the filesystem, and __dirname does not exist in the Worker
+    // bundle. Accessing .file keeps the Node path-escape validation.
+    get file() {
+      const root = registryRoot();
+      const file = resolve(root, skill.file);
+      if (!file.startsWith(`${root}${sep}`)) throw new AgentEcosystemError('PATH_ESCAPE', 'Skill path escaped registry root', 400);
+      return file;
+    },
+  };
 }
 
 module.exports = {

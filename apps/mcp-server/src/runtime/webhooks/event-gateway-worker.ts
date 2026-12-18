@@ -31,6 +31,7 @@ import { createD1TaskQueue } from "./d1-task-queue.ts";
 import { createD1Scheduler } from "./d1-scheduler.ts";
 import { createD1OperationsStore } from "./d1-operations.ts";
 import { registeredExecutors } from "./event-gateway-executors.ts";
+import { configureBundledRouting, bundledRegistryContext } from "./event-gateway-executor.ts";
 
 interface QueueBinding {
   send(body: unknown, options?: { contentType?: "json" | "text" | "bytes" | "v8" }): Promise<void>;
@@ -65,6 +66,9 @@ function providerConfigsFromEnv(env: EventGatewayEnv): Record<string, { secret?:
 }
 
 function getRuntime(env: EventGatewayEnv): GatewayRuntime {
+  // Trusted composition root: configure routing with the bundled registry so
+  // the Worker never touches node:fs at runtime (cold start included).
+  configureBundledRouting();
   const configs = providerConfigsFromEnv(env);
   const key = JSON.stringify(Object.keys(configs).sort());
   if (runtimeCache && runtimeCache.key === key && runtimeCache.db === env.EVENT_DB) return runtimeCache.runtime;
@@ -133,7 +137,7 @@ async function fetchHandler(request: Request, env: EventGatewayEnv): Promise<Res
       method: request.method,
       headers,
       rawBody,
-      context: {},
+      context: bundledRegistryContext(),
     });
     const eventId = typeof result.body?.eventId === "string" ? result.body.eventId : null;
     if (eventId && (result.body?.taskId || result.body?.duplicate === true)) {
@@ -232,7 +236,7 @@ async function scheduledHandler(_controller: unknown, env: EventGatewayEnv): Pro
       continue;
     }
     try {
-      await loopEngine.submitTaskAsync(taskQueue, { text, input: { request: text }, priority: "P3" });
+      await loopEngine.submitTaskAsync(taskQueue, { text, input: { request: text }, priority: "P3", ...bundledRegistryContext() });
       await scheduler.recordScheduleRun(schedule.scheduleId, "TASK_ENQUEUED");
     } catch (error) {
       await scheduler.recordScheduleRun(schedule.scheduleId, `FAILED: ${(error as Error).message}`);

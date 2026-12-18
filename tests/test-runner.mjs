@@ -124,6 +124,7 @@ import { runAllTests as runWebhookGatewayTests } from "./webhook-gateway.test.mj
 import { runAllTests as runWebhookD1Tests } from "./webhook-d1.test.mjs";
 import { runAllTests as runAgentOperationsTests } from "./agent-operations.test.mjs";
 import { runAllTests as runEventAcceptanceTests } from "./event-acceptance.test.mjs";
+import { runAllTests as runWorkerBundleTests } from "./worker-bundle.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -180,6 +181,7 @@ const suites = [
   { name: "▶ D1 Event Gateway Tests (migration constraints, D1 adapters, existing worker on D1 queue, Worker entry handlers)", run: runWebhookD1Tests },
   { name: "▶ Agent Operations Tests (heartbeats, system monitor thresholds, founder controls + emergency stop, Control Centre views)", run: runAgentOperationsTests },
   { name: "▶ Event-Driven Automation Acceptance Tests (directive scenarios A1–A6: full pipeline, retry, dead-letter, lease recovery, authorization, emergency stop)", run: runEventAcceptanceTests },
+  { name: "▶ Worker Bundle Compatibility Tests (bundled registry parity, routing/adapter injection, bundled executor, gateway context flow)", run: runWorkerBundleTests },
 ];
 
 const results = [];
