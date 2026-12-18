@@ -1,11 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import NeuralBrain from './components/neural-core/NeuralBrainCore';
+import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
+import { neuralNodeLayout } from './components/neural-core/NeuralNodeRegistry';
+import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry';
+import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
+import './components/neural-core/neural-core.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
 // code-split: the console shell must not pay for the editor on first paint.
 const MatrixIDE = lazy(() => import('./ide/MatrixIDE').then((module) => ({ default: module.MatrixIDE })));
 
-type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo';
+type Screen = NeuralScreenId;
 type Status = 'Implemented' | 'Connected' | 'Planned' | 'Unavailable' | 'Demo only';
 
 const nav: { id: Screen; label: string; icon: string; group: string }[] = [
@@ -50,30 +56,40 @@ function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: str
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-/** Resolve the initial screen from the URL so surfaces are deep-linkable. */
-function screenFromLocation(): Screen {
+/** Resolve the active module from the URL so surfaces are deep-linkable.
+ *  `/` is the neural console home (brain only); `/<screen>` opens that
+ *  module's floating panel directly. */
+function screenFromLocation(): Screen | null {
   const segment = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
-  return (nav.some((item) => item.id === segment) ? segment : 'overview') as Screen;
+  return (nav.some((item) => item.id === segment) ? segment : null) as Screen | null;
 }
 
 function App() {
-  const [screen, setScreen] = useState<Screen>(screenFromLocation);
+  const [activeScreen, setActiveScreen] = useState<Screen | null>(screenFromLocation);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<string[]>([]);
   const [taskFilter, setTaskFilter] = useState('All');
-  const current = nav.find((item) => item.id === screen)!;
+  const current = activeScreen ? nav.find((item) => item.id === activeScreen)! : null;
 
   const filteredSkills = useMemo(() => skills.filter((item) => item.join(' ').toLowerCase().includes(query.toLowerCase())), [query]);
   const filteredAgents = useMemo(() => agents.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()) || item.skill.includes(query.toLowerCase())), [query]);
 
-  function go(next: Screen) {
-    setScreen(next);
-    window.history.replaceState({}, '', next === 'overview' ? '/' : `/${next}`);
+  function go(next: Screen | null) {
+    setActiveScreen(next);
+    window.history.replaceState({}, '', next ? `/${next}` : '/');
+  }
+
+  function closePanel() {
+    const closed = activeScreen;
+    go(null);
+    if (closed) {
+      requestAnimationFrame(() => document.getElementById(`neural-node-${closed}`)?.focus());
+    }
   }
 
   useEffect(() => {
-    const syncScreen = () => setScreen(screenFromLocation());
+    const syncScreen = () => setActiveScreen(screenFromLocation());
     window.addEventListener('popstate', syncScreen);
     return () => window.removeEventListener('popstate', syncScreen);
   }, []);
@@ -86,35 +102,76 @@ function App() {
     setChatInput('');
   }
 
-  if (screen === 'ide') {
+  if (activeScreen === 'ide') {
     return (
       <Suspense fallback={<div className="ide-boot" role="status" aria-live="polite"><span className="ide-boot-mark">◈</span><p>Loading Matrix IDE…</p></div>}>
-        <MatrixIDE onExit={() => go('overview')} />
+        <MatrixIDE onExit={closePanel} />
       </Suspense>
     );
   }
 
-  return <div className="app-shell">
-    <aside className="sidebar">
-      <div className="brand-lockup"><div className="radar-mark"><i /><i /><i /><i /></div><div><strong>RADAR<span>MATRIX</span></strong><small>OPERATING ENVIRONMENT</small></div></div>
-      <div className="workspace-card"><div className="status-ring" /><div><small>WORKSPACE</small><strong>RADARCharts / Demo</strong></div><span>⌄</span></div>
-      <nav>{(['Workspace', 'System', 'Future surfaces'] as const).map((group) => <div className="nav-group" key={group}><p>{group}</p>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => go(item.id)}><b>{item.icon}</b><span>{item.label}</span>{item.id === 'tasks' && <em>03</em>}</button>)}</div>)}</nav>
-      <div className="sidebar-foot"><div className="truth-note"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></div><div className="profile"><div className="avatar">RM</div><div><strong>RADARCharts</strong><small>Owner workspace</small></div><span>•••</span></div></div>
-    </aside>
+  return <div className="neural-console">
+    <div className="neural-brain-field">
+      <NeuralBrain {...neuralBrainConfig} />
+    </div>
 
-    <main className="main-content">
-      <header className="topbar"><div className="crumb"><span>RADARMatrix</span><b>/</b><strong>{current.label}</strong></div><div className="top-actions"><span className="quiet-status"><i /> Local prototype</span><button className="top-icon" aria-label="Notifications">♢<sup>3</sup></button><button className="top-icon" aria-label="Help">?</button></div></header>
-      <div className="content">
-        {screen === 'overview' && <Overview go={go} />}
-        {screen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} />}
-        {screen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Specialist profiles and delegated capabilities. Routing is plan-only in this prototype." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.code} agent={agent} />)} />}
-        {screen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="The Vibe Queue registry is presented as a discoverable local catalog." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill[0]} skill={skill} />)} />}
-        {screen === 'knowledge' && <Knowledge />}
-        {screen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
-        {screen === 'connections' && <Connections />}
-        {future[screen] && <FutureScreen {...future[screen]} />}
-      </div>
-    </main>
+    <header className="neural-topbar">
+      <div className="brand-lockup"><div className="radar-mark"><i /><i /><i /><i /></div><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
+      <span className="quiet-status"><i /> Local prototype</span>
+    </header>
+
+    <nav className="neural-nodes" aria-label="Matrix modules">
+      {nav.map((item) => {
+        const layout = neuralNodeLayout[item.id];
+        const active = activeScreen === item.id;
+        return <button
+          key={item.id}
+          id={`neural-node-${item.id}`}
+          className={`neural-node ${layout.availability}${active ? ' active' : ''}`}
+          style={{ left: `${layout.x}%`, top: `${layout.y}%` }}
+          onClick={() => go(active ? null : item.id)}
+          aria-pressed={active}
+          aria-label={`${item.label} — ${layout.description}`}
+        >
+          <b>{item.icon}</b>
+          <span>{item.label}</span>
+          {layout.availability !== 'implemented' && <em>{layout.availability}</em>}
+        </button>;
+      })}
+    </nav>
+
+    {activeScreen === null && <NeuralHomeStatus />}
+
+    {current && <NeuralModulePanel
+      title={current.label}
+      side={neuralNodeLayout[current.id].x > 50 ? 'left' : 'right'}
+      onClose={closePanel}
+    >
+      {activeScreen === 'overview' && <Overview go={go} />}
+      {activeScreen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} />}
+      {activeScreen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Specialist profiles and delegated capabilities. Routing is plan-only in this prototype." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.code} agent={agent} />)} />}
+      {activeScreen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="The Vibe Queue registry is presented as a discoverable local catalog." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill[0]} skill={skill} />)} />}
+      {activeScreen === 'knowledge' && <Knowledge />}
+      {activeScreen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
+      {activeScreen === 'connections' && <Connections />}
+      {activeScreen && future[activeScreen] && <FutureScreen {...future[activeScreen]} />}
+    </NeuralModulePanel>}
+
+    <footer className="neural-truth"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></footer>
+  </div>;
+}
+
+/** Restrained status elements around the brain on the default console view.
+ *  Module panels stay hidden until a neural node is selected. */
+function NeuralHomeStatus() {
+  return <div className="neural-home-status">
+    <p className="neural-home-hint">Select a neural node to open a module</p>
+    <div className="neural-home-metrics">
+      <span><small>ACTIVE MODULES</small><strong>03</strong></span>
+      <span><small>SPECIALISTS</small><strong>06</strong></span>
+      <span><small>DEMO TASKS</small><strong>03</strong></span>
+      <span><small>CONNECTIONS</small><strong>00</strong></span>
+    </div>
   </div>;
 }
 
