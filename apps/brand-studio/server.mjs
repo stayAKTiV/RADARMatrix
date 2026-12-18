@@ -15,6 +15,7 @@ const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
 const loopEngine = require('../mcp-server/src/runtime/agent-loop-engine.cjs');
+const { computeAnalytics, monitorOnce } = require('../mcp-server/src/runtime/analytics.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -251,6 +252,17 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
         if (request.method === 'GET' && url.pathname === '/api/admin/departments') {
           // Department operations: leads, capabilities and real work queues.
           sendJson(response, 200, { success: true, data: controlCentre.departmentOperations({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/analytics') {
+          // Operational analytics computed from real task execution history.
+          sendJson(response, 200, { success: true, data: computeAnalytics({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/monitor') {
+          // One continuous-monitoring pass: observe queue health and emit
+          // real, idempotent founder notifications for relevant conditions.
+          sendJson(response, 200, { success: true, data: monitorOnce({ taskQueue, notifier }) });
           return;
         }
         if (request.method === 'GET' && url.pathname === '/api/notifications') {

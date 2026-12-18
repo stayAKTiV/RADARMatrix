@@ -117,6 +117,7 @@ import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
 import { runAllTests as runNotificationTests } from "./notifications.test.mjs";
 import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
 import { runAllTests as runBrowserExtensionTests } from "./browser-extension.test.mjs";
+import { runAllTests as runAnalyticsTests } from "./analytics.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -166,6 +167,7 @@ const suites = [
   { name: "▶ Notification System Tests (founder communication, priorities, preferences, channels)", run: runNotificationTests },
   { name: "▶ Extension Ecosystem Tests (lifecycle, permission review, trust boundary, no execution)", run: runExtensionTests },
   { name: "▶ Browser Extension & Task API Tests (manifest security, message validation, build, POST /api/tasks)", run: runBrowserExtensionTests },
+  { name: "▶ Analytics & Continuous Monitoring Tests (real metrics, activity feed, idempotent notifications)", run: runAnalyticsTests },
 ];
 
 const results = [];
