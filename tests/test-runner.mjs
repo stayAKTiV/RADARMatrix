@@ -109,6 +109,8 @@ import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs
 import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
 import { runAllTests as runSkillSyncTests } from "./skill-sync.test.mjs";
 import { runAllTests as runRadarSonicEngineTests } from "./radar-sonic-engine.test.mjs";
+import { runAllTests as runAgentLoopTests } from "./agent-loop.test.mjs";
+import { runAllTests as runTaskQueueTests } from "./task-queue.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -150,6 +152,8 @@ const suites = [
   { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
   { name: "▶ Skill & Knowledge Synchronization Tests (discovery, hash compare, apply, rollback, stale agents)", run: runSkillSyncTests },
   { name: "▶ RADAR Sonic Engine Project Registration & Skill Tests (project record, retrieval, provenance)", run: runRadarSonicEngineTests },
+  { name: "▶ Agent Loop State Model Tests (statuses, transitions, cycle, priorities, departments)", run: runAgentLoopTests },
+  { name: "▶ Durable Task Queue, Scheduler & Worker Tests (leases, retry, DLQ, recovery, approval gate, end-to-end)", run: runTaskQueueTests },
 ];
 
 const results = [];

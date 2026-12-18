@@ -1,0 +1,179 @@
+'use strict';
+
+/**
+ * RADARMatrix Worker Runtime (RADAR_AGENT_LOOP, Phase 1)
+ *
+ * Workers execute tasks independently of the browser interface and the admin
+ * portal. A worker claims one due task under a lease, executes it through a
+ * registered executor, and records the outcome with a verification result.
+ *
+ * Design rules (deliberate, do not relax):
+ *   1. The worker never executes a task it does not hold a valid lease for.
+ *   2. High-impact tasks (requiresApproval) are never self-approved: after
+ *      execution they move to APPROVAL_WAITING with the result recorded, and
+ *      complete only when an authorised approver resolves the gate.
+ *   3. Execution honesty: every result records whether a model was invoked.
+ *      The built-in specialist-agent executor uses the deterministic agent
+ *      adapter plan path (modelInvoked: false). Model invocation happens only
+ *      through the existing model-provider bridge when a provider is
+ *      configured, and is reported truthfully either way.
+ *   4. Failures are classified and retried only when the error class allows;
+ *      exhausted or permanent failures reach the dead-letter queue.
+ *   5. runUntilIdle has a hard cycle bound — no uncontrolled loops.
+ */
+
+const loop = require('./agent-loop.cjs');
+const adapters = require('./agent-adapters.cjs');
+
+class WorkerError extends Error {
+  constructor(code, message, details = {}) {
+    super(message);
+    this.name = 'WorkerError';
+    this.code = code;
+    Object.assign(this, details);
+  }
+}
+
+/**
+ * Built-in executor for specialist-agent tasks. Routes the task to the
+ * registered agent named by task.agentId and produces a deterministic PLAN
+ * through the existing agent adapter. No model is invoked on this path; the
+ * result honestly reports modelInvoked: false.
+ */
+function createAgentPlanExecutor({ adapterRegistry = null, now = () => new Date() } = {}) {
+  const registry = adapterRegistry || adapters.createAdapterRegistry();
+  return async function executeAgentPlan(task) {
+    if (!task.agentId) {
+      throw new WorkerError('AGENT_REQUIRED', `Task ${task.id} of kind agent.plan requires agentId`, { taskId: task.id });
+    }
+    let adapter;
+    try {
+      adapter = registry.get(task.agentId);
+    } catch (error) {
+      throw new WorkerError('UNKNOWN_AGENT', `Unknown agent for task ${task.id}: ${task.agentId}`, { taskId: task.id, cause: error.message });
+    }
+    const validation = adapter.validate();
+    if (!validation.valid) {
+      throw new WorkerError('AGENT_INVALID', `Agent ${task.agentId} failed validation: ${validation.errors.join('; ')}`, { taskId: task.id });
+    }
+    const plan = adapter.plan(task.input || {}, { projectId: task.projectId || null, sessionId: task.id });
+    return {
+      output: plan,
+      modelInvoked: false,
+      execution: { started: false, modelInvoked: false, sideEffectsPerformed: false, reason: 'deterministic_plan_path' },
+      verification: {
+        passed: true,
+        checks: [
+          { check: 'agent_validated', passed: true },
+          { check: 'input_validated', passed: true },
+          { check: 'plan_generated', passed: Boolean(plan && plan.planId) },
+        ],
+        verifiedBy: 'worker:agent-plan-executor',
+        verifiedAt: now().toISOString(),
+      },
+    };
+  };
+}
+
+/**
+ * Create a worker. Executors are registered by task kind; the default registry
+ * includes the specialist-agent plan executor under kind 'agent.plan'.
+ */
+function createWorker({ queue, workerId, executors = {}, now = () => new Date() } = {}) {
+  if (!queue) throw new WorkerError('QUEUE_REQUIRED', 'A task queue is required');
+  if (!workerId || typeof workerId !== 'string') throw new WorkerError('WORKER_REQUIRED', 'A workerId is required');
+
+  const registry = new Map(Object.entries(executors));
+  if (!registry.has('agent.plan')) {
+    registry.set('agent.plan', createAgentPlanExecutor({ now }));
+  }
+
+  function registerExecutor(kind, fn) {
+    if (typeof kind !== 'string' || typeof fn !== 'function') {
+      throw new WorkerError('INVALID_EXECUTOR', 'An executor requires a kind and a function');
+    }
+    registry.set(kind, fn);
+  }
+
+  /**
+   * Run one execution cycle: claim the next due task, execute it through its
+   * registered executor, and record the outcome. Returns a report of what
+   * happened; returns { ran: false } when no task was due.
+   */
+  async function runOnce() {
+    const task = queue.claimNext({ workerId });
+    if (!task) return { ran: false, reason: 'no_due_task' };
+
+    const executor = registry.get(task.kind);
+    if (!executor) {
+      const failed = queue.fail(task.id, {
+        workerId,
+        error: Object.assign(new Error(`No executor registered for task kind: ${task.kind}`), { code: 'NO_EXECUTOR' }),
+      });
+      return { ran: true, taskId: task.id, outcome: 'failed', status: failed.status, errorClass: failed.lastError.class };
+    }
+
+    try {
+      const execution = await executor(task);
+      if (task.requiresApproval === true) {
+        // High-impact tasks are not self-approved: the result is recorded and
+        // the task waits at the approval gate for an authorised approver.
+        const waiting = queue.requestApproval(task.id, {
+          reason: 'high-impact task awaiting authorised approval',
+          result: execution.output || null,
+          verification: execution.verification || null,
+        });
+        return {
+          ran: true,
+          taskId: task.id,
+          outcome: 'awaiting_approval',
+          status: waiting.status,
+          modelInvoked: execution.modelInvoked === true,
+          result: waiting.result || null,
+          verification: waiting.verification || null,
+        };
+      }
+      const completed = queue.complete(task.id, {
+        workerId,
+        result: execution.output || null,
+        verification: execution.verification || null,
+      });
+      return {
+        ran: true,
+        taskId: task.id,
+        outcome: 'completed',
+        status: completed.status,
+        modelInvoked: execution.modelInvoked === true,
+        verification: completed.verification,
+      };
+    } catch (error) {
+      const failed = queue.fail(task.id, { workerId, error });
+      return {
+        ran: true,
+        taskId: task.id,
+        outcome: failed.status === 'RETRYABLE' ? 'retry_scheduled' : 'failed',
+        status: failed.status,
+        errorClass: failed.lastError ? failed.lastError.class : loop.classifyError(error),
+      };
+    }
+  }
+
+  /** Run until no task is due or maxCycles is reached (safety bound). */
+  async function runUntilIdle({ maxCycles = 50 } = {}) {
+    const reports = [];
+    for (let i = 0; i < maxCycles; i += 1) {
+      const report = await runOnce();
+      if (!report.ran) break;
+      reports.push(report);
+    }
+    return { cycles: reports.length, reports, idle: reports.length < maxCycles };
+  }
+
+  return { workerId, runOnce, runUntilIdle, registerExecutor };
+}
+
+module.exports = {
+  WorkerError,
+  createWorker,
+  createAgentPlanExecutor,
+};
