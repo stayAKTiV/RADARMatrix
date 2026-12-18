@@ -30,6 +30,7 @@
 
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
+const catalogue = require('./integration-catalogue.cjs');
 
 const REGISTRY_ROOT = resolve(__dirname, '../../../agent-skills');
 const REGISTRY_PATH = resolve(REGISTRY_ROOT, 'registry.json');
@@ -109,6 +110,9 @@ function createProjectBinding({
   agentRegistryPath = AGENT_REGISTRY_PATH,
   now = () => new Date(),
   initialProjects = null,
+  store = null,
+  integrationGateway = null,
+  catalogueData = null,
 } = {}) {
   // Project records keyed by id. Initialized from the canonical registry's
   // projects array, or from initialProjects for tests.
@@ -118,7 +122,25 @@ function createProjectBinding({
   function log(event) {
     const entry = { at: now().toISOString(), ...event };
     auditLog.push(entry);
+    if (store && store.projects && typeof store.projects.appendAudit === 'function') {
+      Promise.resolve(store.projects.appendAudit(entry)).catch(() => {});
+    }
     return entry;
+  }
+
+  /** Persist a project record when a durable store is configured. */
+  async function persistProject(p) {
+    if (store && store.projects && typeof store.projects.saveProject === 'function') {
+      await store.projects.saveProject(p);
+    }
+  }
+
+  /** Hydrate project records from the durable store. */
+  async function hydrate() {
+    if (!store || !store.projects) return { hydrated: false, reason: 'NO_STORE' };
+    const saved = await store.projects.loadProjects();
+    for (const p of saved) projects.set(p.id, p);
+    return { hydrated: true, projects: saved.length };
   }
 
   function loadValidatingEntities() {
@@ -195,6 +217,7 @@ function createProjectBinding({
     };
     projects.set(record.id, record);
     log({ event: 'project_registered', projectId: record.id, domain: record.domain });
+    if (store) return persistProject(record).then(() => ({ ...record }));
     return { ...record };
   }
 
@@ -207,6 +230,7 @@ function createProjectBinding({
     p.status = to;
     p.updatedAt = now().toISOString();
     log({ event: 'project_transition', projectId: id, from, to, reason, actor });
+    if (store) return persistProject(p).then(() => ({ ...p }));
     return { ...p };
   }
 
@@ -246,6 +270,30 @@ function createProjectBinding({
       }
     }
 
+    // Integration validation against REAL integration records (directive:
+    // project binding must validate actual integration records and permission
+    // grants, not merely check that IDs appear in an array).
+    const cat = catalogueData || catalogue.loadCatalogue();
+    const knownIntegrations = new Set((cat.records || []).map((r) => r.id));
+    const integrationChecks = [];
+    for (const integrationId of p.permittedIntegrations || []) {
+      if (!knownIntegrations.has(integrationId)) {
+        errors.push(`permitted integration not found in catalogue: ${integrationId}`);
+        integrationChecks.push({ integrationId, found: false, granted: false });
+        continue;
+      }
+      let granted = null;
+      if (integrationGateway && typeof integrationGateway.checkAccess === 'function') {
+        try {
+          granted = integrationGateway.checkAccess(integrationId, { type: 'project', targetId: id });
+        } catch { granted = { allowed: false, reason: 'gateway_error' }; }
+      }
+      integrationChecks.push({ integrationId, found: true, granted: granted ? granted.allowed === true : null, reason: granted ? granted.reason : 'no_gateway' });
+      if (granted && granted.allowed !== true) {
+        warnings.push(`integration ${integrationId} is not granted to project ${id}: ${granted.reason}`);
+      }
+    }
+
     const report = {
       projectId: id,
       validatedAt: now().toISOString(),
@@ -256,12 +304,13 @@ function createProjectBinding({
         requiredSkills: { total: p.requiredSkills.length, resolved: p.requiredSkills.filter((s) => skillIds.size === 0 || skillIds.has(s)).length },
         requiredAgents: { total: p.requiredAgents.length, resolved: p.requiredAgents.filter((a) => agentIds.size === 0 || agentIds.has(a)).length },
         repositoryRefs: { total: (p.repositoryRefs || []).length },
-        permittedIntegrations: { total: (p.permittedIntegrations || []).length, note: 'integration validation requires the Integration Gateway' },
+        permittedIntegrations: { total: (p.permittedIntegrations || []).length, checks: integrationChecks },
       },
     };
     p.validationReport = report;
     p.updatedAt = now().toISOString();
     log({ event: 'project_validated', projectId: id, valid: report.valid, errorCount: errors.length, warningCount: warnings.length });
+    if (store) return persistProject(p).then(() => report);
     return report;
   }
 
@@ -294,6 +343,7 @@ function createProjectBinding({
     p.capabilityProfile = profile;
     p.updatedAt = now().toISOString();
     log({ event: 'capability_profile_generated', projectId: id });
+    if (store) return persistProject(p).then(() => profile);
     return profile;
   }
 
@@ -321,6 +371,7 @@ function createProjectBinding({
     p.approval = { approvedBy, note, at: now().toISOString() };
     transition(id, 'ACTIVE', { reason: `approved by ${approvedBy}`, actor: approvedBy });
     log({ event: 'project_approved', projectId: id, approvedBy, note });
+    if (store) return persistProject(p).then(() => ({ ...getProject(id) }));
     return { ...getProject(id) };
   }
 
@@ -399,6 +450,7 @@ function createProjectBinding({
   return {
     register,
     getProject,
+    hydrate,
     list,
     transition,
     validate,

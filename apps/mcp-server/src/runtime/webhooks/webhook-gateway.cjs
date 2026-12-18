@@ -60,15 +60,35 @@ function createWebhookGateway({
   controls = null,
   providerConfigs = {},
   policyLimits = {},
+  rateLimitStore = null,
+  auditPolicy = 'fail_closed',
   now = () => new Date(),
 } = {}) {
   const eventInbox = inbox || createWebhookInbox({ filePath: inboxFilePath, now });
   const idempotencyStore = idempotency || createIdempotencyStore({ filePath: idempotencyFilePath, now });
   const auditLog = audit || createWebhookAudit({ filePath: auditFilePath, now });
-  const policy = createWebhookPolicy({ limits: policyLimits, now: () => now().getTime() });
+  const policy = createWebhookPolicy({ limits: policyLimits, now: () => now().getTime(), rateLimitStore });
 
+  // Audit integrity policy (directive: audit integrity).
+  //   fail_closed (default): an accepted event MUST have a durable audit
+  //     record. If the audit write fails, the request is refused with 503
+  //     AUDIT_UNAVAILABLE and the event is never acknowledged as accepted.
+  //   degraded: audit failures are recorded in-memory and the request
+  //     proceeds, but the response carries an explicit degraded marker.
+  // Audit failures are never silently swallowed.
+  const auditFailures = [];
   async function auditEvent(eventType, extra = {}) {
-    try { await auditLog.record({ eventType, ...extra }); } catch { /* audit failure never masks the primary outcome */ }
+    try {
+      await auditLog.record({ eventType, ...extra });
+      return { recorded: true };
+    } catch (error) {
+      const failure = { eventType, at: now().toISOString(), code: error?.code || 'AUDIT_WRITE_FAILED', message: String(error?.message || error) };
+      auditFailures.push(failure);
+      if (auditPolicy === 'fail_closed') {
+        throw new WebhookGatewayError('AUDIT_UNAVAILABLE', 'Audit persistence failed; event refused (fail-closed)', 503);
+      }
+      return { recorded: false, degraded: true, failure };
+    }
   }
 
   /**
@@ -88,7 +108,7 @@ function createWebhookGateway({
 
     try {
       // 1. RECEIVED / policy gate (POST-only, content-type, size, rate limit).
-      policy.checkIngress({ method, headers, bodyBytes: rawBody.length, provider, issuer: context.issuer || 'anonymous' });
+      await policy.checkIngress({ method, headers, bodyBytes: rawBody.length, provider, issuer: context.issuer || 'anonymous' });
       await auditEvent('webhook.received', { provider, outcome: 'accepted' });
 
       // Founder controls: a paused provider or disabled source is refused at
@@ -181,7 +201,12 @@ function createWebhookGateway({
     } catch (error) {
       const safe = policy.safeError(error);
       const status = error instanceof WebhookGatewayError ? error.status : safe.status;
-      await auditEvent('webhook.failed', { provider, eventId: event ? event.eventId : null, outcome: error.code || 'failed' });
+      // The failure audit is best-effort: an audit outage must not turn a
+      // safe error response into an unhandled exception. The failure itself
+      // is still recorded in auditFailures.
+      try {
+        await auditEvent('webhook.failed', { provider, eventId: event ? event.eventId : null, outcome: error.code || 'failed' });
+      } catch { /* already recorded in auditFailures */ }
       return { status, body: safe.body };
     }
   }
@@ -192,6 +217,8 @@ function createWebhookGateway({
     idempotency: idempotencyStore,
     audit: auditLog,
     policy,
+    auditPolicy,
+    auditFailures,
   };
 }
 

@@ -26,7 +26,7 @@ import { createWebhookGateway } from "./webhook-gateway.cjs";
 import loopEngine from "../agent-loop-engine.cjs";
 import { createWorker } from "../worker.cjs";
 import { deriveOperationalMode } from "../agent-heartbeat.cjs";
-import { createD1EventStore, type D1Binding } from "./d1-event-store.ts";
+import { createD1EventStore, createD1RateLimiter, type D1Binding } from "./d1-event-store.ts";
 import { createD1TaskQueue } from "./d1-task-queue.ts";
 import { createD1Scheduler } from "./d1-scheduler.ts";
 import { createD1OperationsStore } from "./d1-operations.ts";
@@ -83,6 +83,10 @@ function getRuntime(env: EventGatewayEnv): GatewayRuntime {
     taskQueue,
     controls: operations.controls,
     providerConfigs: configs,
+    // Shared durable rate limiter: enforced across every Worker isolate.
+    rateLimitStore: createD1RateLimiter(env.EVENT_DB),
+    // Audit integrity: an accepted event must have a durable audit record.
+    auditPolicy: "fail_closed",
   });
   runtimeCache = { key, db: env.EVENT_DB, runtime: { gateway, taskQueue, scheduler, operations } };
   return runtimeCache.runtime;
@@ -113,6 +117,27 @@ function isEnabled(env: EventGatewayEnv): boolean {
   return env.EVENT_GATEWAY_ENABLED === "true";
 }
 
+/** Read the request body with a hard byte cap. Returns null when exceeded. */
+async function readBodyWithLimit(request: Request, maxBytes: number): Promise<Buffer | null> {
+  if (!request.body) return Buffer.alloc(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch { /* stream already closed */ }
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)));
+}
+
 async function fetchHandler(request: Request, env: EventGatewayEnv): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/healthz") {
@@ -129,7 +154,24 @@ async function fetchHandler(request: Request, env: EventGatewayEnv): Promise<Res
         { status: 503, headers: { "cache-control": "no-store" } },
       );
     }
-    const rawBody = Buffer.from(await request.arrayBuffer());
+    // Enforce the request-size limit BEFORE unbounded buffering: reject on
+    // Content-Length when present, and stream-read with a hard cap so a
+    // chunked/lying request can never buffer more than the limit.
+    const MAX_BODY_BYTES = 256 * 1024;
+    const declaredLength = Number(request.headers.get("content-length") || "0");
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      return Response.json(
+        { success: false, error: { code: "PAYLOAD_TOO_LARGE", message: "Payload too large", status: 413 } },
+        { status: 413, headers: { "cache-control": "no-store" } },
+      );
+    }
+    const rawBody = await readBodyWithLimit(request, MAX_BODY_BYTES);
+    if (rawBody === null) {
+      return Response.json(
+        { success: false, error: { code: "PAYLOAD_TOO_LARGE", message: "Payload too large", status: 413 } },
+        { status: 413, headers: { "cache-control": "no-store" } },
+      );
+    }
     const headers: Record<string, string> = {};
     request.headers.forEach((value, key) => { headers[key.toLowerCase()] = value; });
     const { gateway } = getRuntime(env);
@@ -170,7 +212,17 @@ interface QueueMessage {
 }
 
 async function queueHandler(batch: { messages: QueueMessage[] }, env: EventGatewayEnv): Promise<void> {
-  if (!isEnabled(env) || batch.messages.length === 0) return;
+  if (batch.messages.length === 0) return;
+  if (!isEnabled(env)) {
+    // Gateway disabled: never acknowledge or discard an event merely because
+    // the gateway is temporarily disabled. Retry with a bounded delay so the
+    // message is retained (and eventually dead-lettered by the queue's own
+    // max_retries policy) rather than silently lost.
+    for (const message of batch.messages) {
+      if (typeof message.retry === "function") message.retry({ delaySeconds: 300 });
+    }
+    return;
+  }
   for (const message of batch.messages) {
     if (!message.body || typeof message.body !== "object" || typeof (message.body as any).taskId !== "string") {
       throw new Error("Invalid Event Gateway queue trigger");

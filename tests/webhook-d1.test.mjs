@@ -39,6 +39,7 @@ const workerEntry = (await import('../apps/mcp-server/src/runtime/webhooks/event
 const SECRET = 'd1-github-webhook-test-secret';
 const MIGRATION = readFileSync(new URL('../apps/mcp-server/migrations/0002_event_gateway.sql', import.meta.url), 'utf8');
 const MIGRATION_OPERATIONS = readFileSync(new URL('../apps/mcp-server/migrations/0003_agent_operations.sql', import.meta.url), 'utf8');
+const MIGRATION_RATE_LIMITS = readFileSync(new URL('../apps/mcp-server/migrations/0004_webhook_rate_limits.sql', import.meta.url), 'utf8');
 
 /** Minimal D1Binding shim over an in-memory SQLite database. */
 function createSqliteD1() {
@@ -97,6 +98,7 @@ function freshD1() {
   const shim = createSqliteD1();
   shim.db.exec(MIGRATION);
   shim.db.exec(MIGRATION_OPERATIONS);
+  shim.db.exec(MIGRATION_RATE_LIMITS);
   return shim;
 }
 
@@ -485,6 +487,37 @@ export async function runAllTests() {
       assert.equal(task.status, 'DEAD_LETTER', `${task.task_id} must dead-letter permanently, never retry`);
       assert.equal(JSON.parse(task.last_error_json).class, 'PERMANENT');
     }
+  });
+
+  await checkAsync('Worker entry: shared D1 rate limiter enforces the limit across isolates', async () => {
+    const shim = freshD1();
+    const { createD1RateLimiter } = await import('../apps/mcp-server/src/runtime/webhooks/d1-event-store.ts');
+    const limiter = createD1RateLimiter(shim);
+    const first = await limiter.consume({ key: 'github:test', windowMs: 60000, maxRequests: 2, nowMs: 1000 });
+    const second = await limiter.consume({ key: 'github:test', windowMs: 60000, maxRequests: 2, nowMs: 1000 });
+    const third = await limiter.consume({ key: 'github:test', windowMs: 60000, maxRequests: 2, nowMs: 1000 });
+    assert.equal(first.allowed, true);
+    assert.equal(second.allowed, true);
+    assert.equal(third.allowed, false, 'third request in the same window must be limited');
+    const nextWindow = await limiter.consume({ key: 'github:test', windowMs: 60000, maxRequests: 2, nowMs: 61000 });
+    assert.equal(nextWindow.allowed, true, 'a new window resets the counter');
+  });
+
+  await checkAsync('Worker entry: disabled gateway retries queue messages instead of acknowledging them', async () => {
+    const shim = freshD1();
+    const retried = [];
+    await workerEntry.queue({ messages: [{ id: 'msg-disabled', body: { taskId: 'task_x' }, retry: (o) => retried.push(o) }] }, { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'false' });
+    assert.deepEqual(retried, [{ delaySeconds: 300 }]);
+  });
+
+  await checkAsync('Worker entry: oversized request is rejected before buffering (413)', async () => {
+    const shim = freshD1();
+    const big = 'x'.repeat(300 * 1024);
+    const response = await workerEntry.fetch(new Request('https://example.com/webhooks/github', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: big,
+    }), { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET });
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).error.code, 'PAYLOAD_TOO_LARGE');
   });
 
   console.log(`D1 event gateway tests: ${passed} passed, ${failed} failed`);

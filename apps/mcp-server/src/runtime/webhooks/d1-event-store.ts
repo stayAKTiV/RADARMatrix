@@ -298,6 +298,34 @@ export function createD1EventStore(
   return { inbox, idempotency, audit, deliveryAttempts };
 }
 
+/**
+ * Shared durable webhook rate limiter (directive: distributed protection).
+ *
+ * Fixed-window counter persisted in D1 so every Worker isolate enforces the
+ * same per-provider/per-issuer limit. The increment is a single atomic
+ * UPSERT; a store failure throws (the policy layer fails closed, never open).
+ */
+export function createD1RateLimiter(db: D1Binding, { now = () => new Date() }: { now?: () => Date } = {}) {
+  return {
+    async consume({ key, windowMs, maxRequests, nowMs }: { key: string; windowMs: number; maxRequests: number; nowMs?: number }) {
+      const at = typeof nowMs === "number" ? nowMs : now().getTime();
+      const windowStart = Math.floor(at / windowMs) * windowMs;
+      const timestamp = new Date(at).toISOString();
+      await db.prepare(
+        `INSERT INTO webhook_rate_limits (bucket_key, window_start_ms, count, updated_at)
+         VALUES (?, ?, 1, ?)
+         ON CONFLICT(bucket_key, window_start_ms)
+         DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`,
+      ).bind(key, windowStart, timestamp).run();
+      const row = await db.prepare(
+        "SELECT count FROM webhook_rate_limits WHERE bucket_key = ? AND window_start_ms = ?",
+      ).bind(key, windowStart).first<{ count: number }>();
+      const count = Number(row?.count || 0);
+      return { allowed: count <= maxRequests, count, windowStart, maxRequests };
+    },
+  };
+}
+
 async function sha256Hex(value: string): Promise<string> {
   const data = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", data);

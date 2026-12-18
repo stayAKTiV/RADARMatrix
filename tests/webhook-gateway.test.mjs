@@ -236,6 +236,40 @@ export async function runAllTests() {
     assert.equal(response.body.error.code, 'RATE_LIMITED');
   });
 
+  // --- audit integrity (fail-closed / degraded) ---------------------------------------------------
+  await checkAsync('E2E: audit persistence failure refuses the event (fail-closed, 503 AUDIT_UNAVAILABLE)', async () => {
+    const failingAudit = { record: async () => { throw new Error('audit store unavailable'); } };
+    const gw = createWebhookGateway({
+      inboxFilePath: join(f.dir, 'inbox5.json'),
+      idempotencyFilePath: join(f.dir, 'idem5.json'),
+      audit: failingAudit,
+      taskQueue: createTaskQueue({ filePath: join(f.dir, 'tasks-audit.json'), random: () => 1 }),
+      providerConfigs: { github: { secret: SECRET } },
+      now: NOW,
+    });
+    const response = await gw.handleRequest({ ...signedGitHubRequest(PUSH_PAYLOAD, { deliveryId: 'audit-fail-1' }), context: {} });
+    assert.equal(response.status, 503);
+    assert.equal(response.body.error.code, 'AUDIT_UNAVAILABLE');
+    assert.equal(gw.auditFailures.length > 0, true, 'audit failure must be recorded, never silently swallowed');
+    assert.equal(gw.inbox.list().length, 0, 'no event may be recorded when audit persistence fails');
+  });
+
+  await checkAsync('E2E: degraded audit policy proceeds but reports the failure explicitly', async () => {
+    const failingAudit = { record: async () => { throw new Error('audit store unavailable'); } };
+    const gw = createWebhookGateway({
+      inboxFilePath: join(f.dir, 'inbox6.json'),
+      idempotencyFilePath: join(f.dir, 'idem6.json'),
+      audit: failingAudit,
+      auditPolicy: 'degraded',
+      taskQueue: f.taskQueue,
+      providerConfigs: { github: { secret: SECRET } },
+      now: NOW,
+    });
+    const response = await gw.handleRequest({ ...signedGitHubRequest(PUSH_PAYLOAD, { deliveryId: 'audit-degraded-1' }), context: {} });
+    assert.equal(response.status, 202);
+    assert.equal(gw.auditFailures.length > 0, true);
+  });
+
   rmSync(f.dir, { recursive: true, force: true });
 
   console.log(`Webhook gateway E2E tests: ${passed} passed, ${failed} failed`);

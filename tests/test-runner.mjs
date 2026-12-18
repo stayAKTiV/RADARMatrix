@@ -129,6 +129,9 @@ import { runAllTests as runMasterIntelligenceTests } from "./master-intelligence
 import { runAllTests as runIntegrationGatewayTests } from "./integration-gateway.test.mjs";
 import { runAllTests as runProjectBindingTests } from "./project-binding.test.mjs";
 import { runAllTests as runModelRouterTests } from "./model-router.test.mjs";
+import { runAllTests as runModelReceiptTests } from "./model-receipts.test.mjs";
+import { runAllTests as runGovernancePersistenceTests } from "./governance-persistence.test.mjs";
+import { runAllTests as runExecutionArchitectureViewTests } from "./execution-architecture-view.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -190,6 +193,9 @@ const suites = [
   { name: "▶ Integration Gateway Runtime Tests (lifecycle states, health checks, assignments, access control, revocation)", run: runIntegrationGatewayTests },
   { name: "▶ Project Binding System Tests (registration, validation, approval workflow, isolation, access control)", run: runProjectBindingTests },
   { name: "▶ Capability-Aware Model Router Tests (profiles, capability gating, fallback chains, credential safety)", run: runModelRouterTests },
+  { name: "▶ Model Invocation Receipts & Provider Lifecycle Tests (hash-chained receipts, lifecycle states, no secret leak)", run: runModelReceiptTests },
+  { name: "▶ Governance Persistence Tests (D1-backed integration state/assignments/audit, project bindings, real integration validation)", run: runGovernancePersistenceTests },
+  { name: "▶ Control Centre Execution Architecture View Tests (real provider lifecycle, gateway, project and receipt state)", run: runExecutionArchitectureViewTests },
 ];
 
 const results = [];

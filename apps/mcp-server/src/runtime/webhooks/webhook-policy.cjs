@@ -25,16 +25,22 @@ class WebhookPolicyError extends Error {
   }
 }
 
-function createWebhookPolicy({ limits = {}, now = () => Date.now() } = {}) {
+function createWebhookPolicy({ limits = {}, now = () => Date.now(), rateLimitStore = null } = {}) {
   const effective = {
     maxBodyBytes: limits.maxBodyBytes || DEFAULT_LIMITS.maxBodyBytes,
     allowedContentTypes: limits.allowedContentTypes || DEFAULT_LIMITS.allowedContentTypes,
     rateLimit: limits.rateLimit || DEFAULT_LIMITS.rateLimit,
   };
+  // Isolate-local fallback buckets. In production a shared durable store
+  // (D1-backed, see d1-event-store.ts createD1RateLimiter) is injected so
+  // the limit is enforced across every Worker isolate, not per isolate.
   const buckets = new Map(); // provider -> { count, windowStart }
 
   return {
-    /** Enforce ingress policy. Throws WebhookPolicyError on violation. */
+    /**
+     * Enforce ingress policy. Throws WebhookPolicyError on violation.
+     * Returns a Promise when a shared rate-limit store is configured.
+     */
     checkIngress({ method, headers = {}, bodyBytes = 0, provider, issuer = 'anonymous' } = {}) {
       if (method !== 'POST') {
         throw new WebhookPolicyError('METHOD_NOT_ALLOWED', 'Webhook ingress is POST-only', 405);
@@ -49,6 +55,21 @@ function createWebhookPolicy({ limits = {}, now = () => Date.now() } = {}) {
       // Per-provider rate limit (per issuer within provider).
       const bucketKey = `${provider || 'unknown'}:${issuer}`;
       const nowMs = now();
+      if (rateLimitStore && typeof rateLimitStore.consume === 'function') {
+        // Shared durable limiter: atomic increment in D1, identical semantics
+        // across isolates. A store failure fails closed (503), never open.
+        return Promise.resolve(rateLimitStore.consume({
+          key: bucketKey,
+          windowMs: effective.rateLimit.windowMs,
+          maxRequests: effective.rateLimit.maxRequests,
+          nowMs,
+        })).then((result) => {
+          if (!result || result.allowed !== true) {
+            throw new WebhookPolicyError('RATE_LIMITED', 'Webhook rate limit exceeded', 429);
+          }
+          return { allowed: true, shared: true };
+        });
+      }
       const bucket = buckets.get(bucketKey);
       if (!bucket || nowMs - bucket.windowStart > effective.rateLimit.windowMs) {
         buckets.set(bucketKey, { count: 1, windowStart: nowMs });
@@ -58,7 +79,7 @@ function createWebhookPolicy({ limits = {}, now = () => Date.now() } = {}) {
           throw new WebhookPolicyError('RATE_LIMITED', 'Webhook rate limit exceeded', 429);
         }
       }
-      return { allowed: true };
+      return { allowed: true, shared: false };
     },
 
     /** Safe error response — never leaks secrets, internals or raw payloads. */
@@ -82,6 +103,8 @@ function createWebhookPolicy({ limits = {}, now = () => Date.now() } = {}) {
         DUPLICATE_DELIVERY: 'Duplicate delivery',
         PROVIDER_PAUSED: 'Provider is paused',
         SOURCE_DISABLED: 'Webhook source is disabled',
+        AUDIT_UNAVAILABLE: 'Audit persistence unavailable',
+        RATE_LIMIT_UNAVAILABLE: 'Rate limit store unavailable',
       };
       return {
         status,

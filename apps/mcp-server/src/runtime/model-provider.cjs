@@ -28,6 +28,7 @@
 
 const llm = require('./llm-providers.cjs');
 const catalogue = require('./integration-catalogue.cjs');
+const { createModelReceiptLog } = require('./model-receipts.cjs');
 
 const CATALOGUE_RECORD_ID = 'llm_openai_compatible_catalog';
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -118,6 +119,51 @@ function parseStructured(content) {
 }
 
 /**
+ * Explicit provider lifecycle (directive: model execution).
+ *
+ *   DISCOVERED -> REGISTERED -> CONFIGURED -> CONNECTED -> VERIFIED -> AVAILABLE
+ *   plus FAILED / SUSPENDED.
+ *
+ * A provider is never reported AVAILABLE merely because it exists in the
+ * catalog. CONFIGURED requires its credential env var to be set (or keyless);
+ * CONNECTED/VERIFIED/AVAILABLE require a real successful invocation recorded
+ * in the receipt log. A failed invocation moves it to FAILED.
+ */
+const PROVIDER_LIFECYCLE = Object.freeze([
+  'DISCOVERED', 'REGISTERED', 'CONFIGURED', 'CONNECTED', 'VERIFIED', 'AVAILABLE', 'FAILED', 'SUSPENDED',
+]);
+
+function providerLifecycle({ env = process.env, catalogueData = null, receipts = null } = {}) {
+  const cat = catalogueData || catalogue.loadCatalogue();
+  const auth = providerAuthorization({ catalogueData: cat });
+  const out = [];
+  for (const p of llm.listProviders()) {
+    let configured = false;
+    try { configured = llm.isConfigured(p.id, env); } catch { configured = false; }
+    let state = 'REGISTERED';
+    if (configured) state = 'CONFIGURED';
+    if (receipts && Array.isArray(receipts)) {
+      const mine = receipts.filter((r) => r.providerId === p.id);
+      if (mine.length > 0) {
+        const last = mine[mine.length - 1];
+        if (last.invoked === true) state = 'AVAILABLE';
+        else if (state === 'CONFIGURED') state = 'FAILED';
+      }
+    }
+    out.push({
+      id: p.id,
+      name: p.name,
+      keyless: p.keyless,
+      credentialEnv: p.credentialEnv,
+      configured,
+      authorized: auth.authorized,
+      lifecycle: state,
+    });
+  }
+  return { authorized: auth.authorized, reason: auth.reason, providers: out };
+}
+
+/**
  * Invoke a model through the authorized catalogue integration.
  *
  * @param {object} opts
@@ -145,12 +191,17 @@ async function invoke(opts = {}) {
     catalogueData = null,
     only = null,
     exclude = [],
+    receiptLog = null,
+    taskId = null,
+    agentId = null,
   } = opts;
 
   const startedAt = Date.now();
   const auth = providerAuthorization({ catalogueData });
   if (!auth.authorized) {
-    return { invoked: false, reason: auth.reason, attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+    const result = { invoked: false, reason: auth.reason, attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+    if (receiptLog) receiptLog.record({ ...result, taskId, agentId });
+    return result;
   }
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new ModelProviderError('BAD_REQUEST', 'messages must be a non-empty array');
@@ -162,7 +213,9 @@ async function invoke(opts = {}) {
   const secrets = collectSecrets(env);
   const chain = llm.buildFallbackChain({ preferredProviderId, model, env, only, exclude });
   if (chain.length === 0) {
-    return { invoked: false, reason: 'NO_PROVIDER_CONFIGURED', attempts: [], latencyMs: Date.now() - startedAt, providerId: null, model: null, content: null, structured: null, usage: null };
+    const result = { invoked: false, reason: 'NO_PROVIDER_CONFIGURED', attempts: [], latencyMs: Date.now() - startedAt, providerId: null, model: null, content: null, structured: null, usage: null };
+    if (receiptLog) receiptLog.record({ ...result, taskId, agentId });
+    return result;
   }
 
   const attempts = [];
@@ -190,7 +243,7 @@ async function invoke(opts = {}) {
         structuredValue = scrubDeep(parsed.value, secrets);
       }
       attempts.push({ providerId: entry.providerId, model: entry.model, ok: true, latencyMs });
-      return {
+      const success = {
         invoked: true,
         reason: null,
         providerId: entry.providerId,
@@ -203,6 +256,8 @@ async function invoke(opts = {}) {
         attempts,
         fellBack: attempts.length > 1,
       };
+      if (receiptLog) receiptLog.record({ ...success, taskId, agentId });
+      return success;
     } catch (error) {
       clearTimeout(timer);
       attempts.push({
@@ -217,7 +272,7 @@ async function invoke(opts = {}) {
     }
   }
 
-  return {
+  const failed = {
     invoked: false,
     reason: 'ALL_PROVIDERS_FAILED',
     attempts,
@@ -228,6 +283,8 @@ async function invoke(opts = {}) {
     structured: null,
     usage: null,
   };
+  if (receiptLog) receiptLog.record({ ...failed, taskId, agentId });
+  return failed;
 }
 
 /**
@@ -305,10 +362,13 @@ async function checkConnection({ env = process.env, fetchImpl = globalThis.fetch
 module.exports = {
   ModelProviderError,
   CATALOGUE_RECORD_ID,
+  PROVIDER_LIFECYCLE,
   providerAuthorization,
   availableProviders,
+  providerLifecycle,
   parseStructured,
   invoke,
   checkConnection,
   scrub,
+  createModelReceiptLog,
 };

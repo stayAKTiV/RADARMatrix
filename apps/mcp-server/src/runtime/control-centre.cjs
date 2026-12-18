@@ -352,6 +352,43 @@ function systemHealthView({ health = null } = {}) {
   };
 }
 
+/**
+ * Execution Architecture view (directive: Control Centre must reflect real
+ * operational state). Aggregates the actual runtime state of the model
+ * provider lifecycle, integration gateway, project bindings and model
+ * invocation receipts. Every value is read from the live modules; nothing is
+ * simulated. Missing inputs are reported as unavailable, never as healthy.
+ */
+function executionArchitectureView({
+  providerLifecycle = null,
+  integrationGateway = null,
+  projectBinding = null,
+  receipts = null,
+} = {}) {
+  const view = {
+    available: true,
+    providers: providerLifecycle
+      ? { available: true, authorized: providerLifecycle.authorized === true, reason: providerLifecycle.reason || null, providers: providerLifecycle.providers || [] }
+      : { available: false, reason: 'NO_PROVIDER_LIFECYCLE_SUPPLIED' },
+    integrations: integrationGateway
+      ? { available: true, summary: integrationGateway.summary() }
+      : { available: false, reason: 'NO_INTEGRATION_GATEWAY_SUPPLIED' },
+    projects: projectBinding
+      ? { available: true, summary: projectBinding.summary() }
+      : { available: false, reason: 'NO_PROJECT_BINDING_SUPPLIED' },
+    modelReceipts: receipts
+      ? {
+          available: true,
+          total: receipts.length,
+          invoked: receipts.filter((r) => r.invoked === true).length,
+          failed: receipts.filter((r) => r.invoked !== true).length,
+          lastAt: receipts.length > 0 ? receipts[receipts.length - 1].at : null,
+        }
+      : { available: false, reason: 'NO_RECEIPT_LOG_SUPPLIED' },
+  };
+  return view;
+}
+
 /** Founder Controls view: current control state (read-only, safe during stop). */
 function founderControlsView({ controls = null } = {}) {
   if (!controls) return { available: false, reason: 'NO_FOUNDER_CONTROLS_CONFIGURED' };
@@ -374,5 +411,6 @@ module.exports = {
   scheduleMonitor,
   ciMonitor,
   systemHealthView,
+  executionArchitectureView,
   founderControlsView,
 };

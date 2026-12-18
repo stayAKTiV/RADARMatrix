@@ -37,8 +37,26 @@ jobs:
             cat /tmp/freshness-report.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect configured upstream source (real freshness check)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          npm run freshness:skills:upstream -- --json > /tmp/freshness-upstream-report.json
+          code=$?
+          echo "Upstream freshness exit code: $code (0 = current, 1 = stale, 2 = upstream unavailable)"
+          {
+            echo "## Upstream skill freshness (real upstream inspection)"
+            echo ""
+            echo "Exit code: $code"
+            echo '```json'
+            cat /tmp/freshness-upstream-report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: skill-freshness-report
-          path: /tmp/freshness-report.json
+          path: |
+            /tmp/freshness-report.json
+            /tmp/freshness-upstream-report.json
           if-no-files-found: ignore

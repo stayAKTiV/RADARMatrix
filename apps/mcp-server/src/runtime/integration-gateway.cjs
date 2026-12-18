@@ -96,7 +96,7 @@ function canTransition(from, to) {
  * @param {Function} [deps.now]          clock override for tests
  * @param {object} [deps.env]            environment override for tests (names only)
  */
-function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env } = {}) {
+function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env, store = null } = {}) {
   const cat = catalogueData || catalogue.loadCatalogue();
   const validation = catalogue.validateCatalogue(cat);
   if (!validation.valid) {
@@ -112,7 +112,45 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
   function log(event) {
     const entry = { at: now().toISOString(), ...event };
     auditLog.push(entry);
+    if (store && store.integrations && typeof store.integrations.appendAudit === 'function') {
+      // Durable audit: persisted to D1 when a store is configured. The
+      // in-memory log remains for synchronous reads; the store is the
+      // production source of truth.
+      Promise.resolve(store.integrations.appendAudit(entry)).catch(() => {});
+    }
     return entry;
+  }
+
+  /** Persist a runtime record when a durable store is configured. */
+  async function persistState(rec) {
+    if (store && store.integrations && typeof store.integrations.saveState === 'function') {
+      await store.integrations.saveState(rec);
+    }
+  }
+
+  /** Hydrate runtime state and assignments from the durable store. */
+  async function hydrate() {
+    if (!store || !store.integrations) return { hydrated: false, reason: 'NO_STORE' };
+    const states = await store.integrations.loadStates();
+    for (const st of states) {
+      const rec = runtime.get(st.id);
+      if (rec) {
+        rec.lifecycleState = st.lifecycleState;
+        rec.connectionState = st.connectionState;
+        rec.lastHealthCheck = st.lastHealthCheck;
+        rec.lastHealthResult = st.lastHealthResult;
+        rec.updatedAt = st.updatedAt;
+      }
+    }
+    const saved = await store.integrations.loadAssignments();
+    for (const a of saved) {
+      if (!assignments.has(a.integrationId)) assignments.set(a.integrationId, new Set());
+      assignments.get(a.integrationId).add({
+        key: `${a.type}:${a.targetId}`, type: a.type, targetId: a.targetId,
+        scopes: a.scopes, grantedBy: a.grantedBy, grantedAt: a.grantedAt, updatedAt: a.updatedAt,
+      });
+    }
+    return { hydrated: true, states: states.length, assignments: saved.length };
   }
 
   function init() {
@@ -169,6 +207,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     rec.lifecycleState = to;
     rec.updatedAt = now().toISOString();
     log({ event: 'state_transition', integrationId: id, from, to, reason, actor });
+    if (store) return persistState(rec).then(() => ({ ...rec }));
     return { ...rec };
   }
 
@@ -193,6 +232,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     }
 
     log({ event: 'health_check', integrationId: id, available: available === true, previousConnectionState: previous, newConnectionState: rec.connectionState, latencyMs });
+    if (store) return persistState(rec).then(() => ({ ...rec }));
     return { ...rec };
   }
 
@@ -227,7 +267,11 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
       });
     }
     log({ event: 'assignment_granted', integrationId: id, type, targetId, scopes, grantedBy });
-    return { integrationId: id, type, targetId, scopes, grantedBy, grantedAt: now().toISOString() };
+    const result = { integrationId: id, type, targetId, scopes, grantedBy, grantedAt: now().toISOString() };
+    if (store && store.integrations && typeof store.integrations.saveAssignment === 'function') {
+      return store.integrations.saveAssignment(result).then(() => result);
+    }
+    return result;
   }
 
   /** Revoke an assignment. */
@@ -240,7 +284,11 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     if (!found) throw new IntegrationGatewayError('ASSIGNMENT_NOT_FOUND', `No ${type}:${targetId} assignment on ${id}`, 404);
     set.delete(found);
     log({ event: 'assignment_revoked', integrationId: id, type, targetId, revokedBy });
-    return { integrationId: id, type, targetId, revokedBy, revokedAt: now().toISOString() };
+    const result = { integrationId: id, type, targetId, revokedBy, revokedAt: now().toISOString() };
+    if (store && store.integrations && typeof store.integrations.deleteAssignment === 'function') {
+      return store.integrations.deleteAssignment(id, type, targetId).then(() => result);
+    }
+    return result;
   }
 
   /** List assignments for an integration, or all assignments for a target. */
@@ -292,6 +340,9 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     }
     // Remove all assignments on revocation.
     assignments.delete(id);
+    if (store && store.integrations && typeof store.integrations.deleteAssignmentsFor === 'function') {
+      Promise.resolve(store.integrations.deleteAssignmentsFor(id)).catch(() => {});
+    }
     transition(id, 'REVOKED', { reason, actor: revokedBy });
     log({ event: 'integration_revoked', integrationId: id, reason, revokedBy });
     return { ...getRecord(id) };
@@ -341,6 +392,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
   return {
     list,
     getRecord,
+    hydrate,
     transition,
     recordHealthCheck,
     assign,
