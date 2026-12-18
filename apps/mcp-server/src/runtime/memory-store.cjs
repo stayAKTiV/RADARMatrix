@@ -32,8 +32,10 @@
  *   - Every read and write is recorded in the audit log with a trace id, so
  *     retrieval is traceable.
  *
- * Persistence: this store is IN-MEMORY only. It does not claim durable
- * storage; a durable backend is a separate, not-yet-implemented integration.
+ * Persistence: the store accepts an optional `persistence` backend
+ * ({ load(), save(snapshot) }). Without one it is IN-MEMORY only. The durable
+ * file-backed backend lives in memory-store-durable.cjs and uses the same
+ * interface and the same policy enforcement.
  */
 
 const { resolve } = require('node:path');
@@ -82,9 +84,20 @@ function getAgentOrThrow(agentId, registry) {
  * @param {object} [options.auditLog] audit log from agent-ecosystem.createAuditLog()
  * @param {() => string} [options.now] clock (ISO string)
  */
-function createMemoryStore({ registry = loadRegistry(), auditLog = eco.createAuditLog(), now = () => new Date().toISOString() } = {}) {
+function createMemoryStore({ registry = loadRegistry(), auditLog = eco.createAuditLog(), now = () => new Date().toISOString(), persistence = null } = {}) {
   const records = new Map();
   let sequence = 0;
+
+  if (persistence) {
+    const snapshot = persistence.load();
+    for (const record of (snapshot && snapshot.records) || []) records.set(record.id, record);
+    sequence = (snapshot && Number.isInteger(snapshot.sequence)) ? snapshot.sequence : records.size;
+  }
+
+  function persist() {
+    if (!persistence) return;
+    persistence.save({ records: [...records.values()], sequence });
+  }
 
   function nextId() {
     sequence += 1;
@@ -157,6 +170,7 @@ function createMemoryStore({ registry = loadRegistry(), auditLog = eco.createAud
       expiresAt,
     };
     records.set(record.id, record);
+    persist();
     audit({ type: 'memory.write', actor, scope, recordId: record.id, projectId: record.projectId, provenance });
     return { ...record };
   }
@@ -221,19 +235,23 @@ function createMemoryStore({ registry = loadRegistry(), auditLog = eco.createAud
     return { records: matches, trace };
   }
 
-  /** Remove expired session records. Returns the number removed. */
+  /**
+   * Remove expired records. Audit records are append-only and are NEVER
+   * removed by a purge. Returns the number removed.
+   */
   function purgeExpired(at = now()) {
     let removed = 0;
     for (const [id, record] of records.entries()) {
+      if (record.scope === 'audit') continue;
       if (record.expiresAt && record.expiresAt <= at) { records.delete(id); removed += 1; }
     }
-    if (removed > 0) audit({ type: 'memory.purge', removed, at });
+    if (removed > 0) { persist(); audit({ type: 'memory.purge', removed, at }); }
     return removed;
   }
 
   function size() { return records.size; }
 
-  return { write, read, getVerifiedFacts, search, purgeExpired, size, auditLog };
+  return { write, read, getVerifiedFacts, search, purgeExpired, size, auditLog, durable: Boolean(persistence) };
 }
 
 module.exports = {
