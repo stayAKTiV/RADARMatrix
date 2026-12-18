@@ -167,6 +167,11 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
           sendJson(response, 200, { success: true, data: controlCentre.connectorManagement({ liveChecks: liveCheckState }) });
           return;
         }
+        if (request.method === 'GET' && url.pathname === '/api/admin/departments') {
+          // Department operations: leads, capabilities and real work queues.
+          sendJson(response, 200, { success: true, data: controlCentre.departmentOperations({ taskQueue }) });
+          return;
+        }
         if (request.method === 'POST' && url.pathname === '/api/admin/check-connection') {
           // Live connection check for the model-provider integration. The
           // result is recorded and reflected in the admin status view.

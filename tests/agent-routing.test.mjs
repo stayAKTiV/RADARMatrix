@@ -6,7 +6,7 @@ const { getAgentDirectory, planTask, loadSkillText, getRegistrySummary } = requi
 
 export function runAllTests() {
   const summary = getRegistrySummary();
-  assert.equal(summary.version, '0.6.0');
+  assert.equal(summary.version, '0.7.0');
   assert.equal(summary.agentCount, 10);
   assert.equal(summary.skillCount, 17);
 

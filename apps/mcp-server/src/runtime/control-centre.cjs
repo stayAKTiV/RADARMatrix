@@ -184,6 +184,34 @@ function permissionReview({ registry = eco.loadAgentRegistry() } = {}) {
   }));
 }
 
+/**
+ * Department operations: each department's lead (assigned only from a
+ * matching registered agent domain), its capabilities, and its real work
+ * queue from the task queue. Departments without a matching agent honestly
+ * report no lead.
+ */
+function departmentOperations({ taskQueue = null, skillRegistry = eco.loadSkillRegistry(), agentRegistry = eco.loadAgentRegistry() } = {}) {
+  const agentsById = new Map((agentRegistry.agents || []).map((a) => [a.id, a]));
+  const tasks = taskQueue ? taskQueue.list() : [];
+  return (skillRegistry.departments || []).map((dept) => {
+    const lead = dept.leadAgentId ? agentsById.get(dept.leadAgentId) || null : null;
+    const departmentTasks = tasks.filter((t) => t.departmentId === dept.id);
+    const byStatus = {};
+    for (const task of departmentTasks) byStatus[task.status] = (byStatus[task.status] || 0) + 1;
+    return {
+      id: dept.id,
+      letter: dept.letter,
+      name: dept.name,
+      status: dept.status,
+      leadAgentId: dept.leadAgentId || null,
+      lead: lead ? { id: lead.id, name: lead.name, status: lead.status } : null,
+      leadReason: dept.leadReason || null,
+      capabilities: (dept.capabilities || []).length,
+      tasks: { total: departmentTasks.length, byStatus },
+    };
+  });
+}
+
 /** Connector management view: honest discovery vs authorization vs connection. */
 function connectorManagement({ catalogueData = catalogue.loadCatalogue(), liveChecks = {} } = {}) {
   return adminStatus.integrationStatuses({ catalogueData, liveChecks }).map((record) => ({
@@ -207,5 +235,6 @@ module.exports = {
   extensionRegistry,
   mcpToolDiscovery,
   permissionReview,
+  departmentOperations,
   connectorManagement,
 };

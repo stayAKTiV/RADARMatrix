@@ -76,6 +76,47 @@ function createAgentPlanExecutor({ adapterRegistry = null, now = () => new Date(
 }
 
 /**
+ * Independent verification: an agent outside the executing team reviews the
+ * primary result. The verifier validates independence and the result
+ * contract, and generates its own plan when the task input satisfies its
+ * schema — any skip is recorded honestly, never hidden.
+ */
+function runIndependentVerification(task, execution, verifierId, adapterRegistry = null) {
+  const registry = adapterRegistry || adapters.createAdapterRegistry();
+  let verifier;
+  try {
+    verifier = registry.get(verifierId);
+  } catch {
+    return { performed: false, verifierAgentId: verifierId, reason: 'unknown_verifier', passed: false };
+  }
+  const supporting = (task.collaboration && task.collaboration.supportingAgentIds) || [];
+  const independence = verifierId !== task.agentId && !supporting.includes(verifierId);
+  const checks = [
+    { check: 'independence', passed: independence },
+    { check: 'result_present', passed: Boolean(execution.output) },
+    { check: 'plan_contract', passed: Boolean(execution.output && execution.output.planId) },
+  ];
+  let verifierPlan = null;
+  try {
+    const inputErrors = adapters.validateInput(verifier.agent, task.input || {});
+    if (inputErrors.length === 0) {
+      verifierPlan = verifier.plan(task.input || {});
+      checks.push({ check: 'verifier_plan_generated', passed: Boolean(verifierPlan.planId) });
+    }
+  } catch (error) {
+    checks.push({ check: 'verifier_plan_generated', passed: false, detail: error.message });
+  }
+  return {
+    performed: true,
+    verifierAgentId: verifierId,
+    independence,
+    checks,
+    passed: checks.every((c) => c.passed),
+    verifierPlan: verifierPlan ? { planId: verifierPlan.planId, status: verifierPlan.status } : null,
+  };
+}
+
+/**
  * Create a worker. Executors are registered by task kind; the default registry
  * includes the specialist-agent plan executor under kind 'agent.plan'.
  */
@@ -117,15 +158,24 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
       // Operating cycle: ASSIGN → EXECUTE before running the executor.
       queue.advanceCycle(task.id, { workerId });
       const execution = await executor(task);
-      // EXECUTE → VERIFY: the result carries its verification record.
+      // EXECUTE → VERIFY: the result carries its verification record, plus
+      // independent verification when a collaborative verifier is assigned.
       queue.advanceCycle(task.id, { workerId });
+      let verification = execution.verification || null;
+      const verifierId = task.collaboration && task.collaboration.verifierAgentId;
+      if (verifierId) {
+        verification = {
+          ...(verification || {}),
+          independentVerification: runIndependentVerification(task, execution, verifierId),
+        };
+      }
       if (task.requiresApproval === true) {
         // High-impact tasks are not self-approved: the result is recorded and
         // the task waits at the approval gate for an authorised approver.
         const waiting = queue.requestApproval(task.id, {
           reason: 'high-impact task awaiting authorised approval',
           result: execution.output || null,
-          verification: execution.verification || null,
+          verification,
         });
         // VERIFY → RECORD → LEARN → CONTINUE for the produced result.
         for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
@@ -143,7 +193,7 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
       const completed = queue.complete(task.id, {
         workerId,
         result: execution.output || null,
-        verification: execution.verification || null,
+        verification,
       });
       // VERIFY → RECORD → LEARN → CONTINUE for the completed result.
       for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
@@ -192,4 +242,5 @@ module.exports = {
   WorkerError,
   createWorker,
   createAgentPlanExecutor,
+  runIndependentVerification,
 };

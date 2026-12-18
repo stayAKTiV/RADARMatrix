@@ -1411,7 +1411,9 @@
       "radarmatrix_systems_architect": "agent_architect",
       "radarforge_engineering_orchestrator": "application_engineer",
       "succubus_research_intelligence": "market_analyst",
-      "radar_brand_growth_intelligence": "radar_social_intelligence"
+      "radar_brand_growth_intelligence": "radar_social_intelligence",
+      "irus_security_intelligence": "debug_incident_responder",
+      "radar_animation_intelligence": "web_engineer"
     }
   }
 }

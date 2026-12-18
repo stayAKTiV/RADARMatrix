@@ -200,6 +200,7 @@ function createTask(input, { now = () => new Date().toISOString(), id } = {}) {
     departmentId: input.departmentId || null,
     agentId: input.agentId || null,
     input: input.input || {},
+    collaboration: input.collaboration || null,
     requiresApproval: Boolean(input.requiresApproval),
     maxAttempts: Number.isInteger(input.maxAttempts) && input.maxAttempts > 0 ? input.maxAttempts : 3,
     attempts: 0,

@@ -58,68 +58,121 @@ function identifyProject({ text = '', projectId = null, projects = [] } = {}) {
 }
 
 /**
- * Select the executing agent through the existing routing registry and the
- * ecosystem reconciliation mapping. Returns null when no route matches —
- * the work is then unroutable and must not be guessed.
+ * Select the executing team for collaborative work. The routing plan provides
+ * up to two specialist assignments (primary + supporting), each mapped to an
+ * ecosystem agent. An independent verifier is selected from ecosystem agents
+ * NOT on the executing team, preferring review/incident domains, so that high
+ * impact work is never verified solely by the agent that performed it.
  */
-function selectAgent({ text, ecosystemRegistry = eco.loadAgentRegistry() } = {}) {
+function selectTeam({ text, ecosystemRegistry = eco.loadAgentRegistry() } = {}) {
   let plan;
   try {
     plan = routing.planTask(text);
   } catch (error) {
     throw new LoopEngineError('ROUTING_FAILED', `Task routing failed: ${error.message}`);
   }
-  const primary = (plan.assignments || [])[0];
-  if (!primary || !primary.agent || !primary.agent.id) return null;
+  const assignments = plan.assignments || [];
+  if (assignments.length === 0) return null;
 
   const mapping = (ecosystemRegistry.reconciliation && ecosystemRegistry.reconciliation.mapping) || {};
-  const ecosystemAgent = (ecosystemRegistry.agents || []).find((agent) => {
-    if (mapping[agent.id]) return mapping[agent.id] === primary.agent.id;
-    return agent.existingRegistryId === primary.agent.id || agent.id === primary.agent.id;
+  const agents = ecosystemRegistry.agents || [];
+  const toEcosystem = (routingAgentId) => agents.find((agent) => {
+    if (mapping[agent.id]) return mapping[agent.id] === routingAgentId;
+    return agent.existingRegistryId === routingAgentId || agent.id === routingAgentId;
   });
-  if (!ecosystemAgent) return null;
+
+  const primaryAgent = toEcosystem(assignments[0].agent.id);
+  if (!primaryAgent) return null;
+  const primary = {
+    agentId: primaryAgent.id,
+    routingAgentId: assignments[0].agent.id,
+    routingCategory: assignments[0].category || null,
+    skillIds: assignments[0].skillIds || primaryAgent.skills || [],
+    rationale: assignments[0].rationale || null,
+  };
+
+  const supporting = [];
+  for (const assignment of assignments.slice(1)) {
+    const agent = toEcosystem(assignment.agent.id);
+    if (agent && agent.id !== primary.agentId && !supporting.some((s) => s.agentId === agent.id)) {
+      supporting.push({
+        agentId: agent.id,
+        routingAgentId: assignment.agent.id,
+        routingCategory: assignment.category || null,
+        skillIds: assignment.skillIds || agent.skills || [],
+        rationale: assignment.rationale || null,
+      });
+    }
+  }
+
+  // Independent verifier: not the primary and not any supporting agent.
+  const teamIds = new Set([primary.agentId, ...supporting.map((s) => s.agentId)]);
+  const verifierPreference = ['security', 'orchestration', 'engineering', 'intelligence'];
+  let verifier = null;
+  for (const domain of verifierPreference) {
+    verifier = agents.find((agent) => agent.domain === domain && !teamIds.has(agent.id) && agent.id !== primary.agentId);
+    if (verifier) break;
+  }
+  if (!verifier) verifier = agents.find((agent) => !teamIds.has(agent.id)) || null;
 
   return {
-    agentId: ecosystemAgent.id,
-    routingAgentId: primary.agent.id,
-    routingCategory: primary.category || null,
-    skillIds: primary.skillIds || ecosystemAgent.skills || [],
-    rationale: primary.rationale || null,
+    primary,
+    supporting,
+    verifier: verifier ? { agentId: verifier.id, reason: `independent:${verifier.domain || 'unassigned'}-domain agent outside the executing team` } : null,
   };
+}
+
+/** Enforce collaboration independence: the verifier is never on the team. */
+function validateCollaboration(collaboration, primaryAgentId) {
+  if (!collaboration) return;
+  const teamIds = new Set([primaryAgentId, ...(collaboration.supportingAgentIds || [])]);
+  if (collaboration.verifierAgentId && teamIds.has(collaboration.verifierAgentId)) {
+    throw new LoopEngineError('VERIFIER_NOT_INDEPENDENT', 'The verifier must be independent of the executing team');
+  }
 }
 
 /**
  * Resolve a task before it enters the queue: identify the project and select
  * the executing agent. Throws when the work cannot be routed honestly.
  */
-function resolveTask({ text, projectId = null, ecosystemRegistry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry() } = {}) {
+function resolveTask({ text, projectId = null, collaborate = false, ecosystemRegistry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry() } = {}) {
   if (!text || typeof text !== 'string' || !text.trim()) {
     throw new LoopEngineError('INVALID_INPUT', 'Task text is required for understanding and routing');
   }
   const projects = skillRegistry.projects || [];
   const project = identifyProject({ text, projectId, projects });
-  const selection = selectAgent({ text, ecosystemRegistry });
-  if (!selection) {
+  const team = selectTeam({ text, ecosystemRegistry });
+  if (!team) {
     throw new LoopEngineError('NO_AGENT_ASSIGNED', `No registered agent can be selected for: "${text}"`, { text });
   }
-  return {
+  const resolution = {
     text: text.trim(),
     projectId: project.projectId,
     projectReason: project.reason,
-    agentId: selection.agentId,
-    routingAgentId: selection.routingAgentId,
-    routingCategory: selection.routingCategory,
-    skillIds: selection.skillIds,
-    rationale: selection.rationale,
+    agentId: team.primary.agentId,
+    routingAgentId: team.primary.routingAgentId,
+    routingCategory: team.primary.routingCategory,
+    skillIds: team.primary.skillIds,
+    rationale: team.primary.rationale,
   };
+  if (collaborate) {
+    const collaboration = {
+      supportingAgentIds: team.supporting.map((s) => s.agentId),
+      verifierAgentId: team.verifier ? team.verifier.agentId : null,
+      verifierReason: team.verifier ? team.verifier.reason : null,
+    };
+    validateCollaboration(collaboration, resolution.agentId);
+    resolution.collaboration = collaboration;
+  }
+  return resolution;
 }
 
 /**
  * UNDERSTAND → PRIORITISE → PLAN → ASSIGN, then enqueue. The task enters the
  * queue at cycle stage ASSIGN with the resolution recorded in its input.
  */
-function submitTask(queue, { text, input = null, projectId = null, departmentId = null, priority = 'P2', requiresApproval = false, maxAttempts = null, ecosystemRegistry, skillRegistry } = {}) {
-  const resolution = resolveTask({ text, projectId, ecosystemRegistry, skillRegistry });
+function submitTask(queue, { text, input = null, projectId = null, departmentId = null, priority = 'P2', requiresApproval = false, maxAttempts = null, collaborate = false, ecosystemRegistry, skillRegistry } = {}) {
+  const resolution = resolveTask({ text, projectId, collaborate, ecosystemRegistry, skillRegistry });
   const task = queue.enqueue({
     kind: 'agent.plan',
     agentId: resolution.agentId,
@@ -128,6 +181,7 @@ function submitTask(queue, { text, input = null, projectId = null, departmentId 
     departmentId: departmentId || null,
     priority,
     requiresApproval,
+    collaboration: resolution.collaboration || null,
     cycleStage: 'ASSIGN',
     ...(maxAttempts ? { maxAttempts } : {}),
   });
@@ -140,7 +194,8 @@ module.exports = {
   LoopEngineError,
   KNOWN_PROJECT_KEYWORDS,
   identifyProject,
-  selectAgent,
+  selectTeam,
+  validateCollaboration,
   resolveTask,
   submitTask,
 };

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.6.0",
+  "registryVersion": "0.7.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
@@ -703,8 +703,9 @@
         "Decision Analysis"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radar_master_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "artist-management",
@@ -728,7 +729,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "music-marketing",
@@ -759,8 +761,9 @@
         "Radio and Television Promotion"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radar_brand_growth_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "editorial-intelligence",
@@ -783,8 +786,9 @@
         "Newsroom Operations"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "icarus_trend_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "creative-studio",
@@ -810,8 +814,9 @@
         "Asset Management"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radar_animation_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "sonic-engine-audio",
@@ -839,8 +844,9 @@
         "Music Mastering"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radar_sonic_engine",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "software-engineering",
@@ -870,8 +876,9 @@
         "QA"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radarforge_engineering_orchestrator",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "ai-machine-intelligence",
@@ -904,8 +911,9 @@
         "Fine-Tuning Research"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radarmatrix_systems_architect",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "immersive-engineering",
@@ -937,7 +945,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "cybersecurity",
@@ -960,8 +969,9 @@
         "Agent Security"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "irus_security_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "cloud-systems",
@@ -988,7 +998,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "hardware-os",
@@ -1013,7 +1024,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "podcast-broadcast",
@@ -1040,8 +1052,9 @@
         "Production Automation"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "radar_sonic_engine",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "business-finance",
@@ -1064,8 +1077,9 @@
         "Operational Risk"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "leadAgentId": "rem_all_father",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
     },
     {
       "id": "legal-rights",
@@ -1087,7 +1101,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "data-analytics",
@@ -1112,7 +1127,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "fan-experience",
@@ -1133,7 +1149,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     },
     {
       "id": "research-innovation",
@@ -1154,7 +1171,8 @@
       ],
       "status": "CATALOGUED",
       "leadAgentId": null,
-      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions."
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
     }
   ]
 }
