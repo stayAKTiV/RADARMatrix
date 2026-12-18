@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url);
 const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
 const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
 const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
+const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
+const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -25,15 +27,21 @@ export async function createRuntime() {
     ? new SupabaseWorkspaceStore({ workspaceId })
     : new WorkspaceStore(process.env.RADARMATRIX_DATA_FILE || join(root, '../../.data/workspace.json'));
   const memoryDir = process.env.RADARMATRIX_MEMORY_DIR || join(root, '../../.data/memory');
+  // Optional durable task queue for the control centre task observatory.
+  // Only configured when the owner explicitly provides a queue file path;
+  // otherwise the observatory honestly reports unavailable.
+  const taskQueue = process.env.RADARMATRIX_TASK_QUEUE_PATH
+    ? createTaskQueue({ filePath: process.env.RADARMATRIX_TASK_QUEUE_PATH })
+    : null;
   try {
     await store.init();
     // Durable governed memory store: initialized on server start. A corrupt
     // snapshot fails closed (createDurableMemoryStore throws) rather than
     // silently starting empty.
     const memoryStore = durableMemory.createDurableMemoryStore({ dataDir: memoryDir });
-    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, runtimeError: null };
+    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, runtimeError: null };
   } catch (error) {
-    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, runtimeError: error.message };
+    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, runtimeError: error.message };
     throw error;
   }
 }
@@ -67,7 +75,7 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger() }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null }) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
@@ -127,6 +135,36 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
           // without one it stays UNKNOWN and no integration is operational.
           const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks: liveCheckState });
           sendJson(response, 200, { success: true, data: status });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/overview') {
+          // Control centre organisation overview: actual registry, catalogue
+          // and queue state. Read-only; no credentials are returned.
+          sendJson(response, 200, { success: true, data: controlCentre.organisationOverview({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/tasks') {
+          // Task observatory: real task queue contents. Honestly unavailable
+          // when no queue file is configured.
+          sendJson(response, 200, { success: true, data: controlCentre.taskObservatory({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/extensions') {
+          sendJson(response, 200, { success: true, data: controlCentre.extensionRegistry() });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/permissions') {
+          sendJson(response, 200, { success: true, data: controlCentre.permissionReview() });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/mcp-tools') {
+          sendJson(response, 200, { success: true, data: controlCentre.mcpToolDiscovery() });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/connectors') {
+          // Connector management: discovery vs authorization vs live
+          // connection state. Never claims connected without a real check.
+          sendJson(response, 200, { success: true, data: controlCentre.connectorManagement({ liveChecks: liveCheckState }) });
           return;
         }
         if (request.method === 'POST' && url.pathname === '/api/admin/check-connection') {
