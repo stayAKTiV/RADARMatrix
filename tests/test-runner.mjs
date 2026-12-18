@@ -107,6 +107,7 @@ import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.tes
 import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
 import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
 import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
+import { runAllTests as runSkillSyncTests } from "./skill-sync.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -146,6 +147,7 @@ const suites = [
   { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
   { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
   { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
+  { name: "▶ Skill & Knowledge Synchronization Tests (discovery, hash compare, apply, rollback, stale agents)", run: runSkillSyncTests },
 ];
 
 const results = [];

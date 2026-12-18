@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "indexVersion": "1.1.0",
-  "generation": 2,
+  "generation": 3,
   "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability \u2014 resolution is read-only.",
   "upgradedAt": "2026-11-25T00:00:00.000Z",
-  "upgradedFrom": "complete upstream skill and supporting-source integration at e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
+  "upgradedFrom": "complete upstream skill and supporting-source integration at 817014a30926fdf24cda914dad692f395288b1fb",
   "cueTypes": [
     "workspace-asset",
     "workspace-record",
@@ -108,6 +108,18 @@
       ],
       "summary": "First-pass project-aware router. Selects the smallest useful specialist set before execution.",
       "use": "Always consulted first when a request could match more than one discipline.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "skill-immersive-image-animation",
+      "type": "repo-skill",
+      "file": "skills/immersive-image-animation/SKILL.md",
+      "tags": [
+        "ANIMATION",
+        "IMAGE-TO-VIDEO"
+      ],
+      "summary": "Animate an approved still image into a restrained image-to-video loop while preserving composition, identity and visible text.",
+      "use": "Consult when a request turns a supplied still image into motion for RADARCharts visual content.",
       "version": "1.0.0"
     },
     {

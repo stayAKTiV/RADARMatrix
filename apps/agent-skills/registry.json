@@ -18,97 +18,200 @@
       "id": "radar-vibe-queue",
       "name": "RADAR Task Router",
       "sourcePath": "skills/radar-vibe-queue/SKILL.md",
-      "file": "skills/radar-vibe-queue/SKILL.md"
+      "file": "skills/radar-vibe-queue/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "53203553f51b8ffa8d1fa83914c28c2a7fd6489e548b898e91e1cc7e9f630c0e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "agent-continuation",
       "name": "Agent Continuation",
       "sourcePath": "skills/agent-continuation/SKILL.md",
-      "file": "skills/agent-continuation/SKILL.md"
+      "file": "skills/agent-continuation/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "d7939d1a19e01d9e92a9371e9192f90944925b8333ed96ab1f865afe0c7bb9b0",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "universal-agent-architect",
       "name": "Universal Agent Architect",
       "sourcePath": "skills/universal-agent-architect/SKILL.md",
-      "file": "skills/universal-agent-architect/SKILL.md"
+      "file": "skills/universal-agent-architect/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "9a50fa6fb26133ec9fc631b9fc809283dd5424fb98d341b8181f557bcdbc6cc3",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "radar-meta",
       "name": "RADAR Social Intelligence",
       "sourcePath": "skills/radar-meta/SKILL.md",
-      "file": "skills/radar-meta/SKILL.md"
+      "file": "skills/radar-meta/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "7f8b304712e8ed45e80cfdc24377fc40b808ee5ece0ba73f20be2aeea88c4308",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "application-engineering",
       "name": "Application Engineering",
       "sourcePath": "skills/application-engineering/SKILL.md",
-      "file": "skills/application-engineering/SKILL.md"
+      "file": "skills/application-engineering/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "ec7db036de48cec70c3cdc7e3474b222e94d1f6aceea2ec6e197a8c6c504666e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "web-development",
       "name": "Web Development",
       "sourcePath": "skills/web-development/SKILL.md",
-      "file": "skills/web-development/SKILL.md"
+      "file": "skills/web-development/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "932fe9dd2e38ea24e3ad73e17d4450af8adefc8f23dde4d3e744df12ef1cd479",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "lovable-vibecode",
       "name": "AI Builder / Vibecode Engineering",
       "sourcePath": "skills/lovable-vibecode/SKILL.md",
-      "file": "skills/lovable-vibecode/SKILL.md"
+      "file": "skills/lovable-vibecode/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "ef9d602eb21e0dab5dffbc6b41c8da1f30f26f1bd31d71d0b1ed41c5a8bce161",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "debug-incident",
       "name": "Debugging and Incident Response",
       "sourcePath": "skills/debug-incident/SKILL.md",
-      "file": "skills/debug-incident/SKILL.md"
+      "file": "skills/debug-incident/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "702e09a9320d8cf177e603d353e645ca02554c8787c0af5f3035d88e4db27dc7",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "market-intelligence",
       "name": "Market Intelligence",
       "sourcePath": "skills/market-intelligence/SKILL.md",
-      "file": "skills/market-intelligence/SKILL.md"
+      "file": "skills/market-intelligence/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "cf87dc817c7eec2f0cf6e782b335c6855feb165f021e5ccc214789eaddd2ad85",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "code-language",
       "name": "Code and Language Engineering",
       "sourcePath": "skills/code-language/SKILL.md",
-      "file": "skills/code-language/SKILL.md"
+      "file": "skills/code-language/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "4932ddadb42c8d8b5903a92188532b7e534d3e496aa6a4ad0c31b4a0feaae00e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "authorized-product-study",
       "name": "Authorized Product Study",
       "sourcePath": "skills/authorized-product-study/SKILL.md",
-      "file": "skills/authorized-product-study/SKILL.md"
+      "file": "skills/authorized-product-study/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "8a84f8db132a297850b22fe19e878733d643df135481671e09b87f4df6054d37",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "frontier-router",
       "name": "Frontier Router",
       "sourcePath": "skills/frontier-router/SKILL.md",
-      "file": "skills/frontier-router/SKILL.md"
+      "file": "skills/frontier-router/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "d785ef3b59949a51e842e49479f4427af85faf4b0b58e726443b8c744f7f5861",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "immersive-image-animation",
       "name": "Immersive Image Animation",
       "sourcePath": "skills/immersive-image-animation/SKILL.md",
-      "file": "skills/immersive-image-animation/SKILL.md"
+      "file": "skills/immersive-image-animation/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "513879f1dbc751a44dc7c3de0fca6eb041229e414096b2e611c8669b689875c7",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
     },
     {
       "id": "radar-master-agent",
       "name": "RADAR Master Agent",
       "sourcePath": "skills/radar-master-agent/SKILL.md",
-      "file": "skills/radar-master-agent.md"
+      "file": "skills/radar-master-agent.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
     },
     {
       "id": "radar-repo-operations",
       "name": "RADAR Repository Operations",
       "sourcePath": "skills/radar-repo-operations/SKILL.md",
-      "file": "skills/radar-repo-operations/SKILL.md"
+      "file": "skills/radar-repo-operations/SKILL.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
     },
     {
       "id": "radarmatrix-systems-architect",
       "name": "RADARMatrix Systems Intelligence Architect",
       "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
-      "file": "skills/radarmatrix-systems-architect/SKILL.md"
+      "file": "skills/radarmatrix-systems-architect/SKILL.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
     }
   ],
   "agents": [
