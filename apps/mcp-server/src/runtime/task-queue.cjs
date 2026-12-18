@@ -128,6 +128,7 @@ function createTaskQueue({
         task.cycleStage = input.cycleStage;
       }
       if (input.eventId) task.eventId = input.eventId;
+      if (input.workforceDepartmentId) task.workforceDepartmentId = input.workforceDepartmentId;
       mutate((state) => {
         state.tasks.push(task);
       });

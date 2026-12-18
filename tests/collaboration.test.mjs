@@ -119,7 +119,7 @@ export async function runAllTests() {
   check('all 18 departments are reported with honest lead state', () => {
     assert.equal(departments.length, 18);
     const withLead = departments.filter((d) => d.leadAgentId);
-    assert.equal(withLead.length, 10, 'ten departments have domain-matching leads');
+    assert.equal(withLead.length, 11, 'eleven departments have domain-matching leads');
     for (const dept of withLead) {
       const agent = eco.loadAgentRegistry().agents.find((a) => a.id === dept.leadAgentId);
       assert.ok(agent, `lead ${dept.leadAgentId} must exist in the ecosystem registry`);

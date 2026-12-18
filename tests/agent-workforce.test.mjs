@@ -117,6 +117,37 @@ export async function runAllTests() {
     assert.equal(view.unresolvedSkills.length, 0);
   });
 
+  check('F13: dedicated community agent exists, is PROPOSED and leads Community and Relationships', () => {
+    const agent = agentRegistry.agents.find((a) => a.id === 'radar_community_intelligence');
+    assert.ok(agent, 'radar_community_intelligence must exist in the canonical registry');
+    assert.equal(agent.status, 'PROPOSED');
+    assert.equal(agent.permissions.execute.length, 0);
+    assert.equal(agent.permissions.allowedMcpTools.length, 0);
+    const dept = map.directiveDepartments.find((d) => d.id === 'community-relationships');
+    assert.equal(dept.leadAgentId, 'radar_community_intelligence');
+    assert.ok(dept.agentIds.includes('radar_community_intelligence'));
+    const regDept = routingRegistry.departments.find((d) => d.id === 'fan-experience');
+    assert.equal(regDept.leadAgentId, 'radar_community_intelligence');
+  });
+
+  check('F14: community agent profile is complete and its skills resolve', () => {
+    const p = wf.resolveAgentProfile('radar_community_intelligence', { map, agentRegistry, routingRegistry });
+    assert.equal(p.department.id, 'community-relationships');
+    assert.equal(p.operationalHealthState, 'PROPOSED');
+    assert.ok(p.requiredSkills.length > 0 && p.requiredSkills.every((s) => s.name));
+    assert.ok(p.inputSchema && p.outputSchema);
+    assert.ok(p.escalationRules.length > 0 && p.verificationCriteria.length > 0);
+    assert.equal(p.executionPolicy.mode, 'prepare_only');
+  });
+
+  check('F15: no duplicate community agent — existing social agent is not duplicated', () => {
+    const ids = agentRegistry.agents.map((a) => a.id);
+    assert.equal(new Set(ids).size, ids.length);
+    const community = agentRegistry.agents.filter((a) => a.domain === 'community');
+    assert.equal(community.length, 1);
+    assert.equal(community[0].id, 'radar_community_intelligence');
+  });
+
   // Async: bundled parity
   try {
     const bundled = await import('../apps/mcp-server/src/runtime/webhooks/bundled-registries.ts');

@@ -31,6 +31,25 @@
 
 const loop = require('./agent-loop.cjs');
 const routing = require('./agent-routing.cjs');
+const workforce = require('./agent-workforce.cjs');
+
+// Business domain -> directive department (workforce map) mapping. The
+// workforce map is the source of truth for which agents belong to which
+// department; this table only maps the intake classifier's domain vocabulary
+// onto the directive department ids.
+const DOMAIN_DEPARTMENTS = Object.freeze({
+  engineering: 'project-engineering',
+  marketing: 'radar-presence-growth',
+  research: 'research-innovation',
+  security: 'security-infrastructure',
+  audio: 'radar-sonic',
+  creative: 'brand-creative',
+  management: 'music-artist',
+  finance: 'business-commercial',
+  legal: 'business-commercial',
+  community: 'community-relationships',
+  general: 'master-intelligence-orchestration',
+});
 
 class MasterIntelligenceError extends Error {
   constructor(code, message, status = 400) {
@@ -119,8 +138,82 @@ function classifyDomain(text) {
  * @param {Function} [deps.now]     clock override for tests
  * @param {Function} [deps.router]  routing planner override for tests
  */
-function createMasterIntelligence({ queue, now = () => new Date(), router = routing } = {}) {
+function createMasterIntelligence({ queue, now = () => new Date(), router = routing, workforceModule = workforce } = {}) {
   if (!queue) throw new MasterIntelligenceError('QUEUE_REQUIRED', 'A durable task queue is required');
+
+  /**
+   * Resolve the responsible department and its agents from the workforce map
+   * (Phase F). Returns null when the workforce map is unavailable so intake
+   * still works with the deterministic router alone (honest degradation).
+   */
+  function resolveWorkforce(domain, plan) {
+    if (!workforceModule || typeof workforceModule.capabilityMap !== 'function') return null;
+    let capability;
+    try {
+      capability = workforceModule.capabilityMap();
+    } catch (error) {
+      return { available: false, reason: `WORKFORCE_MAP_UNAVAILABLE: ${error.message}` };
+    }
+    const departmentId = DOMAIN_DEPARTMENTS[domain] || 'master-intelligence-orchestration';
+    const department = capability.find((d) => d.id === departmentId) || null;
+    if (!department) return { available: false, reason: `UNKNOWN_DEPARTMENT: ${departmentId}` };
+
+    // Selected agents: the router's assignments, enriched with the workforce
+    // profile (department, resolved skills, knowledge sources, policy).
+    const selected = (plan.assignments || []).map((a) => {
+      const member = department.agents.find((x) => x.id === a.agent.id) || null;
+      let profile = null;
+      try {
+        profile = workforceModule.resolveAgentProfile(a.agent.id);
+      } catch (error) {
+        profile = null;
+      }
+      if (!profile && typeof workforceModule.resolveProfileForRoutingAgent === 'function') {
+        try { profile = workforceModule.resolveProfileForRoutingAgent(a.agent.id); } catch { profile = null; }
+      }
+      return {
+        agentId: a.agent.id,
+        agentName: a.agent.name,
+        inDepartment: Boolean(member),
+        departmentId: profile?.department?.id || null,
+        operationalHealthState: profile?.operationalHealthState || null,
+        requiredSkills: (profile?.requiredSkills || []).map((s) => ({ id: s.id, name: s.name, validationStatus: s.validationStatus })),
+        knowledgeSources: profile?.knowledgeSources || [],
+        executionPolicy: profile?.executionPolicy || null,
+        escalationRules: profile?.escalationRules || [],
+        verificationCriteria: profile?.verificationCriteria || [],
+      };
+    });
+
+    let mapVersion = null;
+    try { mapVersion = workforceModule.loadWorkforceMap().mapVersion || null; } catch { mapVersion = null; }
+    const leadInDepartment = selected.some((a) => a.inDepartment);
+    const responsibleAgent = leadInDepartment
+      ? selected.find((a) => a.inDepartment)
+      : (department.leadAgentId ? { agentId: department.leadAgentId, agentName: department.agents.find((x) => x.id === department.leadAgentId)?.name || null, inDepartment: true, departmentId: department.id, operationalHealthState: department.agents.find((x) => x.id === department.leadAgentId)?.operationalHealthState || null } : null);
+
+    return {
+      available: true,
+      mapVersion,
+      responsibleAgent,
+      routingNote: leadInDepartment
+        ? 'Router-selected agent belongs to the responsible department.'
+        : 'Router-selected agent is outside the responsible department; the department lead is recorded as the responsible agent for follow-up.',
+      department: {
+        id: department.id,
+        name: department.name,
+        leadAgentId: department.leadAgentId,
+        registryDepartments: department.registryDepartments,
+        responsibilities: department.responsibilities,
+      },
+      departmentAgents: department.agents.map((a) => ({ id: a.id, name: a.name, status: a.status, operationalHealthState: a.operationalHealthState })),
+      selectedAgents: selected,
+      leadAgent: department.leadAgentId
+        ? (() => { try { const p = workforceModule.resolveAgentProfile(department.leadAgentId); return { agentId: p.agentId, name: p.name, status: p.status, operationalHealthState: p.operationalHealthState }; } catch { return null; } })()
+        : null,
+      unresolvedSkills: department.agents.flatMap((a) => (a.skills || []).filter((s) => !s.resolved).map((s) => `${a.id}:${s.id}`)),
+    };
+  }
 
   /**
    * Intake: classify an incoming request and produce an orchestration plan.
@@ -142,6 +235,8 @@ function createMasterIntelligence({ queue, now = () => new Date(), router = rout
     } catch (error) {
       throw new MasterIntelligenceError('ROUTING_FAILED', `Routing failed: ${error.message}`, 502);
     }
+
+    const workforcePlan = resolveWorkforce(domain.domain, plan);
 
     const orchestration = {
       requestId: `req_${now().getTime()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -167,6 +262,7 @@ function createMasterIntelligence({ queue, now = () => new Date(), router = rout
         })),
         clarifyingQuestions: plan.clarifyingQuestions || [],
       },
+      workforce: workforcePlan,
       approvalGate: {
         required: requiresApproval,
         reasons: requiresApproval ? [`Consequential action detected: ${consequential.join(', ')}`] : [],
@@ -190,6 +286,7 @@ function createMasterIntelligence({ queue, now = () => new Date(), router = rout
           priority,
           projectId: projectId || 'radarcharts',
           departmentId: domain.domain,
+          workforceDepartmentId: workforcePlan?.available ? workforcePlan.department.id : null,
           requiresApproval,
           correlationId: orchestration.requestId,
         });

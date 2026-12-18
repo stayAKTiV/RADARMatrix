@@ -216,7 +216,7 @@
     {
       "id": "radar-sonic-engine",
       "name": "RADAR Sonic Engine Intelligence",
-      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts \u2014 project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts — project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
       "sourcePath": "skills/radar-sonic-engine/SKILL.md",
       "file": "skills/radar-sonic-engine/SKILL.md",
       "localExtension": true,
@@ -1148,9 +1148,9 @@
         "Accessibility"
       ],
       "status": "CATALOGUED",
-      "leadAgentId": null,
+      "leadAgentId": "radar_community_intelligence",
       "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
-      "leadReason": "No registered agent domain matches this department yet"
+      "leadReason": "Led by radar_community_intelligence (PROPOSED; dedicated Community and Relationships agent)."
     },
     {
       "id": "research-innovation",

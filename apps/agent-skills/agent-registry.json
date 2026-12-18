@@ -635,7 +635,7 @@
     },
     {
       "id": "rem_all_father",
-      "name": "REM \u2014 The All Father",
+      "name": "REM — The All Father",
       "version": "1.0.0",
       "description": "General overseer of the REM business ecosystem.",
       "mission": "Cross-business intelligence, institutional coordination, business strategy and operational oversight across REM, RADARCharts, XCAPE and LiVE AiD.",
@@ -1330,6 +1330,121 @@
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
       "existingRegistryId": "radar_social_intelligence"
+    },
+    {
+      "id": "radar_community_intelligence",
+      "name": "RADAR Community and Relationships Intelligence",
+      "version": "1.0.0",
+      "description": "Dedicated community and relationships agent for RADARCharts by REM: community management, fan engagement, moderation, relationship tracking and feedback analysis.",
+      "mission": "Own the Community and Relationships department: manage community channels, engage fans and artists, track relationships, moderate safely and turn feedback into evidence-led recommendations within declared authority boundaries.",
+      "parent": "radar_master_intelligence",
+      "domain": "community",
+      "responsibilities": [
+        "community_management",
+        "fan_engagement",
+        "relationship_tracking",
+        "moderation",
+        "customer_support",
+        "feedback_analysis",
+        "audience_research"
+      ],
+      "capabilities": [
+        "community_operations",
+        "fan_engagement",
+        "relationship_tracking",
+        "moderation_review",
+        "feedback_synthesis"
+      ],
+      "skills": [
+        "radar-meta",
+        "market-intelligence",
+        "authorized-product-study",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "properties": {
+          "brief": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "community": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "summary",
+          "recommendations",
+          "escalations"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "recommendations": {
+            "type": "array"
+          },
+          "escalations": {
+            "type": "array"
+          },
+          "unknowns": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "community"
+        ],
+        "keywords": [
+          "community",
+          "fan",
+          "fans",
+          "discord",
+          "telegram",
+          "moderation",
+          "engagement",
+          "relationship",
+          "support",
+          "feedback"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement",
+          "department_wiring"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-19T00:00:00.000Z",
+      "updated_at": "2026-12-19T00:00:00.000Z",
+      "existingRegistryId": "radar_social_intelligence"
     }
   ],
   "capabilitySkills": [
@@ -1413,7 +1528,8 @@
       "succubus_research_intelligence": "market_analyst",
       "radar_brand_growth_intelligence": "radar_social_intelligence",
       "irus_security_intelligence": "debug_incident_responder",
-      "radar_animation_intelligence": "web_engineer"
+      "radar_animation_intelligence": "web_engineer",
+      "radar_community_intelligence": "radar_social_intelligence"
     }
   }
 }

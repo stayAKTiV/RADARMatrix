@@ -272,8 +272,31 @@ function workforceHealth({
   return out;
 }
 
+/**
+ * Resolve a workforce profile for an agent id from the plan-only routing
+ * registry (registry.json). The routing registry and the ecosystem registry
+ * are reconciled through agent-registry.json reconciliation.mapping; this
+ * looks up the ecosystem agent that maps to the routing id and returns its
+ * profile, or null when no mapping exists.
+ */
+function resolveProfileForRoutingAgent(routingAgentId, {
+  map = loadWorkforceMap(),
+  agentRegistry = loadJson('agent-registry.json'),
+  routingRegistry = loadJson('registry.json'),
+} = {}) {
+  const mapping = agentRegistry.reconciliation?.mapping || {};
+  const ecosystemId = Object.entries(mapping).find(([, rid]) => rid === routingAgentId)?.[0] || null;
+  if (!ecosystemId) return null;
+  try {
+    return resolveAgentProfile(ecosystemId, { map, agentRegistry, routingRegistry });
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
   setWorkforceData,
+  resolveProfileForRoutingAgent,
   WorkforceError,
   REQUIRED_PROFILE_FIELDS,
   HEALTH_STATES,

@@ -225,5 +225,60 @@ export async function runAllTests() {
     f.dir && rmSync(f.dir, { recursive: true, force: true });
   });
 
+  // --- workforce map wiring (Phase F -> Master Intelligence routing) ----------
+  check('intake resolves the responsible department from the workforce map', () => {
+    const f = makeFixture();
+    const result = f.mi.intake('Manage the community discord and fan engagement for our artists');
+    assert.equal(result.workforce.available, true);
+    assert.equal(result.workforce.department.id, 'community-relationships');
+    assert.equal(result.workforce.department.leadAgentId, 'radar_community_intelligence');
+    assert.equal(result.workforce.mapVersion, '1.1.0');
+    assert.ok(result.workforce.departmentAgents.some((a) => a.id === 'radar_community_intelligence'));
+    assert.equal(result.workforce.unresolvedSkills.length, 0);
+    f.dir && rmSync(f.dir, { recursive: true, force: true });
+  });
+
+  check('intake enriches selected agents with workforce profile (skills, knowledge, policy)', () => {
+    const f = makeFixture();
+    const result = f.mi.intake('Debug the production outage and fix the regression in the API');
+    assert.equal(result.workforce.available, true);
+    assert.equal(result.workforce.department.id, 'project-engineering');
+    assert.ok(result.workforce.selectedAgents.length > 0);
+    const selected = result.workforce.selectedAgents[0];
+    assert.ok(selected.requiredSkills.length > 0);
+    assert.ok(selected.knowledgeSources.length > 0);
+    assert.equal(selected.executionPolicy.mode, 'prepare_only');
+    assert.ok(selected.verificationCriteria.length > 0);
+    f.dir && rmSync(f.dir, { recursive: true, force: true });
+  });
+
+  check('intake records the responsible agent when router pick is outside the department', () => {
+    const f = makeFixture();
+    const result = f.mi.intake('Manage the community discord and fan engagement for our artists');
+    assert.ok(result.workforce.responsibleAgent);
+    assert.equal(result.workforce.responsibleAgent.agentId, 'radar_community_intelligence');
+    assert.equal(result.workforce.responsibleAgent.operationalHealthState, 'PROPOSED');
+    f.dir && rmSync(f.dir, { recursive: true, force: true });
+  });
+
+  check('enqueued tasks carry the workforce department id', () => {
+    const f = makeFixture();
+    const result = f.mi.intake('Debug the production outage and fix the regression in the API', { enqueue: true });
+    assert.ok(result.execution.tasksEnqueued.length > 0);
+    const task = f.queue.get(result.execution.tasksEnqueued[0].taskId);
+    assert.equal(task.workforceDepartmentId, 'project-engineering');
+    f.dir && rmSync(f.dir, { recursive: true, force: true });
+  });
+
+  check('intake degrades honestly when the workforce map is unavailable', () => {
+    const f = makeFixture();
+    const mi = createMasterIntelligence({ queue: f.queue, workforceModule: { capabilityMap() { throw new Error('no map'); } } });
+    const result = mi.intake('Debug the production outage and fix the regression in the API');
+    assert.equal(result.workforce.available, false);
+    assert.ok(result.workforce.reason.includes('WORKFORCE_MAP_UNAVAILABLE'));
+    assert.equal(result.execution.mode, 'plan_only');
+    f.dir && rmSync(f.dir, { recursive: true, force: true });
+  });
+
   return { passed, failed };
 }
