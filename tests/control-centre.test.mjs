@@ -160,7 +160,7 @@ export async function runAllTests() {
   const endpoints = [
     ['/api/admin/overview', (body) => body.data.organisation.system === 'RADARMatrix 2'],
     ['/api/admin/tasks', (body) => body.data.available === false],
-    ['/api/admin/extensions', (body) => body.data.total >= 3],
+    ['/api/admin/extensions', (body) => body.data.extensions.length >= 3 && Array.isArray(body.data.lifecycle)],
     ['/api/admin/permissions', (body) => body.data.length === registry.agents.length],
     ['/api/admin/mcp-tools', (body) => body.data.total > 0],
     ['/api/admin/connectors', (body) => body.data.every((c) => c.operational === false)],

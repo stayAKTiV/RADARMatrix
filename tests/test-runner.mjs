@@ -115,6 +115,7 @@ import { runAllTests as runControlCentreTests } from "./control-centre.test.mjs"
 import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
 import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
 import { runAllTests as runNotificationTests } from "./notifications.test.mjs";
+import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -162,6 +163,7 @@ const suites = [
   { name: "▶ Agent Loop End-to-End Tests (10-step operating cycle, approval gate, scheduled execution)", run: runAgentLoopE2ETests },
   { name: "▶ Multi-Agent Collaboration & Department Operations Tests (teams, independent verification, leads, work queues)", run: runCollaborationTests },
   { name: "▶ Notification System Tests (founder communication, priorities, preferences, channels)", run: runNotificationTests },
+  { name: "▶ Extension Ecosystem Tests (lifecycle, permission review, trust boundary, no execution)", run: runExtensionTests },
 ];
 
 const results = [];

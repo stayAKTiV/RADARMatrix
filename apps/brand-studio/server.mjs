@@ -13,6 +13,7 @@ const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
+const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -39,15 +40,19 @@ export async function createRuntime() {
   const notifier = createNotificationStore({
     filePath: process.env.RADARMATRIX_NOTIFICATION_FILE || join(root, '../../.data/notifications.json'),
   });
+  // Durable extension registry with controlled lifecycle and permission model.
+  const extensions = createExtensionRegistry({
+    filePath: process.env.RADARMATRIX_EXTENSION_REGISTRY || join(root, '../../.data/extensions.json'),
+  });
   try {
     await store.init();
     // Durable governed memory store: initialized on server start. A corrupt
     // snapshot fails closed (createDurableMemoryStore throws) rather than
     // silently starting empty.
     const memoryStore = durableMemory.createDurableMemoryStore({ dataDir: memoryDir });
-    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, notifier, runtimeError: null };
+    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, notifier, extensions, runtimeError: null };
   } catch (error) {
-    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, notifier, runtimeError: error.message };
+    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, notifier, extensions, runtimeError: error.message };
     throw error;
   }
 }
@@ -81,7 +86,7 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null }) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
@@ -156,8 +161,50 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
           return;
         }
         if (request.method === 'GET' && url.pathname === '/api/admin/extensions') {
-          sendJson(response, 200, { success: true, data: controlCentre.extensionRegistry() });
+          // Extension registry: durable, controlled lifecycle state.
+          const registry = extensions || { list: () => controlCentre.extensionRegistry().extensions, permissionReview: () => [] };
+          sendJson(response, 200, { success: true, data: { extensions: registry.list(), lifecycle: controlCentre.EXTENSION_LIFECYCLE } });
           return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/extensions/permissions') {
+          // Permission review: requested permissions, risk and approvals.
+          const registry = extensions || { permissionReview: () => [] };
+          sendJson(response, 200, { success: true, data: registry.permissionReview() });
+          return;
+        }
+        {
+          // Extension lifecycle actions: discover/review/install/configure/
+          // enable/disable/remove. Actor identity always comes from the
+          // authenticated caller, never from the request body.
+          const match = url.pathname.match(/^\/api\/admin\/extensions\/([A-Za-z0-9_-]+)\/(discover|review|install|configure|enable|disable|remove)$/);
+          const discoverMatch = request.method === 'POST' && url.pathname === '/api/admin/extensions/discover';
+          if ((request.method === 'POST' && match) || discoverMatch) {
+            if (!extensions) {
+              sendJson(response, 503, { success: false, error: { code: 'EXTENSION_REGISTRY_UNAVAILABLE', message: 'Extension registry is not initialized', status: 503 } });
+              return;
+            }
+            const body = await readJson(request);
+            const actorId = contextFor(request).caller_id;
+            try {
+              let result;
+              if (discoverMatch) {
+                result = extensions.discover(body);
+              } else {
+                const [, id, action] = match;
+                if (action === 'review') result = extensions.review(id, { actorId, trustLevel: body.trustLevel, note: body.note });
+                else if (action === 'install') result = extensions.install(id, { actorId });
+                else if (action === 'configure') result = extensions.configure(id, { actorId, configuration: body.configuration || {} });
+                else if (action === 'enable') result = extensions.enable(id, { actorId, approval: body.approval });
+                else if (action === 'disable') result = extensions.disable(id, { actorId });
+                else if (action === 'remove') result = extensions.remove(id, { actorId });
+              }
+              sendJson(response, 200, { success: true, data: result });
+            } catch (error) {
+              const status = error.status || 400;
+              sendJson(response, status, { success: false, error: { code: error.code || 'EXTENSION_ACTION_FAILED', message: error.message, status } });
+            }
+            return;
+          }
         }
         if (request.method === 'GET' && url.pathname === '/api/admin/permissions') {
           sendJson(response, 200, { success: true, data: controlCentre.permissionReview() });
