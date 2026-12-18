@@ -1,0 +1,241 @@
+'use strict';
+
+/**
+ * RADARMatrix Model Provider Bridge (Phase 4 — model routing for agent adapters)
+ *
+ * Connects the agent runtime adapters to a real model provider through the
+ * EXISTING integration catalogue record `llm_openai_compatible_catalog` and the
+ * existing LLM provider client (llm-providers.cjs). It adds no new provider,
+ * endpoint, model or credential source.
+ *
+ * Rules (deliberate, do not relax):
+ *   1. Only providers present in packages/llm-catalog/catalog.json are usable.
+ *      The catalogue record must be adapterImplemented and AUTHORIZED_VERIFIED;
+ *      otherwise the bridge reports NO_PROVIDER and the adapter falls back to
+ *      its deterministic PLANNED result.
+ *   2. Credentials are read from process.env at call time only. A key is never
+ *      stored, logged, returned, written to audit or written to memory. Every
+ *      string that leaves this module is scrubbed of the resolved key.
+ *   3. Connection state is never assumed. The catalogue record's connectionState
+ *      is UNKNOWN; a call is attempted and its outcome recorded. A failed call
+ *      is reported as a failure, never as a model invocation.
+ *   4. Structured output: the caller may request a JSON object. Malformed
+ *      output is reported as STRUCTURED_OUTPUT_INVALID and is not silently
+ *      repaired or treated as verified fact.
+ *   5. Fallback: providers are tried in the existing buildFallbackChain order.
+ *      If every candidate fails, the bridge returns { invoked: false, ... }.
+ */
+
+const llm = require('./llm-providers.cjs');
+const catalogue = require('./integration-catalogue.cjs');
+
+const CATALOGUE_RECORD_ID = 'llm_openai_compatible_catalog';
+const DEFAULT_TIMEOUT_MS = 20000;
+
+class ModelProviderError extends Error {
+  constructor(code, message, status = 400) {
+    super(message);
+    this.name = 'ModelProviderError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/** Replace any occurrence of a secret value in a string. */
+function scrub(value, secrets) {
+  if (typeof value !== 'string') return value;
+  let out = value;
+  for (const secret of secrets) {
+    if (secret && secret.length >= 4) out = out.split(secret).join('[REDACTED]');
+  }
+  return out;
+}
+
+function scrubDeep(value, secrets) {
+  if (typeof value === 'string') return scrub(value, secrets);
+  if (Array.isArray(value)) return value.map((v) => scrubDeep(v, secrets));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = scrubDeep(v, secrets);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Determine whether the model-provider integration is authorized for use.
+ * Reads the catalogue record only; never assumes a connection state.
+ */
+function providerAuthorization({ catalogueData = null } = {}) {
+  const cat = catalogueData || catalogue.loadCatalogue();
+  const record = (cat.records || []).find((r) => r.id === CATALOGUE_RECORD_ID);
+  if (!record) return { authorized: false, reason: 'CATALOGUE_RECORD_MISSING', record: null };
+  if (!record.adapterImplemented) return { authorized: false, reason: 'ADAPTER_NOT_IMPLEMENTED', record };
+  if (record.authorizationState !== 'AUTHORIZED_VERIFIED') return { authorized: false, reason: 'NOT_AUTHORIZED', record };
+  return { authorized: true, reason: null, record };
+}
+
+/**
+ * List providers that are usable right now: present in the catalog, and either
+ * keyless or with their credential env var set. Never returns key values.
+ */
+function availableProviders({ env = process.env, catalogueData = null } = {}) {
+  const auth = providerAuthorization({ catalogueData });
+  if (!auth.authorized) return { authorized: false, reason: auth.reason, providers: [] };
+  const providers = [];
+  for (const p of llm.listProviders()) {
+    let configured = false;
+    try { configured = llm.isConfigured(p.id, env); } catch { configured = false; }
+    if (!configured) continue;
+    providers.push({ id: p.id, name: p.name, keyless: p.keyless, credentialEnv: p.credentialEnv, modelCount: p.modelCount });
+  }
+  return { authorized: true, reason: null, providers };
+}
+
+/** Collect the secret values currently resolvable, for scrubbing. */
+function collectSecrets(env) {
+  const secrets = [];
+  for (const p of llm.listProviders()) {
+    if (p.keyless || !p.credentialEnv) continue;
+    const v = env[p.credentialEnv];
+    if (v && String(v).trim()) secrets.push(String(v).trim());
+  }
+  return secrets;
+}
+
+function parseStructured(content) {
+  if (typeof content !== 'string') return { ok: false, error: 'EMPTY_CONTENT' };
+  const trimmed = content.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidate = fenced ? fenced[1] : trimmed;
+  try {
+    const value = JSON.parse(candidate);
+    if (value === null || typeof value !== 'object') return { ok: false, error: 'NOT_AN_OBJECT' };
+    return { ok: true, value };
+  } catch (error) {
+    return { ok: false, error: 'INVALID_JSON' };
+  }
+}
+
+/**
+ * Invoke a model through the authorized catalogue integration.
+ *
+ * @param {object} opts
+ * @param {Array}  opts.messages
+ * @param {string} [opts.preferredProviderId]
+ * @param {string} [opts.model]
+ * @param {boolean} [opts.structured]  request a JSON object response
+ * @param {number} [opts.maxTokens]
+ * @param {number} [opts.timeoutMs]
+ * @param {object} [opts.env]
+ * @param {Function} [opts.fetchImpl]
+ * @param {object} [opts.catalogueData]
+ * @returns {Promise<object>} always resolves; `invoked` is true only on a real successful call
+ */
+async function invoke(opts = {}) {
+  const {
+    messages,
+    preferredProviderId = null,
+    model = null,
+    structured = false,
+    maxTokens = 512,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    env = process.env,
+    fetchImpl = globalThis.fetch,
+    catalogueData = null,
+    only = null,
+    exclude = [],
+  } = opts;
+
+  const startedAt = Date.now();
+  const auth = providerAuthorization({ catalogueData });
+  if (!auth.authorized) {
+    return { invoked: false, reason: auth.reason, attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+  }
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new ModelProviderError('BAD_REQUEST', 'messages must be a non-empty array');
+  }
+  if (typeof fetchImpl !== 'function') {
+    return { invoked: false, reason: 'NO_FETCH', attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+  }
+
+  const secrets = collectSecrets(env);
+  const chain = llm.buildFallbackChain({ preferredProviderId, model, env, only, exclude });
+  if (chain.length === 0) {
+    return { invoked: false, reason: 'NO_PROVIDER_CONFIGURED', attempts: [], latencyMs: Date.now() - startedAt, providerId: null, model: null, content: null, structured: null, usage: null };
+  }
+
+  const attempts = [];
+  for (const entry of chain) {
+    const attemptStart = Date.now();
+    let timer = null;
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new ModelProviderError('TIMEOUT', `Provider ${entry.providerId} timed out after ${timeoutMs}ms`)), timeoutMs);
+      });
+      const result = await Promise.race([
+        llm.chat({ providerId: entry.providerId, model: entry.model, messages, maxTokens, env, fetchImpl }),
+        timeout,
+      ]);
+      clearTimeout(timer);
+      const latencyMs = Date.now() - attemptStart;
+      const content = scrub(result.content, secrets);
+      let structuredValue = null;
+      if (structured) {
+        const parsed = parseStructured(content);
+        if (!parsed.ok) {
+          attempts.push({ providerId: entry.providerId, model: entry.model, ok: false, code: 'STRUCTURED_OUTPUT_INVALID', detail: parsed.error, latencyMs });
+          continue;
+        }
+        structuredValue = scrubDeep(parsed.value, secrets);
+      }
+      attempts.push({ providerId: entry.providerId, model: entry.model, ok: true, latencyMs });
+      return {
+        invoked: true,
+        reason: null,
+        providerId: entry.providerId,
+        model: result.model || entry.model,
+        content,
+        structured: structuredValue,
+        usage: result.usage || null,
+        keyless: Boolean(result.keyless),
+        latencyMs: Date.now() - startedAt,
+        attempts,
+        fellBack: attempts.length > 1,
+      };
+    } catch (error) {
+      clearTimeout(timer);
+      attempts.push({
+        providerId: entry.providerId,
+        model: entry.model,
+        ok: false,
+        code: error?.code || 'UNKNOWN',
+        status: error?.status ?? null,
+        message: scrub(error?.message || String(error), secrets),
+        latencyMs: Date.now() - attemptStart,
+      });
+    }
+  }
+
+  return {
+    invoked: false,
+    reason: 'ALL_PROVIDERS_FAILED',
+    attempts,
+    latencyMs: Date.now() - startedAt,
+    providerId: null,
+    model: null,
+    content: null,
+    structured: null,
+    usage: null,
+  };
+}
+
+module.exports = {
+  ModelProviderError,
+  CATALOGUE_RECORD_ID,
+  providerAuthorization,
+  availableProviders,
+  parseStructured,
+  invoke,
+  scrub,
+};
