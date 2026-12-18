@@ -151,6 +151,9 @@ function createApprovalLedger({ importRecords = [], auditLog = eco.createAuditLo
     }
     const record = records.get(skillId);
     if (!record) throw new skillImport.SkillImportError('UNKNOWN_SKILL', `No import record for skill: ${skillId}`, 404);
+    // Reason is optional: an empty or whitespace-only reason is stored as null,
+    // never invented.
+    const normalizedReason = typeof reason === 'string' && reason.trim().length > 0 ? reason.trim() : null;
     let updated;
     if (decision === 'APPROVE') {
       updated = skillImport.activate(record, { approver: approverId });
@@ -158,11 +161,11 @@ function createApprovalLedger({ importRecords = [], auditLog = eco.createAuditLo
       if (record.lifecycle === 'ACTIVE') {
         updated = skillImport.deactivate(record, { approver: approverId });
       } else {
-        updated = { ...record, lifecycle: 'REJECTED', rejectedBy: approverId, rejectedAt: now(), rejectionReason: reason };
+        updated = { ...record, lifecycle: 'REJECTED', rejectedBy: approverId, rejectedAt: now(), rejectionReason: normalizedReason };
       }
     }
     records.set(skillId, updated);
-    const entry = { skillId, decision, approverId, reason, lifecycle: updated.lifecycle, decidedAt: now() };
+    const entry = { skillId, decision, approverId, reason: normalizedReason, lifecycle: updated.lifecycle, decidedAt: now() };
     decisions.push(entry);
     auditLog.record({ agentId: 'runtime', type: 'skill.approval.decided', ...entry });
     return { ...updated, decision: entry };
@@ -171,17 +174,33 @@ function createApprovalLedger({ importRecords = [], auditLog = eco.createAuditLo
   return { list, pending, decide, decisions: () => decisions.slice(), auditLog };
 }
 
-/** Model provider availability, read from the catalogue runtime state only. */
-function modelProviderStatus({ catalogueData = catalogue.loadCatalogue(), env = process.env } = {}) {
+/**
+ * Model provider availability. Connection state comes from a live check when
+ * one was supplied; without a live check it stays the catalogue's UNKNOWN and
+ * the integration is never reported operational.
+ */
+function modelProviderStatus({ catalogueData = catalogue.loadCatalogue(), env = process.env, liveCheck = null } = {}) {
   const auth = modelProvider.providerAuthorization({ catalogueData });
   const available = modelProvider.availableProviders({ env, catalogueData });
   const record = (catalogueData.records || []).find((r) => r.id === modelProvider.CATALOGUE_RECORD_ID) || null;
+  const report = record ? catalogue.availabilityReport(record, liveCheck) : null;
   return {
     integrationId: modelProvider.CATALOGUE_RECORD_ID,
     authorized: auth.authorized,
     reason: auth.reason,
-    connectionState: record ? record.connectionState : 'UNKNOWN',
-    operational: record ? catalogue.isOperational(record) : false,
+    connectionState: report ? report.connectionState : 'UNKNOWN',
+    operational: report ? report.operational : false,
+    liveCheck: liveCheck ? {
+      ran: true,
+      available: liveCheck.available === true,
+      state: liveCheck.state || (liveCheck.available === true ? 'AVAILABLE' : 'UNAVAILABLE'),
+      reason: liveCheck.reason || null,
+      providerId: liveCheck.providerId || null,
+      model: liveCheck.model || null,
+      latencyMs: typeof liveCheck.latencyMs === 'number' ? liveCheck.latencyMs : null,
+      checkedAt: liveCheck.checkedAt || null,
+      detail: liveCheck.detail || null,
+    } : { ran: false, available: false, state: 'NOT_CHECKED', reason: 'NO_LIVE_CHECK', providerId: null, model: null, latencyMs: null, checkedAt: null, detail: null },
     configuredProviders: available.providers.map((p) => ({ id: p.id, name: p.name, keyless: p.keyless, credentialEnv: p.credentialEnv })),
   };
 }
@@ -191,7 +210,8 @@ function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = 
   const skills = skillStatuses({ skillRegistry, manifest });
   const integrations = integrationStatuses({ catalogueData, liveChecks });
   const approvals = approvalLedger ? approvalLedger.pending() : pendingApprovals({ importRecords });
-  const provider = modelProviderStatus({ catalogueData, env });
+  const provider = modelProviderStatus({ catalogueData, env, liveCheck: liveChecks[modelProvider.CATALOGUE_RECORD_ID] || null });
+  const decisions = approvalLedger && typeof approvalLedger.decisions === 'function' ? approvalLedger.decisions() : [];
   const statusCounts = {};
   for (const a of agents) statusCounts[a.status] = (statusCounts[a.status] || 0) + 1;
   return {
@@ -200,6 +220,7 @@ function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = 
     skills,
     integrations,
     pendingApprovals: approvals,
+    approvalDecisions: decisions,
     modelProvider: provider,
     summary: {
       agentCount: agents.length,
