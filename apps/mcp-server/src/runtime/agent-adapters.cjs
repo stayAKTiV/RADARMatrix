@@ -15,10 +15,13 @@
  *     event. It does NOT call an LLM and does NOT execute side effects.
  *
  * What an adapter is NOT:
- *   - it is not an LLM invocation. No model provider is wired here, so an
- *     adapter reports execution as PLANNED, never COMPLETED.
+ *   - plan() is deterministic and never calls a model. execute() may call a
+ *     model through model-provider.cjs ONLY when the integration catalogue
+ *     authorizes it and a provider is configured; otherwise it falls back to
+ *     the PLANNED result and reports modelInvoked:false honestly.
  *   - it does not grant execute actions. authorizeExecute() still requires
- *     explicit human authorization through agent-ecosystem.cjs.
+ *     explicit human authorization through agent-ecosystem.cjs. Model output
+ *     is written to memory as MODEL_GENERATED, never as verified fact.
  *
  * Honesty: statusReport() reports designed / implemented / registered /
  * integrated / tested / verifiedOperational separately. verifiedOperational
@@ -30,8 +33,9 @@
 const eco = require('./agent-ecosystem.cjs');
 const { createMemoryStore } = require('./memory-store.cjs');
 const catalogue = require('./integration-catalogue.cjs');
+const modelProvider = require('./model-provider.cjs');
 
-const ADAPTER_VERSION = '1.0.0';
+const ADAPTER_VERSION = '1.1.0';
 
 class AgentAdapterError extends Error {
   constructor(code, message, status = 400) {
@@ -62,7 +66,7 @@ function validateInput(agent, input) {
 /**
  * Create a runtime adapter for one agent.
  */
-function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), auditLog = eco.createAuditLog(), memoryStore = null, catalogueData = null } = {}) {
+function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), auditLog = eco.createAuditLog(), memoryStore = null, catalogueData = null, modelOptions = {} } = {}) {
   const agent = eco.getAgent(agentId, registry);
   const store = memoryStore || createMemoryStore({ registry, auditLog });
   const skillRegistry = eco.loadSkillRegistry();
@@ -150,6 +154,76 @@ function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), audit
     return result;
   }
 
+  /**
+   * Execute a PREPARE request. When a model provider is authorized and
+   * configured, the model is invoked and its output is recorded as
+   * MODEL_GENERATED memory plus an execution-history and audit entry with a
+   * trace id. Otherwise the deterministic PLANNED result is returned with
+   * modelInvoked:false. EXECUTE actions are never performed here.
+   */
+  async function execute(input, { projectId = null, sessionId = null, structured = false, preferredProviderId = null, model = null, env = process.env, fetchImpl = undefined, timeoutMs = undefined } = {}) {
+    const base = plan(input, { projectId, sessionId });
+    const traceId = `trace_${agent.id}_${Date.now()}`;
+    const result = await modelProvider.invoke({
+      messages: [
+        { role: 'system', content: `You are ${agent.name} (${agent.id}). Domain: ${agent.domain}. Mission: ${agent.mission || agent.description || ''}. Respond concisely and do not claim actions you did not perform.` },
+        { role: 'user', content: JSON.stringify(input) },
+      ],
+      preferredProviderId,
+      model,
+      structured,
+      env,
+      fetchImpl,
+      catalogueData: cat,
+      ...(timeoutMs ? { timeoutMs } : {}),
+      ...modelOptions,
+    });
+
+    if (!result.invoked) {
+      audit({ type: 'agent.execute.model_unavailable', traceId, planId: base.planId, reason: result.reason, attempts: result.attempts.length });
+      return {
+        ...base,
+        traceId,
+        status: 'PLANNED',
+        execution: { started: false, modelInvoked: false, sideEffectsPerformed: false, reason: result.reason },
+        model: { invoked: false, reason: result.reason, attempts: result.attempts, latencyMs: result.latencyMs },
+        unknowns: ['model_provider_not_connected', 'execution_not_implemented'],
+      };
+    }
+
+    const memoryRecord = store.write(agent.id, {
+      scope: 'research',
+      projectId,
+      content: result.content,
+      provenance: 'MODEL_GENERATED',
+      source: `model:${result.providerId}/${result.model}`,
+      tags: ['model_output', traceId],
+    });
+    recordExecution({ outcome: 'MODEL_INVOKED', traceId, providerId: result.providerId, model: result.model, latencyMs: result.latencyMs, memoryRecordId: memoryRecord.id });
+    audit({ type: 'agent.execute.model_invoked', traceId, planId: base.planId, providerId: result.providerId, model: result.model, latencyMs: result.latencyMs, memoryRecordId: memoryRecord.id });
+
+    return {
+      ...base,
+      traceId,
+      status: 'MODEL_RESPONSE',
+      execution: { started: true, modelInvoked: true, sideEffectsPerformed: false },
+      model: {
+        invoked: true,
+        providerId: result.providerId,
+        model: result.model,
+        latencyMs: result.latencyMs,
+        fellBack: result.fellBack,
+        attempts: result.attempts,
+        usage: result.usage,
+        structured: result.structured,
+      },
+      output: result.structured !== null ? result.structured : result.content,
+      memoryRecordId: memoryRecord.id,
+      memoryProvenance: 'MODEL_GENERATED',
+      unknowns: ['model_output_is_not_verified_fact', 'execution_not_implemented'],
+    };
+  }
+
   /** Record an execution event in the runtime-owned execution history. */
   function recordExecution(event) {
     if (!event || typeof event !== 'object' || typeof event.outcome !== 'string') {
@@ -171,7 +245,7 @@ function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), audit
     return store.read(agent.id, options);
   }
 
-  return { id: agent.id, agent, describe, validate, canPrepare, authorizeExecute, plan, recordExecution, readMemory, auditLog };
+  return { id: agent.id, agent, describe, validate, canPrepare, authorizeExecute, plan, execute, recordExecution, readMemory, auditLog };
 }
 
 /** Build adapters for every agent in the registry. */
@@ -181,7 +255,7 @@ function createAdapterRegistry(options = {}) {
   const memoryStore = options.memoryStore || createMemoryStore({ registry, auditLog });
   const adapters = new Map();
   for (const agent of registry.agents || []) {
-    adapters.set(agent.id, createAgentAdapter(agent.id, { registry, auditLog, memoryStore, catalogueData: options.catalogueData }));
+    adapters.set(agent.id, createAgentAdapter(agent.id, { registry, auditLog, memoryStore, catalogueData: options.catalogueData, modelOptions: options.modelOptions }));
   }
   return {
     list() { return [...adapters.values()].map((a) => a.describe()); },
@@ -234,4 +308,5 @@ module.exports = {
   createAdapterRegistry,
   statusReport,
   validateInput,
+  modelProvider,
 };
