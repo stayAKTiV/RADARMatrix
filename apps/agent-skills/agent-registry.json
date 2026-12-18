@@ -1158,7 +1158,8 @@
       ],
       "skills": [
         "application-engineering",
-        "debug-incident"
+        "debug-incident",
+        "radar-sonic-engine"
       ],
       "tools": [],
       "integrations": [],
@@ -1228,7 +1229,8 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T18:45:00.000Z",
+      "knowledgeNotes": "Skill radar-sonic-engine covers the RADARCharts ambient website soundscape project (primary). Studio production responsibilities remain supported by references/production-knowledge.md within that skill; the two domains must not be confused."
     },
     {
       "id": "radar_brand_growth_intelligence",

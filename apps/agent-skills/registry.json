@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.4.0",
+  "registryVersion": "0.5.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
@@ -212,6 +212,21 @@
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false
+    },
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine Intelligence",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts \u2014 project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "sourcePath": "skills/radar-sonic-engine/SKILL.md",
+      "file": "skills/radar-sonic-engine/SKILL.md",
+      "localExtension": true,
+      "version": "1.0.0",
+      "projectId": "radar-sonic-engine",
+      "sourceRepository": "https://github.com/stayAKTiV/RADARMatrix",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:45:00.000Z"
     }
   ],
   "agents": [
@@ -564,7 +579,13 @@
       "source/radar-vibe-queue/skills/radar-meta/references/following-hygiene.md",
       "source/radar-vibe-queue/skills/radar-meta/references/intelligence-modes.md",
       "source/radar-vibe-queue/skills/radar-meta/references/monitoring-workflow.md",
-      "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md"
+      "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md",
+      "skills/radar-sonic-engine/references/audio-engineering.md",
+      "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "skills/radar-sonic-engine/references/audio-analysis.md",
+      "skills/radar-sonic-engine/references/production-knowledge.md",
+      "skills/radar-sonic-engine/references/technical-sources.md"
     ],
     "sourceDocuments": [
       "source/radar-vibe-queue/AGENTS.md",
@@ -581,7 +602,86 @@
       ],
       "agent-continuation": [
         "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md"
+      ],
+      "radar-sonic-engine": [
+        "skills/radar-sonic-engine/references/audio-engineering.md",
+        "skills/radar-sonic-engine/references/ambient-sound-design.md",
+        "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+        "skills/radar-sonic-engine/references/audio-analysis.md",
+        "skills/radar-sonic-engine/references/production-knowledge.md",
+        "skills/radar-sonic-engine/references/technical-sources.md"
       ]
     }
-  }
+  },
+  "projects": [
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "AUDIO_INTELLIGENCE_AND_SOUND_ENGINEERING",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts' intelligent ambient audio and soundscape orchestration system. Creates an adaptive, immersive and context-aware sound environment across the RADARCharts digital experience. Not a music player, playlist interface or background-audio widget: an audio intelligence system responsible for understanding the user's environment, managing soundscape behaviour, coordinating audio playback and maintaining a coherent sonic experience across the platform.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "skillId": "radar-sonic-engine",
+      "documentation": [
+        "skills/radar-sonic-engine/SKILL.md",
+        "skills/radar-sonic-engine/references/audio-engineering.md",
+        "skills/radar-sonic-engine/references/ambient-sound-design.md",
+        "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+        "skills/radar-sonic-engine/references/audio-analysis.md",
+        "skills/radar-sonic-engine/references/production-knowledge.md",
+        "skills/radar-sonic-engine/references/technical-sources.md"
+      ],
+      "productRequirements": [
+        "Ambient playback requires explicit user activation; never force autoplay.",
+        "Maximum ambient volume is 55% (a ceiling, not a target); respect lower user-selected volume and mute.",
+        "Maintain one central audio controller; never create competing background-audio players or duplicate AudioContext instances.",
+        "Support persistent playback across appropriate client-side navigation.",
+        "Use time-aware atmospheric changes with smooth transitions; never hardcode one timezone.",
+        "Use smooth crossfades between atmospheric states.",
+        "Foreground media takes priority; ambient audio yields and restores appropriately.",
+        "Handle iOS Safari and mobile browser lifecycle restrictions.",
+        "Avoid adding an unnecessary track-selection interface.",
+        "Do not add day/night selection controls unless separately approved.",
+        "Preserve the intended visual and interaction design of RADARCharts.",
+        "Validate performance and accessibility."
+      ],
+      "relatedAgents": [
+        "radar_sonic_engine"
+      ],
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "project knowledge registration and specialist skill home",
+          "commit": null,
+          "note": "Authoritative project record and skill live here. Implementation repository not yet registered."
+        }
+      ],
+      "implementationHistory": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-18",
+          "event": "Initial project registration in RADARMatrix; specialist skill radar-sonic-engine created; technical references ingested (documentation-only); agent connections established. No implementation code exists yet."
+        }
+      ],
+      "knownGaps": [
+        "Implementation repository and source commits not yet registered.",
+        "No audio implementation code exists; all technical sources are documentation-only.",
+        "Live URL verification of ingested technical sources is pending."
+      ],
+      "roadmap": [
+        "Register the implementation repository and link source commits.",
+        "Implement the central audio controller against the product requirements.",
+        "Live-verify ingested technical sources and record verification dates."
+      ],
+      "provenance": {
+        "registeredAt": "2026-12-18T18:45:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects",
+        "skillVersion": "1.0.0"
+      }
+    }
+  ]
 }

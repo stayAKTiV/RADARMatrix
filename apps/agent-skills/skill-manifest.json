@@ -9,12 +9,12 @@
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 16,
+    "skills": 17,
     "workflows": 15,
-    "references": 4,
+    "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 40
+    "total": 47
   },
   "skills": [
     {
@@ -144,6 +144,14 @@
       "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
       "sha256": "23a5d05f82d93681589f088802953e217de8c81069901de5655483daf4f10cb1",
       "bytes": 1737
+    },
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine Intelligence",
+      "file": "skills/radar-sonic-engine/SKILL.md",
+      "sourcePath": "skills/radar-sonic-engine/SKILL.md",
+      "sha256": "4ce4946c45a8cce08347f346b5a5945745cd3aaabbea93183be013c06fe772ee",
+      "bytes": 10072
     }
   ],
   "workflows": [
@@ -277,6 +285,42 @@
       "sourcePath": "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md",
       "sha256": "ee17d2b700c7623dfdb08468b414c5ae2be2fd382d92f8eaec97e5cdd4494053",
       "bytes": 1494
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/audio-engineering.md",
+      "sourcePath": "skills/radar-sonic-engine/references/audio-engineering.md",
+      "sha256": "2f9a914110da5a4d5ff5ebd432958c3bcb13c0258392daf683653e2c17081cd4",
+      "bytes": 1857
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "sourcePath": "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "sha256": "2bd7f2b61b29f73aa2368a9a477fe3b3f75ca7c78561e3beba64a5fddc2746e7",
+      "bytes": 1841
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "sourcePath": "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "sha256": "f37beac0fb83c42e7365fdce8a8cab6651f9c188281a1d5c207866192faea827",
+      "bytes": 2420
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/audio-analysis.md",
+      "sourcePath": "skills/radar-sonic-engine/references/audio-analysis.md",
+      "sha256": "39a51e5dcb59716cf456a63784e454b473bcfb994179149f76ba19d8339ca2f3",
+      "bytes": 1624
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/production-knowledge.md",
+      "sourcePath": "skills/radar-sonic-engine/references/production-knowledge.md",
+      "sha256": "e8913ee03121dd75352418e9fa19100eb210dca8fd75acd5aa7046ffc620afbf",
+      "bytes": 1764
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/technical-sources.md",
+      "sourcePath": "skills/radar-sonic-engine/references/technical-sources.md",
+      "sha256": "3185d4387a5a62b72603c3edd76e6ef7b1b6d4bcae59edb614b66322f0b789cc",
+      "bytes": 3833
     }
   ],
   "handoffTemplates": [

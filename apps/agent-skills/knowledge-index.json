@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "indexVersion": "1.1.0",
-  "generation": 3,
+  "generation": 4,
   "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability \u2014 resolution is read-only.",
-  "upgradedAt": "2026-11-25T00:00:00.000Z",
+  "upgradedAt": "2026-12-18T18:45:00.000Z",
   "upgradedFrom": "complete upstream skill and supporting-source integration at 817014a30926fdf24cda914dad692f395288b1fb",
   "cueTypes": [
     "workspace-asset",
@@ -11,7 +11,8 @@
     "repo-skill",
     "repo-workflow",
     "repo-doc",
-    "external-source"
+    "external-source",
+    "project-record"
   ],
   "cues": [
     {
@@ -568,6 +569,105 @@
         "VERIFIED"
       ],
       "summary": "Vendored upstream operating document: SOURCE_NOTES.md",
+      "version": "1.0.0"
+    },
+    {
+      "id": "project-radar-sonic-engine",
+      "type": "project-record",
+      "projectId": "radar-sonic-engine",
+      "resolver": "registry.projects",
+      "tags": [
+        "PROJECT",
+        "AUDIO",
+        "SONIC_ENGINE"
+      ],
+      "summary": "Canonical RADAR Sonic Engine project record: RADARCHARTS_PROJECT for ambient audio and soundscape orchestration, registered in registry.json projects.",
+      "use": "Resolve the authoritative project identity, product requirements, related agents and implementation history.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "skill-radar-sonic-engine",
+      "type": "repo-skill",
+      "file": "skills/radar-sonic-engine/SKILL.md",
+      "tags": [
+        "AUDIO",
+        "AMBIENT",
+        "PROJECT_SPECIALIST"
+      ],
+      "summary": "RADAR Sonic Engine project specialist: identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle.",
+      "use": "Retrieve complete project knowledge for ambient audio and soundscape orchestration tasks.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-audio-engineering",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/audio-engineering.md",
+      "tags": [
+        "AUDIO",
+        "DSP"
+      ],
+      "summary": "DSP fundamentals, gain staging, EQ, compression, stereo imaging and loudness measurement for audio engineering.",
+      "use": "Support audio engineering decisions for Sonic Engine and REM audio work.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-ambient-design",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "tags": [
+        "AMBIENT",
+        "SOUND_DESIGN"
+      ],
+      "summary": "Cinematic atmospheres, synthesiser textures, environmental audio, layering, loop design and procedural audio.",
+      "use": "Design ambient soundscapes and seamless loops.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-browser-audio",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "tags": [
+        "WEB_AUDIO",
+        "BROWSER"
+      ],
+      "summary": "Web Audio API, AudioWorklet, crossfading, scheduling and mobile audio lifecycle in browsers.",
+      "use": "Implement the central audio controller and browser lifecycle handling.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-audio-analysis",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/audio-analysis.md",
+      "tags": [
+        "ANALYSIS",
+        "QA"
+      ],
+      "summary": "Frequency, spectral, waveform and loudness analysis with an audio quality assessment checklist.",
+      "use": "Verify audio quality, loops, transitions and loudness.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-production",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/production-knowledge.md",
+      "tags": [
+        "PRODUCTION",
+        "STUDIO"
+      ],
+      "summary": "Vocal, podcast, mixing and mastering knowledge for the wider REM ecosystem. Distinct from ambient website playback.",
+      "use": "Support studio production tasks only; never apply to ambient playback design.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "reference-sonic-technical-sources",
+      "type": "repo-reference",
+      "file": "skills/radar-sonic-engine/references/technical-sources.md",
+      "tags": [
+        "REFERENCES",
+        "PROVENANCE"
+      ],
+      "summary": "Ingested technical documentation register (MDN, Tone.js, Howler.js, FFmpeg, Essentia, librosa, JUCE, RNNoise, SuperCollider) with licences, adoption status and verification dates.",
+      "use": "Identify which technical references support implementation and their adoption status.",
       "version": "1.0.0"
     }
   ]

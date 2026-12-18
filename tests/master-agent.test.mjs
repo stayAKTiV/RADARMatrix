@@ -113,9 +113,9 @@ test('L9: inventory verifies all imported resource classes and exact hashes', ()
   const result = verifyInventory();
   assert.equal(result.complete, true);
   assert.deepEqual(result.unresolved, []);
-  assert.equal(result.manifest.counts.skills, 16);
+  assert.equal(result.manifest.counts.skills, 17);
   assert.equal(result.manifest.counts.workflows, 15);
-  assert.equal(result.manifest.counts.references, 4);
+  assert.equal(result.manifest.counts.references, 10);
   assert.equal(result.manifest.counts.sourceDocuments, 5);
 });
 test('L9: specialist bundles load complete content and associated references on demand', () => {
