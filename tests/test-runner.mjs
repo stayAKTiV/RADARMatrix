@@ -103,6 +103,9 @@ import { runAllTests as runIntegrationCatalogueTests } from "./integration-catal
 import { runAllTests as runMemoryStoreTests } from "./memory-store.test.mjs";
 import { runAllTests as runAgentAdapterTests } from "./agent-adapters.test.mjs";
 import { runAllTests as runAdminStatusTests } from "./admin-status.test.mjs";
+import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.test.mjs";
+import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
+import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -138,6 +141,9 @@ const suites = [
   { name: "▶ Governed Memory Store Tests (per-agent memory policy enforcement)", run: runMemoryStoreTests },
   { name: "▶ Agent Runtime Adapter Tests (registration, planning, permissions, audit)", run: runAgentAdapterTests },
   { name: "▶ Admin Status Data Layer Tests (canonical state, honesty, endpoint)", run: runAdminStatusTests },
+  { name: "▶ Durable Memory Backend Tests (persistence, append-only audit, migration)", run: runDurableMemoryTests },
+  { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
+  { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
 ];
 
 const results = [];
