@@ -60,7 +60,7 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, approvalLedger = adminStatus.createApprovalLedger() }) {
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
     if (url.pathname.startsWith('/api/')) {
@@ -117,8 +117,22 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
           // Read-only view of the canonical agent/skill/integration state.
           // No live connection checks are supplied, so connection state stays
           // UNKNOWN and no integration is reported operational.
-          const status = adminStatus.buildAdminStatus();
+          const status = adminStatus.buildAdminStatus({ approvalLedger });
           sendJson(response, 200, { success: true, data: status });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/approvals') {
+          // Approval decisions go through the skill-import approval gate.
+          // The approver identity is the authenticated caller, never a body field.
+          const body = await readJson(request);
+          const approverId = contextFor(request).caller_id;
+          try {
+            const result = approvalLedger.decide({ skillId: body.skillId, decision: body.decision, approverId, reason: body.reason || null });
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'APPROVAL_FAILED', message: error.message, status } });
+          }
           return;
         }
         sendJson(response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found', status: 404 } });
