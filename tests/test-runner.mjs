@@ -125,6 +125,10 @@ import { runAllTests as runWebhookD1Tests } from "./webhook-d1.test.mjs";
 import { runAllTests as runAgentOperationsTests } from "./agent-operations.test.mjs";
 import { runAllTests as runEventAcceptanceTests } from "./event-acceptance.test.mjs";
 import { runAllTests as runWorkerBundleTests } from "./worker-bundle.test.mjs";
+import { runAllTests as runMasterIntelligenceTests } from "./master-intelligence.test.mjs";
+import { runAllTests as runIntegrationGatewayTests } from "./integration-gateway.test.mjs";
+import { runAllTests as runProjectBindingTests } from "./project-binding.test.mjs";
+import { runAllTests as runModelRouterTests } from "./model-router.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -182,6 +186,10 @@ const suites = [
   { name: "▶ Agent Operations Tests (heartbeats, system monitor thresholds, founder controls + emergency stop, Control Centre views)", run: runAgentOperationsTests },
   { name: "▶ Event-Driven Automation Acceptance Tests (directive scenarios A1–A6: full pipeline, retry, dead-letter, lease recovery, authorization, emergency stop)", run: runEventAcceptanceTests },
   { name: "▶ Worker Bundle Compatibility Tests (bundled registry parity, routing/adapter injection, bundled executor, gateway context flow)", run: runWorkerBundleTests },
+  { name: "▶ Master Intelligence Orchestration Tests (domain classification, intake, enqueue, approval, status)", run: runMasterIntelligenceTests },
+  { name: "▶ Integration Gateway Runtime Tests (lifecycle states, health checks, assignments, access control, revocation)", run: runIntegrationGatewayTests },
+  { name: "▶ Project Binding System Tests (registration, validation, approval workflow, isolation, access control)", run: runProjectBindingTests },
+  { name: "▶ Capability-Aware Model Router Tests (profiles, capability gating, fallback chains, credential safety)", run: runModelRouterTests },
 ];
 
 const results = [];
