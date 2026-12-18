@@ -227,6 +227,128 @@ function connectorManagement({ catalogueData = catalogue.loadCatalogue(), liveCh
   }));
 }
 
+/**
+ * Webhook Monitor: actual ingress state from the event inbox ledger. Safe
+ * fields only — never payloads or secrets. Honest when no inbox is supplied.
+ */
+function webhookMonitor({ events = null } = {}) {
+  if (!events) return { available: false, reason: 'NO_EVENT_INBOX_CONFIGURED' };
+  const byStatus = {};
+  const byProvider = {};
+  const byVerification = {};
+  for (const event of events) {
+    byStatus[event.status] = (byStatus[event.status] || 0) + 1;
+    byProvider[event.sourceProvider] = (byProvider[event.sourceProvider] || 0) + 1;
+    byVerification[event.verificationStatus] = (byVerification[event.verificationStatus] || 0) + 1;
+  }
+  return {
+    available: true,
+    total: events.length,
+    byStatus,
+    byProvider,
+    byVerificationStatus: byVerification,
+    reviewQueue: events.filter((e) => e.status === 'REVIEW').map((e) => ({
+      eventId: e.eventId, eventType: e.eventType, provider: e.sourceProvider,
+      note: (e.statusHistory || []).at(-1)?.note || null,
+    })),
+    recent: events.slice(-20).map((e) => ({
+      eventId: e.eventId, eventType: e.eventType, provider: e.sourceProvider,
+      status: e.status, verificationStatus: e.verificationStatus, receivedAt: e.receivedAt,
+    })),
+  };
+}
+
+/** Agent Queue view: pending/running/retryable/approval/completed/failed/dead-lettered. */
+function agentQueueView({ taskQueue = null } = {}) {
+  if (!taskQueue) return { available: false, reason: 'NO_TASK_QUEUE_CONFIGURED' };
+  const summary = taskQueue.summary();
+  const byStatus = summary.byStatus || {};
+  return {
+    available: true,
+    total: summary.total,
+    pending: byStatus.QUEUED || 0,
+    running: byStatus.RUNNING || 0,
+    retryable: byStatus.RETRYABLE || 0,
+    awaitingApproval: byStatus.APPROVAL_WAITING || 0,
+    completed: byStatus.COMPLETED || 0,
+    failed: byStatus.FAILED || 0,
+    deadLettered: byStatus.DEAD_LETTER || 0,
+    byStatus,
+  };
+}
+
+/** Worker Monitor: actual agent/worker heartbeats and operational modes. */
+function workerMonitor({ heartbeats = null, now = () => new Date() } = {}) {
+  if (!heartbeats) return { available: false, reason: 'NO_HEARTBEAT_REGISTRY_CONFIGURED' };
+  const byMode = {};
+  const byHealth = {};
+  const stale = [];
+  for (const heartbeat of heartbeats) {
+    byMode[heartbeat.operationalMode] = (byMode[heartbeat.operationalMode] || 0) + 1;
+    byHealth[heartbeat.healthStatus] = (byHealth[heartbeat.healthStatus] || 0) + 1;
+    const ageMs = now().getTime() - new Date(heartbeat.lastHeartbeatAt).getTime();
+    if (ageMs > 10 * 60 * 1000) stale.push({ agentId: heartbeat.agentId, ageMs: Math.round(ageMs), mode: heartbeat.operationalMode });
+  }
+  return {
+    available: true,
+    total: heartbeats.length,
+    byMode,
+    byHealth,
+    staleHeartbeats: stale,
+    agents: heartbeats.map((h) => ({
+      agentId: h.agentId, mode: h.operationalMode, health: h.healthStatus,
+      currentTaskId: h.currentTaskId, queueBacklog: h.queueBacklog, failureCount: h.failureCount,
+      lastHeartbeatAt: h.lastHeartbeatAt, lastSuccessfulTaskAt: h.lastSuccessfulTaskAt,
+      lastModelInvocationAt: h.lastModelInvocationAt, integrations: h.integrations,
+    })),
+  };
+}
+
+/** Schedule Monitor: durable schedule definitions and next/last run state. */
+function scheduleMonitor({ schedules = null } = {}) {
+  if (!schedules) return { available: false, reason: 'NO_SCHEDULER_CONFIGURED' };
+  return {
+    available: true,
+    total: schedules.length,
+    enabled: schedules.filter((s) => s.enabled).length,
+    schedules: schedules.map((s) => ({
+      scheduleId: s.scheduleId, name: s.name, expression: s.expression,
+      nextRunAt: s.nextRunAt, enabled: s.enabled, lastRunAt: s.lastRunAt, lastOutcome: s.lastOutcome,
+    })),
+  };
+}
+
+/** CI Monitor: workflow run state. Honest when no CI data is supplied. */
+function ciMonitor({ runs = null } = {}) {
+  if (!runs) return { available: false, reason: 'NO_CI_DATA_SOURCE_CONFIGURED', note: 'CI state requires an authorised GitHub data source; nothing is fabricated.' };
+  return {
+    available: true,
+    total: runs.length,
+    runs: runs.map((r) => ({
+      repository: r.repository, branch: r.branch, commit: r.commit, workflow: r.workflow,
+      status: r.status, conclusion: r.conclusion || null, runId: r.runId || null, url: r.url || null,
+    })),
+  };
+}
+
+/** System health view: threshold evaluation result with alerts. */
+function systemHealthView({ health = null } = {}) {
+  if (!health) return { available: false, reason: 'NO_SYSTEM_MONITOR_EVALUATION_SUPPLIED' };
+  return {
+    available: true,
+    status: health.status,
+    alerts: health.alerts || [],
+    unknownMetrics: health.unknownMetrics || [],
+    evaluatedAt: health.evaluatedAt || null,
+  };
+}
+
+/** Founder Controls view: current control state (read-only, safe during stop). */
+function founderControlsView({ controls = null } = {}) {
+  if (!controls) return { available: false, reason: 'NO_FOUNDER_CONTROLS_CONFIGURED' };
+  return { available: true, controls };
+}
+
 module.exports = {
   EXTENSION_LIFECYCLE,
   EXTENSIONS,
@@ -237,4 +359,11 @@ module.exports = {
   permissionReview,
   departmentOperations,
   connectorManagement,
+  webhookMonitor,
+  agentQueueView,
+  workerMonitor,
+  scheduleMonitor,
+  ciMonitor,
+  systemHealthView,
+  founderControlsView,
 };

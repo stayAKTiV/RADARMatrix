@@ -80,6 +80,8 @@ function createWebhookPolicy({ limits = {}, now = () => Date.now() } = {}) {
         INVALID_SECRET_TOKEN: 'Verification failed',
         UNKNOWN_PROVIDER: 'Unsupported provider',
         DUPLICATE_DELIVERY: 'Duplicate delivery',
+        PROVIDER_PAUSED: 'Provider is paused',
+        SOURCE_DISABLED: 'Webhook source is disabled',
       };
       return {
         status,

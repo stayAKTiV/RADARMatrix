@@ -24,15 +24,31 @@ Status of this subsystem (honest separation):
   `agent_tasks`, `agent_task_events`, `webhook_delivery_attempts`,
   `agent_dead_letters`, `agent_schedules`). D1 is the source of truth;
   queue messages are delivery triggers only.
+- **Agent operations (Phase D)**: `migrations/0003_agent_operations.sql`
+  adds `agent_heartbeats` (actual operational modes: DISABLED, IDLE,
+  MONITORING, READY, BUSY, WAITING_APPROVAL, DEGRADED, FAILED),
+  append-only `system_alerts` and `system_controls` (founder emergency
+  stop, provider pauses, source disables, replay requests — default-deny
+  authorization, audited). The Control Centre data layer exposes Webhook
+  Monitor, Agent Queue, Worker Monitor, CI Monitor, Schedule Monitor,
+  system health and founder controls views; all report honest
+  unavailable states when no data source is wired.
 - **Processing**: the existing `worker.cjs` runtime executes due tasks
   against the D1 task-queue adapter. Executors are wired in
   `src/runtime/webhooks/event-gateway-executors.ts` — **none are wired by
   default**; unwired tasks dead-letter honestly with
   `NO_EXECUTOR_CONFIGURED` instead of running an unreviewed path.
+  Emergency stop pauses consumption; heartbeats and `/healthz` keep
+  reporting during the stop.
 - **Scheduled maintenance**: Cloudflare cron → expired-lease recovery, due
   schedule dispatch, due-task processing. No `setInterval` in production.
 - **Separation**: the durable-execution Worker (`wrangler.toml`,
   governed consequential execution) is untouched and separate.
+
+Founder-control mutations require an authorizer wired by the owner in code
+(`createD1OperationsStore` / `createFounderControls`); the Worker exposes
+NO unauthenticated mutation surface. Replay of events is an owner-requested,
+audited, observable operation — never automatic.
 
 ## Owner provisioning steps (not performed by this repository change)
 

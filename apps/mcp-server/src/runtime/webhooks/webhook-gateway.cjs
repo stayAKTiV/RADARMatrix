@@ -57,6 +57,7 @@ function createWebhookGateway({
   idempotency = null,
   audit = null,
   taskQueue = null,
+  controls = null,
   providerConfigs = {},
   policyLimits = {},
   now = () => new Date(),
@@ -89,6 +90,18 @@ function createWebhookGateway({
       // 1. RECEIVED / policy gate (POST-only, content-type, size, rate limit).
       policy.checkIngress({ method, headers, bodyBytes: rawBody.length, provider, issuer: context.issuer || 'anonymous' });
       await auditEvent('webhook.received', { provider, outcome: 'accepted' });
+
+      // Founder controls: a paused provider or disabled source is refused at
+      // the gate. Read-only monitoring stays available during an emergency
+      // stop; only consequential execution is paused.
+      if (controls) {
+        if (await controls.isProviderPaused(provider)) {
+          throw new WebhookGatewayError('PROVIDER_PAUSED', 'Provider ingress is paused by the founder', 503);
+        }
+        if (await controls.isSourceDisabled(provider)) {
+          throw new WebhookGatewayError('SOURCE_DISABLED', 'Webhook source is disabled by the founder', 503);
+        }
+      }
 
       // 2. AUTHENTICATED + VERIFIED — provider signature verification.
       let verification;

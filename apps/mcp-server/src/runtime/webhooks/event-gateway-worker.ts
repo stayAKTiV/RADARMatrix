@@ -25,9 +25,11 @@
 import { createWebhookGateway } from "./webhook-gateway.cjs";
 import loopEngine from "../agent-loop-engine.cjs";
 import { createWorker } from "../worker.cjs";
+import { deriveOperationalMode } from "../agent-heartbeat.cjs";
 import { createD1EventStore, type D1Binding } from "./d1-event-store.ts";
 import { createD1TaskQueue } from "./d1-task-queue.ts";
 import { createD1Scheduler } from "./d1-scheduler.ts";
+import { createD1OperationsStore } from "./d1-operations.ts";
 import { registeredExecutors } from "./event-gateway-executors.ts";
 
 export interface EventGatewayEnv {
@@ -43,6 +45,7 @@ interface GatewayRuntime {
   gateway: any;
   taskQueue: any;
   scheduler: any;
+  operations: ReturnType<typeof createD1OperationsStore>;
 }
 
 let runtimeCache: { key: string; db: D1Binding; runtime: GatewayRuntime } | null = null;
@@ -63,14 +66,16 @@ function getRuntime(env: EventGatewayEnv): GatewayRuntime {
   const stores = createD1EventStore(env.EVENT_DB);
   const taskQueue = createD1TaskQueue(env.EVENT_DB);
   const scheduler = createD1Scheduler(env.EVENT_DB);
+  const operations = createD1OperationsStore(env.EVENT_DB, { audit: stores.audit });
   const gateway = createWebhookGateway({
     inbox: stores.inbox,
     idempotency: stores.idempotency,
     audit: stores.audit,
     taskQueue,
+    controls: operations.controls,
     providerConfigs: configs,
   });
-  runtimeCache = { key, db: env.EVENT_DB, runtime: { gateway, taskQueue, scheduler } };
+  runtimeCache = { key, db: env.EVENT_DB, runtime: { gateway, taskQueue, scheduler, operations } };
   return runtimeCache.runtime;
 }
 
@@ -130,16 +135,51 @@ interface QueueMessage { id: string; body: unknown }
 
 async function queueHandler(batch: { messages: QueueMessage[] }, env: EventGatewayEnv): Promise<void> {
   if (!isEnabled(env) || batch.messages.length === 0) return;
+  const { taskQueue, operations } = getRuntime(env);
+  // Emergency stop: pause consequential execution (task consumption) while
+  // read-only monitoring (fetch /healthz + heartbeats) stays available.
+  if (await operations.controls.isProcessingPaused()) {
+    await operations.heartbeats.record("event-gateway-consumer", {
+      operationalMode: "WAITING_APPROVAL",
+      healthStatus: "HEALTHY",
+      details: { note: "processing paused by founder emergency stop" },
+      integrations: ["d1", "agent-loop"],
+    });
+    return;
+  }
   // Queue messages are delivery triggers only; D1 agent_tasks is the
   // durable record. The consumer processes due tasks through the existing
   // worker runtime.
   const worker = createConsumingWorker(env, `consumer-${batch.messages[0].id}`);
-  await worker.runUntilIdle({ maxCycles: 20 });
+  const report = await worker.runUntilIdle({ maxCycles: 20 });
+  const summary = await taskQueue.summary();
+  const failures = (summary.byStatus.FAILED || 0) + (summary.byStatus.DEAD_LETTER || 0);
+  await operations.heartbeats.record("event-gateway-consumer", {
+    operationalMode: deriveOperationalMode({ degraded: failures > 0, monitoring: report.cycles === 0 }),
+    healthStatus: failures > 0 ? "DEGRADED" : "HEALTHY",
+    queueBacklog: summary.byStatus.QUEUED || 0,
+    failureCount: failures,
+    lastSuccessfulTaskAt: report.reports.some((r: any) => r.outcome === "completed")
+      ? new Date().toISOString()
+      : null,
+    integrations: ["d1", "agent-loop"],
+  });
 }
 
 async function scheduledHandler(_controller: unknown, env: EventGatewayEnv): Promise<void> {
   if (!isEnabled(env)) return;
-  const { taskQueue, scheduler } = getRuntime(env);
+  const { taskQueue, scheduler, operations } = getRuntime(env);
+  // Emergency stop pauses consequential execution; read-only monitoring
+  // (health endpoint + heartbeats) continues and reports the paused state.
+  if (await operations.controls.isProcessingPaused()) {
+    await operations.heartbeats.record("event-gateway-scheduler", {
+      operationalMode: "WAITING_APPROVAL",
+      healthStatus: "HEALTHY",
+      details: { note: "processing paused by founder emergency stop" },
+      integrations: ["d1", "schedules"],
+    });
+    return;
+  }
 
   // Expired-lease recovery: interrupted tasks return to RETRYABLE.
   await taskQueue.recoverExpiredLeases();
@@ -165,6 +205,16 @@ async function scheduledHandler(_controller: unknown, env: EventGatewayEnv): Pro
   // Process due tasks (including recovered leases and new schedule tasks).
   const worker = createConsumingWorker(env, "scheduled-maintainer");
   await worker.runUntilIdle({ maxCycles: 20 });
+
+  // Scheduled maintenance heartbeat: actual monitoring state.
+  const summary = await taskQueue.summary();
+  await operations.heartbeats.record("event-gateway-scheduler", {
+    operationalMode: deriveOperationalMode({ monitoring: true }),
+    healthStatus: "HEALTHY",
+    queueBacklog: summary.byStatus.QUEUED || 0,
+    integrations: ["d1", "schedules"],
+    details: { dueSchedulesClaimed: due.length },
+  });
 }
 
 export default {
