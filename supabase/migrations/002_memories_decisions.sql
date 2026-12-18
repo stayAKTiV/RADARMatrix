@@ -30,9 +30,12 @@ create index if not exists idx_memories_workspace_created on public.memories (wo
 create index if not exists idx_memories_workspace_kind on public.memories (workspace_id, kind) where deleted_at is null;
 create index if not exists idx_decisions_workspace_created on public.decisions (workspace_id, created_at desc) where deleted_at is null;
 
--- Full-text retrieval over memory text, kind and tags. Semantic retrieval is
--- not configured here; the store falls back to this index.
-create index if not exists idx_memories_text_search on public.memories using gin (to_tsvector('simple', text || ' ' || kind || ' ' || array_to_string(tags, ' ')));
+-- Full-text retrieval over memory text and kind. Semantic retrieval is not
+-- configured here; the store falls back to this index.
+-- array_to_string() is STABLE, not IMMUTABLE, so it cannot appear in an index
+-- expression; tags are indexed natively instead.
+create index if not exists idx_memories_text_search on public.memories using gin (to_tsvector('simple', text || ' ' || kind));
+create index if not exists idx_memories_tags on public.memories using gin (tags);
 
 alter table public.memories enable row level security;
 alter table public.decisions enable row level security;

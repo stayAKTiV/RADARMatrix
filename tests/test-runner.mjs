@@ -100,6 +100,7 @@ import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
 import { runAllTests as runMemoryPersistenceTests } from "./memory-persistence.test.mjs";
 import { runAllTests as runSupabaseMemoryStoreTests } from "./supabase-memory-store.test.mjs";
 import { runAllTests as runHaloAppsWindowTests } from "./halo-apps-window.test.mjs";
+import { runLiveTests as runLiveSupabaseStoreTests } from "./live-supabase-store.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -132,6 +133,7 @@ const suites = [
   { name: "▶ Memory Persistence Tests (write, search, provenance, isolation)", run: runMemoryPersistenceTests },
   { name: "▶ Supabase Memory Store Tests (remember, search, recall, delete)", run: runSupabaseMemoryStoreTests },
   { name: "▶ Halo Apps & Window Lifecycle Tests (destinations, history stack)", run: runHaloAppsWindowTests },
+  { name: "▶ Live Supabase Store Tests (real PostgREST + PostgreSQL; skipped without credentials)", run: runLiveSupabaseStoreTests },
 ];
 
 const results = [];
