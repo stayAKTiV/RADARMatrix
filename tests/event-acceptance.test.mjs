@@ -263,7 +263,10 @@ export async function runAllTests() {
     // The worker entry consumer honours the stop as well.
     const workerEntry = (await import('../apps/mcp-server/src/runtime/webhooks/event-gateway-worker.ts')).default;
     const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
-    await workerEntry.queue({ messages: [{ id: 'msg-stop', body: {} }] }, env);
+    const taskId = shim.db.prepare('SELECT task_id FROM agent_tasks LIMIT 1').get().task_id;
+    const retried = [];
+    await workerEntry.queue({ messages: [{ id: 'msg-stop', body: { taskId }, retry: (options) => retried.push(options) }] }, env);
+    assert.deepEqual(retried, [{ delaySeconds: 60 }]);
     const tasks = shim.db.prepare('SELECT * FROM agent_tasks').all();
     assert.equal(tasks[0].status, 'QUEUED', 'emergency stop must keep consequential execution paused');
     const health = await workerEntry.fetch(new Request('https://example.com/healthz'), env);

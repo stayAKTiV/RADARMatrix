@@ -32,8 +32,13 @@ import { createD1Scheduler } from "./d1-scheduler.ts";
 import { createD1OperationsStore } from "./d1-operations.ts";
 import { registeredExecutors } from "./event-gateway-executors.ts";
 
+interface QueueBinding {
+  send(body: unknown, options?: { contentType?: "json" | "text" | "bytes" | "v8" }): Promise<void>;
+}
+
 export interface EventGatewayEnv {
   readonly EVENT_DB: D1Binding;
+  readonly EVENT_QUEUE?: QueueBinding;
   readonly EVENT_GATEWAY_ENABLED?: string;
   readonly GITHUB_WEBHOOK_SECRET?: string;
   readonly GENERIC_WEBHOOK_SECRET?: string;
@@ -130,15 +135,42 @@ async function fetchHandler(request: Request, env: EventGatewayEnv): Promise<Res
       rawBody,
       context: {},
     });
+    const eventId = typeof result.body?.eventId === "string" ? result.body.eventId : null;
+    if (eventId && (result.body?.taskId || result.body?.duplicate === true)) {
+      try {
+        if (!env.EVENT_QUEUE) throw new Error("Event Gateway queue binding is not configured");
+        const { taskQueue } = getRuntime(env);
+        const taskId = result.body.taskId || await taskQueue.getTaskIdForEvent(eventId);
+        if (taskId) await env.EVENT_QUEUE.send({ taskId, eventId }, { contentType: "json" });
+        else if (result.body.taskId) throw new Error("Durable task could not be found for queue dispatch");
+      } catch {
+        // The task already exists durably in D1. Return a retryable response so
+        // providers can redeliver; duplicate deliveries re-signal that same
+        // task. Never turn queue transport into task-state authority.
+        return Response.json(
+          { success: false, error: { code: "QUEUE_DISPATCH_UNAVAILABLE", message: "Durable task recorded; queue dispatch will be retried", status: 503 } },
+          { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } },
+        );
+      }
+    }
     return Response.json(result.body, { status: result.status, headers: { "cache-control": "no-store" } });
   }
   return Response.json({ error: "not_found" }, { status: 404, headers: { "cache-control": "no-store" } });
 }
 
-interface QueueMessage { id: string; body: unknown }
+interface QueueMessage {
+  id: string;
+  body: unknown;
+  retry?: (options?: { delaySeconds?: number }) => void;
+}
 
 async function queueHandler(batch: { messages: QueueMessage[] }, env: EventGatewayEnv): Promise<void> {
   if (!isEnabled(env) || batch.messages.length === 0) return;
+  for (const message of batch.messages) {
+    if (!message.body || typeof message.body !== "object" || typeof (message.body as any).taskId !== "string") {
+      throw new Error("Invalid Event Gateway queue trigger");
+    }
+  }
   const { taskQueue, operations } = getRuntime(env);
   // Emergency stop: pause consequential execution (task consumption) while
   // read-only monitoring (fetch /healthz + heartbeats) stays available.
@@ -149,6 +181,7 @@ async function queueHandler(batch: { messages: QueueMessage[] }, env: EventGatew
       details: { note: "processing paused by founder emergency stop" },
       integrations: ["d1", "agent-loop"],
     });
+    for (const message of batch.messages) message.retry?.({ delaySeconds: 60 });
     return;
   }
   // Queue messages are delivery triggers only; D1 agent_tasks is the

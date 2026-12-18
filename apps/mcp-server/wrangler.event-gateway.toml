@@ -16,27 +16,30 @@ EVENT_GATEWAY_ENABLED = "false"
 [[d1_databases]]
 binding = "EVENT_DB"
 database_name = "radarmatrix-event-gateway"
-# Local placeholder only. Create a dedicated D1 database for the event
-# gateway and replace these IDs during owner provisioning. Do NOT reuse the
-# durable-execution database (wrangler.toml) — it is a separate system.
-database_id = "00000000-0000-0000-0000-000000000000"
+# Dedicated Event Gateway staging database; never reuse the durable-execution
+# database configured in wrangler.toml.
+database_id = "25764bec-1bb3-48ec-bd94-de8a61e10133"
 preview_database_id = "local-event-gateway"
 migrations_dir = "migrations"
+# migrations/0001_durable_execution.sql belongs only to the separate
+# durable-execution database; this Worker applies only its own migrations.
+migrations_pattern = "migrations/000[23]_*.sql"
 
 # Cloudflare Queue: agent-dispatch transport (producer + consumer + DLQ).
 # The D1 agent_tasks table is the durable source of truth; queue messages
-# are delivery triggers only. Uncomment and set real queue names during
-# owner provisioning:
-# [[queues.producers]]
-# binding = "EVENT_QUEUE"
-# queue = "radarmatrix-agent-dispatch"
-#
-# [[queues.consumers]]
-# queue = "radarmatrix-agent-dispatch"
-# max_retries = 3
-# dead_letter_queue = "radarmatrix-agent-dispatch-dlq"
+# are delivery triggers only. Dedicated staging resources provisioned.
+[[queues.producers]]
+binding = "EVENT_QUEUE"
+queue = "radarmatrix-agent-dispatch"
+
+[[queues.consumers]]
+queue = "radarmatrix-agent-dispatch"
+max_batch_size = 1
+max_batch_timeout = 0
+max_retries = 3
+dead_letter_queue = "radarmatrix-agent-dispatch-dlq"
 
 # Scheduled maintenance: expired-lease recovery, due-schedule dispatch and
-# due-task processing. Uncomment during owner provisioning to activate:
+# due-task processing. Keep disabled until reviewed and explicitly approved:
 # [triggers]
 # crons = ["*/5 * * * *"]

@@ -1,114 +1,34 @@
 # Event Gateway — Owner Runbook
 
-Step-by-step owner checklist to activate the RADARMatrix event gateway in
-Cloudflare. Nothing in this runbook has been performed yet: the repository
-ships the code, migrations, tests and configuration templates only.
+Staging preparation for PR #40 is underway. Dedicated Cloudflare staging resources are provisioned and the remote D1 schema is applied. The Worker is **not deployed**, event processing remains **disabled**, Cron remains **disabled**, no provider secrets have been set or inspected, and no GitHub webhook has been registered. Do not merge this PR as part of these steps.
 
-> Safety: perform steps in a staging setup first. Never commit secret
-> values. Do not enable processing until executors are wired and reviewed.
-> The durable-execution Worker (`wrangler.toml`) is a separate system — do
-> not modify it.
+> Keep the Event Gateway separate from the existing durable-execution staging Worker, D1 and R2. Never put secret values in source, config, docs, logs, PR comments or ordinary chat. Do not enable processing, Cron, deployment, routes/exposure, credentials or live webhooks without the exact owner approval required for that action. `workers_dev` remains off.
 
-## 0. Prerequisites
+## Verified staging resources
 
-- [ ] Wrangler CLI installed and authenticated: `npx wrangler@4 login`
-- [ ] Owner access to the Cloudflare account that will hold the resources
-- [ ] This repository checked out at the PR #40 head
+- Event Gateway Worker name: `radarmatrix-event-gateway` (not deployed).
+- Dedicated Event Gateway D1: `radarmatrix-event-gateway`, ID `25764bec-1bb3-48ec-bd94-de8a61e10133`.
+- Dispatch queue: `radarmatrix-agent-dispatch`.
+- Dead-letter queue: `radarmatrix-agent-dispatch-dlq`.
+- Unrelated durable-execution resources left untouched: Worker `radarmatrix-durable-execution-staging`, D1 `radarmatrix-staging`, R2 `radarmatrix-artifacts-staging`.
 
-## 1. Create D1 database and apply migrations
+The D1 migration ledger and schema were directly inspected through Cloudflare. Only `0002_event_gateway.sql` and `0003_agent_operations.sql` are recorded; `0001_durable_execution.sql` is intentionally excluded. Wrangler config uses `migrations_pattern = "migrations/000[23]_*.sql"`, and local Wrangler resolution confirmed those exact two migration files.
 
-```bash
-cd apps/mcp-server
-npx wrangler@4 d1 create radarmatrix-event-gateway
-```
+## Code and test status
 
-- [ ] Paste the returned `database_id` into `wrangler.event-gateway.toml`
-  (`[[d1_databases]]`), replacing the placeholder.
-- [ ] Apply migrations (0001, 0002, 0003):
-  ```bash
-  npx wrangler@4 d1 migrations apply radarmatrix-event-gateway --remote
-  ```
-- [ ] Verify tables exist: `webhook_events`, `webhook_idempotency_keys`,
-  `webhook_audit_events`, `agent_tasks`, `agent_task_events`,
-  `webhook_delivery_attempts`, `agent_dead_letters`, `agent_schedules`,
-  `agent_heartbeats`, `system_alerts`, `system_controls`.
+The Worker config has the dedicated D1 and queue bindings, consumer batch size 1, zero-second timeout, three retries and the named DLQ. It has `EVENT_GATEWAY_ENABLED = "false"`, `workers_dev = false`, and no active Cron trigger. Ingress sends a `{taskId,eventId}` queue trigger after durable task creation; failed sends return a retryable 503, and provider redelivery re-signals the same D1 task. Queue messages are triggers, not task-state authority. Emergency-stop queue messages are retried with a 60-second delay rather than acknowledged as processed.
 
-## 2. Create queues (recommended for production)
+The executor registry remains empty. Although the repository has a deterministic planner, its adapter/registry runtime compatibility with a Cloudflare Worker bundle has not been established. Tasks therefore fail closed with `NO_EXECUTOR_CONFIGURED`; do not enable processing until a bounded executor is reviewed and tested in the actual Worker runtime. Local targeted webhook, operations and event-acceptance tests pass; cloud queue delivery, DLQ behavior and Worker binding deployment are not yet verified.
 
-```bash
-npx wrangler@4 queues create radarmatrix-agent-dispatch
-npx wrangler@4 queues create radarmatrix-agent-dispatch-dlq
-```
+## Owner actions — only after separate approvals
 
-- [ ] Uncomment the `[[queues.producers]]` / `[[queues.consumers]]` blocks
-  in `wrangler.event-gateway.toml` with these queue names.
-- [ ] Note: the D1 `agent_tasks` table remains the source of truth; queue
-  messages are delivery triggers only.
-
-## 3. Set secrets (by name, via CLI — never in files)
-
-```bash
-npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET   # GitHub webhook secret
-npx wrangler@4 secret put GENERIC_WEBHOOK_SECRET  # generic HMAC providers
-npx wrangler@4 secret put TELEGRAM_WEBHOOK_SECRET # Telegram bot secret token
-npx wrangler@4 secret put DISCORD_PUBLIC_KEY      # Discord app public key
-```
-
-- [ ] Skip any provider you do not use: missing secrets fail closed
-  (`SECRET_NOT_CONFIGURED`).
-
-## 4. Wire executors (required before enabling)
-
-- [ ] Edit `src/runtime/webhooks/event-gateway-executors.ts` to register the
-  executors you want the consumer to use (example in that file).
-- [ ] Review the wiring. Default state = no executor → tasks dead-letter
-  honestly with `NO_EXECUTOR_CONFIGURED` (fail-closed).
-
-## 5. Enable and deploy (staging first)
-
-- [ ] Set `EVENT_GATEWAY_ENABLED = "true"` in `wrangler.event-gateway.toml`.
-- [ ] Uncomment the `[triggers]` cron block to activate scheduled
-  maintenance (lease recovery, due schedules, due tasks).
-- [ ] Deploy to staging:
-  ```bash
-  npx wrangler@4 deploy --config wrangler.event-gateway.toml --env staging
-  ```
-- [ ] Confirm `GET /healthz` returns `{"ok":true,"eventGateway":"enabled"}`.
-
-## 6. Register the GitHub webhook
-
-- [ ] In the repository settings → Webhooks → Add webhook:
-  - Payload URL: `https://<worker-route>/webhooks/github`
-  - Content type: `application/json`
-  - Secret: the value of `GITHUB_WEBHOOK_SECRET`
-  - Events: push, pull_request, pull_request_review, issues, issue_comment,
-    workflow_run, check_run, release, create, delete
-- [ ] Send a test delivery from GitHub and confirm in D1:
-  `webhook_events` row (VERIFIED, ACKNOWLEDGED), `webhook_idempotency_keys`
-  row, `agent_tasks` row, `webhook_audit_events` chain intact.
-
-## 7. Staging validation checklist
-
-- [ ] Signed event → 202 → durable event + task rows present.
-- [ ] Re-send the same delivery → duplicate acknowledged, no new task.
-- [ ] Invalid signature → 401, nothing recorded.
-- [ ] Founder emergency stop → tasks stay queued; `/healthz` still 200.
-- [ ] Resume → processing continues.
-- [ ] Only then enable producers and move to production.
-
-## 8. Operating notes
-
-- [ ] Founder controls (emergency stop, provider pause, replay requests)
-  require an authorizer wired in code; the Worker exposes no unauthenticated
-  mutation surface.
-- [ ] Monitor `agent_heartbeats`, `system_alerts` and the Control Centre
-  views for actual operational state.
-- [ ] Scheduled GitHub Actions workflows are supplementary diagnostics, not
-  the production scheduler.
+1. **Review executor and security gates.** Verify a bounded executor in the Cloudflare bundle/runtime, missing-secret fail-closed behavior, webhook signatures, idempotency, bounded retry/DLQ, emergency stop, and queue recovery. The runtime must not imply consequential execution when it only creates a deterministic plan.
+2. **Secrets.** If and when approved, set only the required names through the secure Cloudflare secret interface: `GITHUB_WEBHOOK_SECRET`, `GENERIC_WEBHOOK_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `DISCORD_PUBLIC_KEY`. Never disclose or copy secret values. Verify presence by name/binding status only. An unset provider secret must continue to fail closed with `SECRET_NOT_CONFIGURED`.
+3. **Activation gate.** Do not set `EVENT_GATEWAY_ENABLED=true` until remote migrations, queue/DLQ behavior, secret names, executor wiring, Worker bindings, security tests, retries and emergency-stop controls have passed review and the owner explicitly approves staging activation.
+4. **Cron and deployment.** Cron is intentionally commented out. Activate it only after maintenance behavior and staging config are reviewed and approved. Deploy only to the dedicated staging Worker after explicit approval. No workers.dev, custom route or other public exposure is approved by this work; obtain explicit approval before changing exposure. Never deploy over the durable-execution Worker.
+5. **GitHub webhook.** No webhook registration is claimed. Only after an approved route is deployed and verified, register through the connected GitHub integration if permissions allow. Otherwise an owner may manually configure the actual verified route at `/webhooks/github`, content type `application/json`, secret selected from the securely configured name, and events `push`, `pull_request`, `issues`, `workflow_run`, `check_run`, `release`, `create`, `delete`. Do not invent a URL or claim registration without evidence.
+6. **Live staging acceptance.** After the preceding approvals and deployment, verify a signed event creates one durable event/task and an intact audit chain; replay creates no duplicate; invalid signatures record no event; queue delivery processes a durable task; bounded failures reach the configured DLQ; emergency stop defers consumption; and recovery preserves task history. Capture direct Cloudflare evidence before describing any item as verified.
 
 ## Rollback
 
-- [ ] Set `EVENT_GATEWAY_ENABLED = "false"` and redeploy — ingress and
-  consumers fail closed immediately.
-- [ ] Or use the founder emergency stop (processing paused, monitoring live).
-- [ ] D1 data is preserved; nothing is deleted by rollback.
+If staging activation is separately approved and later needs to be stopped, set `EVENT_GATEWAY_ENABLED=false` and redeploy the dedicated staging Worker. The founder emergency stop is another processing pause; read-only health and monitoring can remain available. Do not delete D1 data or change public exposure as an improvised rollback.

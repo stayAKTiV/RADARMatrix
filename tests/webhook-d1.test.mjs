@@ -365,7 +365,11 @@ export async function runAllTests() {
   });
   await checkAsync('Worker entry: signed webhook ingress persists to D1 when enabled', async () => {
     const shim = freshD1();
-    const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
+    const sent = [];
+    const env = {
+      EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET,
+      EVENT_QUEUE: { async send(body, options) { sent.push({ body, options }); } },
+    };
     const rawBody = Buffer.from(JSON.stringify(PUSH_PAYLOAD));
     const signature = crypto.createHmac('sha256', SECRET).update(rawBody).digest('hex');
     const response = await workerEntry.fetch(new Request('https://example.com/webhooks/github', {
@@ -385,6 +389,41 @@ export async function runAllTests() {
     assert.equal(events.length, 1);
     const tasks = shim.db.prepare('SELECT * FROM agent_tasks').all();
     assert.equal(tasks.length, 1);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].body.taskId, tasks[0].task_id);
+    assert.equal(sent[0].body.eventId, body.eventId);
+    assert.equal(sent[0].options.contentType, 'json');
+  });
+  await checkAsync('Worker entry: queue send failure is retryable and duplicate webhook re-signals the same D1 task', async () => {
+    const shim = freshD1();
+    let failSend = true;
+    const sent = [];
+    const env = {
+      EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET,
+      EVENT_QUEUE: { async send(body) { if (failSend) throw new Error('transport unavailable'); sent.push(body); } },
+    };
+    const rawBody = Buffer.from(JSON.stringify(PUSH_PAYLOAD));
+    const signature = crypto.createHmac('sha256', SECRET).update(rawBody).digest('hex');
+    const makeRequest = () => new Request('https://example.com/webhooks/github', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json', 'x-hub-signature-256': `sha256=${signature}`,
+        'x-github-delivery': 'entry-retry-delivery', 'x-github-event': 'push',
+      },
+      body: rawBody,
+    });
+    const failedSignal = await workerEntry.fetch(makeRequest(), env);
+    assert.equal(failedSignal.status, 503);
+    assert.equal((await failedSignal.json()).error.code, 'QUEUE_DISPATCH_UNAVAILABLE');
+    const durableTask = shim.db.prepare('SELECT task_id FROM agent_tasks').get();
+    assert.ok(durableTask.task_id, 'D1 remains authoritative despite queue transport failure');
+    failSend = false;
+    const retry = await workerEntry.fetch(makeRequest(), env);
+    assert.equal(retry.status, 200);
+    assert.equal((await retry.json()).duplicate, true);
+    assert.equal(shim.db.prepare('SELECT COUNT(*) AS count FROM agent_tasks').get().count, 1);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].taskId, durableTask.task_id);
   });
   await checkAsync('Worker entry: scheduled handler recovers leases, dispatches due schedules, fails honestly without executors', async () => {
     const shim = freshD1();
@@ -409,10 +448,24 @@ export async function runAllTests() {
     const shim = freshD1();
     const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
     const queue = createD1TaskQueue(shim, {});
-    await loopEngine.submitTaskAsync(queue, { text: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix', input: { request: 'q' } });
-    await workerEntry.queue({ messages: [{ id: 'msg-1', body: { eventId: 'evt_q' } }] }, env);
+    const submitted = await loopEngine.submitTaskAsync(queue, { text: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix', input: { request: 'q' } });
+    await workerEntry.queue({ messages: [{ id: 'msg-1', body: { eventId: 'evt_q', taskId: submitted.task.id } }] }, env);
     const tasks = shim.db.prepare('SELECT * FROM agent_tasks').all();
     assert.equal(tasks[0].status, 'DEAD_LETTER', 'unwired executor must dead-letter honestly');
+  });
+  await checkAsync('Worker entry: emergency stop retries queue triggers without claiming or completing tasks', async () => {
+    const shim = freshD1();
+    const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
+    const queue = createD1TaskQueue(shim, {});
+    const submitted = await loopEngine.submitTaskAsync(queue, {
+      text: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix', input: { request: 'paused' },
+    });
+    shim.db.prepare('INSERT INTO system_controls (control_key, value_json, updated_at, updated_by) VALUES (?, ?, ?, ?)')
+      .run('processing', JSON.stringify({ paused: true, reason: 'emergency_stop' }), new Date().toISOString(), 'test');
+    const retried = [];
+    await workerEntry.queue({ messages: [{ id: 'msg-paused', body: { taskId: submitted.task.id }, retry: (options) => retried.push(options) }] }, env);
+    assert.deepEqual(retried, [{ delaySeconds: 60 }]);
+    assert.equal((await queue.get(submitted.task.id)).status, 'QUEUED');
   });
 
   await checkAsync('Worker entry: unwired-executor failure classification is deterministic even for ids containing error-code digits', async () => {
@@ -425,7 +478,7 @@ export async function runAllTests() {
     for (const id of ['task_503_regression', 'task_500_regression', 'task_401_regression', 'task_429_regression']) {
       await queue.enqueue({ id, kind: 'agent.plan', agentId: 'radarforge_engineering_orchestrator', input: { request: 'x' }, priority: 'P2' });
     }
-    await workerEntry.queue({ messages: [{ id: 'msg-digits', body: {} }] }, env);
+    await workerEntry.queue({ messages: [{ id: 'msg-digits', body: { taskId: 'task_503_regression' } }] }, env);
     const tasks = shim.db.prepare('SELECT * FROM agent_tasks ORDER BY task_id').all();
     assert.equal(tasks.length, 4);
     for (const task of tasks) {

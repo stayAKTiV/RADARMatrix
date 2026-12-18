@@ -287,19 +287,21 @@ export async function runAllTests() {
     const shim = freshD1();
     const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: SECRET };
     const queue = createD1TaskQueue(shim, {});
-    await loopEngine.submitTaskAsync(queue, { text: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix', input: { request: 'q' } });
+    const submitted = await loopEngine.submitTaskAsync(queue, { text: 'repository code engineering commit changes repository stayAKTiV/RADARMatrix', input: { request: 'q' } });
     const operations = createD1OperationsStore(shim, { authorizer: async ({ actorId }) => actorId === 'founder' });
     await operations.controls.emergencyStop({ actorId: 'founder', authorization: 'owner-session' });
     // Read-only monitoring remains available during the stop.
     const health = await workerEntry.fetch(new Request('https://example.com/healthz'), env);
     assert.equal(health.status, 200);
-    await workerEntry.queue({ messages: [{ id: 'msg-stop', body: {} }] }, env);
+    const retried = [];
+    await workerEntry.queue({ messages: [{ id: 'msg-stop', body: { taskId: submitted.task.id }, retry: (options) => retried.push(options) }] }, env);
+    assert.deepEqual(retried, [{ delaySeconds: 60 }]);
     let tasks = shim.db.prepare('SELECT * FROM agent_tasks').all();
     assert.equal(tasks[0].status, 'QUEUED', 'emergency stop must pause task consumption');
     const consumerHeartbeat = shim.db.prepare("SELECT * FROM agent_heartbeats WHERE agent_id = 'event-gateway-consumer'").get();
     assert.equal(consumerHeartbeat.operational_mode, 'WAITING_APPROVAL', 'monitoring reports the paused state honestly');
     await operations.controls.resumeProcessing({ actorId: 'founder', authorization: 'owner-session' });
-    await workerEntry.queue({ messages: [{ id: 'msg-resume', body: {} }] }, env);
+    await workerEntry.queue({ messages: [{ id: 'msg-resume', body: { taskId: submitted.task.id } }] }, env);
     tasks = shim.db.prepare('SELECT * FROM agent_tasks').all();
     assert.equal(tasks[0].status, 'DEAD_LETTER', 'after resume the unwired executor dead-letters honestly');
   });

@@ -192,6 +192,15 @@ export function createD1TaskQueue(
       return rowToTask(await findRow(id));
     },
 
+    /** Resolve an already-created task when a provider retries a delivery. */
+    async getTaskIdForEvent(eventId: string): Promise<string | null> {
+      const row = await first<{ task_id: string }>(
+        "SELECT task_id FROM agent_tasks WHERE event_id = ? ORDER BY created_at LIMIT 1",
+        eventId,
+      );
+      return row?.task_id || null;
+    },
+
     /** Enqueue a new task (mirrors task-queue.cjs enqueue + loop.createTask). */
     async enqueue(input: Record<string, any>) {
       const task = loop.createTask({ ...input, maxAttempts: input.maxAttempts || maxAttempts }, {

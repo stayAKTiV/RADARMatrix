@@ -130,7 +130,7 @@ function createWebhookGateway({
       });
       if (claim.duplicate) {
         await auditEvent('webhook.duplicate', { provider, eventId: claim.eventId || event.eventId, outcome: 'duplicate_rejected' });
-        return { status: 200, body: { success: true, duplicate: true, message: 'Duplicate delivery acknowledged (no new task created)' } };
+        return { status: 200, body: { success: true, duplicate: true, eventId: claim.eventId || event.eventId, message: 'Duplicate delivery acknowledged (no new task created)' } };
       }
       await auditEvent('webhook.deduplicated', { provider, eventId: event.eventId, outcome: 'unique' });
 
