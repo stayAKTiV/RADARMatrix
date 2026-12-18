@@ -30,6 +30,7 @@ const { resolve } = require('node:path');
 const eco = require('./agent-ecosystem.cjs');
 const catalogue = require('./integration-catalogue.cjs');
 const skillImport = require('./skill-import.cjs');
+const modelProvider = require('./model-provider.cjs');
 
 const AGENT_SKILLS_ROOT = resolve(__dirname, '../../../agent-skills');
 const MANIFEST_PATH = resolve(AGENT_SKILLS_ROOT, 'skill-manifest.json');
@@ -124,11 +125,73 @@ function pendingApprovals({ importRecords = [] } = {}) {
     }));
 }
 
-function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry(), manifest = loadManifest(), catalogueData = catalogue.loadCatalogue(), liveChecks = {}, importRecords = [] } = {}) {
+/**
+ * Approval ledger for skill activation/deactivation. Decisions are applied
+ * ONLY through the skill-import approval gate (skillImport.activate /
+ * skillImport.deactivate); this ledger never writes lifecycle state directly.
+ */
+function createApprovalLedger({ importRecords = [], auditLog = eco.createAuditLog(), now = () => new Date().toISOString() } = {}) {
+  const records = new Map((importRecords || []).map((r) => [r.id, { ...r }]));
+  const decisions = [];
+
+  function list() { return [...records.values()].map((r) => ({ ...r })); }
+
+  function pending() {
+    return [...records.values()]
+      .filter((r) => ['DISCOVERED', 'VALIDATED', 'REGISTERED'].includes(r.lifecycle))
+      .map((r) => ({ skillId: r.id, name: r.name || r.id, lifecycle: r.lifecycle, validationStatus: r.validationStatus, action: 'ACTIVATE', requiresApprover: true }));
+  }
+
+  function decide({ skillId, decision, approverId, reason = null } = {}) {
+    if (!approverId || typeof approverId !== 'string' || approverId.trim().length === 0) {
+      throw new skillImport.SkillImportError('APPROVAL_REQUIRED', 'An authorized approver is required', 403);
+    }
+    if (!['APPROVE', 'REJECT'].includes(decision)) {
+      throw new skillImport.SkillImportError('INVALID_DECISION', 'decision must be APPROVE or REJECT', 400);
+    }
+    const record = records.get(skillId);
+    if (!record) throw new skillImport.SkillImportError('UNKNOWN_SKILL', `No import record for skill: ${skillId}`, 404);
+    let updated;
+    if (decision === 'APPROVE') {
+      updated = skillImport.activate(record, { approver: approverId });
+    } else {
+      if (record.lifecycle === 'ACTIVE') {
+        updated = skillImport.deactivate(record, { approver: approverId });
+      } else {
+        updated = { ...record, lifecycle: 'REJECTED', rejectedBy: approverId, rejectedAt: now(), rejectionReason: reason };
+      }
+    }
+    records.set(skillId, updated);
+    const entry = { skillId, decision, approverId, reason, lifecycle: updated.lifecycle, decidedAt: now() };
+    decisions.push(entry);
+    auditLog.record({ agentId: 'runtime', type: 'skill.approval.decided', ...entry });
+    return { ...updated, decision: entry };
+  }
+
+  return { list, pending, decide, decisions: () => decisions.slice(), auditLog };
+}
+
+/** Model provider availability, read from the catalogue runtime state only. */
+function modelProviderStatus({ catalogueData = catalogue.loadCatalogue(), env = process.env } = {}) {
+  const auth = modelProvider.providerAuthorization({ catalogueData });
+  const available = modelProvider.availableProviders({ env, catalogueData });
+  const record = (catalogueData.records || []).find((r) => r.id === modelProvider.CATALOGUE_RECORD_ID) || null;
+  return {
+    integrationId: modelProvider.CATALOGUE_RECORD_ID,
+    authorized: auth.authorized,
+    reason: auth.reason,
+    connectionState: record ? record.connectionState : 'UNKNOWN',
+    operational: record ? catalogue.isOperational(record) : false,
+    configuredProviders: available.providers.map((p) => ({ id: p.id, name: p.name, keyless: p.keyless, credentialEnv: p.credentialEnv })),
+  };
+}
+
+function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry(), manifest = loadManifest(), catalogueData = catalogue.loadCatalogue(), liveChecks = {}, importRecords = [], approvalLedger = null, env = process.env } = {}) {
   const agents = agentStatuses({ registry, skillRegistry });
   const skills = skillStatuses({ skillRegistry, manifest });
   const integrations = integrationStatuses({ catalogueData, liveChecks });
-  const approvals = pendingApprovals({ importRecords });
+  const approvals = approvalLedger ? approvalLedger.pending() : pendingApprovals({ importRecords });
+  const provider = modelProviderStatus({ catalogueData, env });
   const statusCounts = {};
   for (const a of agents) statusCounts[a.status] = (statusCounts[a.status] || 0) + 1;
   return {
@@ -137,6 +200,7 @@ function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = 
     skills,
     integrations,
     pendingApprovals: approvals,
+    modelProvider: provider,
     summary: {
       agentCount: agents.length,
       agentStatusCounts: statusCounts,
@@ -155,5 +219,7 @@ module.exports = {
   agentStatuses,
   integrationStatuses,
   pendingApprovals,
+  createApprovalLedger,
+  modelProviderStatus,
   buildAdminStatus,
 };
