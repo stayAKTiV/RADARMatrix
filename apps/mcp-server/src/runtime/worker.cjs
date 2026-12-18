@@ -148,12 +148,12 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
    * happened; returns { ran: false } when no task was due.
    */
   async function runOnce() {
-    const task = queue.claimNext({ workerId });
+    const task = await queue.claimNext({ workerId });
     if (!task) return { ran: false, reason: 'no_due_task' };
 
     const executor = registry.get(task.kind);
     if (!executor) {
-      const failed = queue.fail(task.id, {
+      const failed = await queue.fail(task.id, {
         workerId,
         error: Object.assign(new Error(`No executor registered for task kind: ${task.kind}`), { code: 'NO_EXECUTOR' }),
       });
@@ -162,11 +162,11 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
 
     try {
       // Operating cycle: ASSIGN → EXECUTE before running the executor.
-      queue.advanceCycle(task.id, { workerId });
+      await queue.advanceCycle(task.id, { workerId });
       const execution = await executor(task);
       // EXECUTE → VERIFY: the result carries its verification record, plus
       // independent verification when a collaborative verifier is assigned.
-      queue.advanceCycle(task.id, { workerId });
+      await queue.advanceCycle(task.id, { workerId });
       let verification = execution.verification || null;
       const verifierId = task.collaboration && task.collaboration.verifierAgentId;
       if (verifierId) {
@@ -178,13 +178,13 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
       if (task.requiresApproval === true) {
         // High-impact tasks are not self-approved: the result is recorded and
         // the task waits at the approval gate for an authorised approver.
-        const waiting = queue.requestApproval(task.id, {
+        const waiting = await queue.requestApproval(task.id, {
           reason: 'high-impact task awaiting authorised approval',
           result: execution.output || null,
           verification,
         });
         // VERIFY → RECORD → LEARN → CONTINUE for the produced result.
-        for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
+        for (let stage = 0; stage < 3; stage += 1) await queue.advanceCycle(task.id, { workerId });
         emit('approval_required', {
           priority: 'P1',
           title: `Approval required: ${task.kind}`,
@@ -197,19 +197,19 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
           taskId: task.id,
           outcome: 'awaiting_approval',
           status: waiting.status,
-          cycleStage: queue.get(task.id).cycleStage,
+          cycleStage: (await queue.get(task.id)).cycleStage,
           modelInvoked: execution.modelInvoked === true,
           result: waiting.result || null,
           verification: waiting.verification || null,
         };
       }
-      const completed = queue.complete(task.id, {
+      const completed = await queue.complete(task.id, {
         workerId,
         result: execution.output || null,
         verification,
       });
       // VERIFY → RECORD → LEARN → CONTINUE for the completed result.
-      for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
+      for (let stage = 0; stage < 3; stage += 1) await queue.advanceCycle(task.id, { workerId });
       emit('task_completed', {
         priority: 'P3',
         title: `Task completed: ${task.kind}`,
@@ -222,18 +222,18 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
         taskId: task.id,
         outcome: 'completed',
         status: completed.status,
-        cycleStage: queue.get(task.id).cycleStage,
+        cycleStage: (await queue.get(task.id)).cycleStage,
         modelInvoked: execution.modelInvoked === true,
         verification: completed.verification,
       };
     } catch (error) {
       // Never fail a task that already reached a terminal state (for example
       // if a post-completion cycle recording failed).
-      const current = queue.get(task.id);
+      const current = (await queue.get(task.id));
       if (loop.isTerminal(current.status) || current.status === 'APPROVAL_WAITING') {
         return { ran: true, taskId: task.id, outcome: current.status.toLowerCase(), status: current.status, cycleStage: current.cycleStage, error: error.message };
       }
-      const failed = queue.fail(task.id, { workerId, error });
+      const failed = await queue.fail(task.id, { workerId, error });
       emit(failed.status === 'DEAD_LETTER' ? 'task_blocked' : 'task_retry_scheduled', {
         priority: failed.status === 'DEAD_LETTER' ? 'P1' : 'P3',
         title: failed.status === 'DEAD_LETTER' ? `Task blocked: ${task.kind}` : `Task retry scheduled: ${task.kind}`,

@@ -121,6 +121,7 @@ import { runAllTests as runAnalyticsTests } from "./analytics.test.mjs";
 import { runAllTests as runAcceptanceTests } from "./acceptance.test.mjs";
 import { runAllTests as runWebhookVerificationTests } from "./webhook-verification.test.mjs";
 import { runAllTests as runWebhookGatewayTests } from "./webhook-gateway.test.mjs";
+import { runAllTests as runWebhookD1Tests } from "./webhook-d1.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -174,6 +175,7 @@ const suites = [
   { name: "▶ Practical Acceptance Scenarios (the directive's twelve acceptance scenarios, honestly reported)", run: runAcceptanceTests },
   { name: "▶ Webhook Verification Tests (provider signatures: GitHub HMAC, generic HMAC+timestamp, Telegram, Discord Ed25519)", run: runWebhookVerificationTests },
   { name: "▶ Webhook Gateway E2E Tests (signed event → verify → record → route → dispatch → acknowledge; replay, rejection, REVIEW)", run: runWebhookGatewayTests },
+  { name: "▶ D1 Event Gateway Tests (migration constraints, D1 adapters, existing worker on D1 queue, Worker entry handlers)", run: runWebhookD1Tests },
 ];
 
 const results = [];

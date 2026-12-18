@@ -127,6 +127,7 @@ function createTaskQueue({
         }
         task.cycleStage = input.cycleStage;
       }
+      if (input.eventId) task.eventId = input.eventId;
       mutate((state) => {
         state.tasks.push(task);
       });

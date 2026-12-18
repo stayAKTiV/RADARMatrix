@@ -25,10 +25,13 @@ class WebhookDispatchError extends Error {
  * Dispatch a routed event. Returns { dispatched: true, task } or
  * { dispatched: false, reason } for review-state events.
  *
+ * Async so it works with both synchronous file-backed queues and asynchronous
+ * persistence adapters (D1) through the engine's submitTaskAsync.
+ *
  * The task input carries the event reference (never the raw payload) so the
  * agent works from protected references, not untrusted inline content.
  */
-function dispatchEvent({ event, route, taskQueue, input = null } = {}) {
+async function dispatchEvent({ event, route, taskQueue, input = null } = {}) {
   if (!route || !route.routable) {
     return { dispatched: false, reason: route ? route.reason : 'NOT_ROUTED', eventId: event.eventId };
   }
@@ -53,13 +56,14 @@ function dispatchEvent({ event, route, taskQueue, input = null } = {}) {
   const routingText = route.resolution && route.resolution.text ? route.resolution.text : summary;
   let submitted;
   try {
-    submitted = loopEngine.submitTask(taskQueue, {
+    submitted = await loopEngine.submitTaskAsync(taskQueue, {
       text: routingText,
       input: taskInput,
       projectId: route.projectId,
       departmentId: route.departmentId,
       priority: event.priority,
       requiresApproval: event.requiresApproval === true,
+      eventId: event.eventId,
     });
   } catch (error) {
     throw new WebhookDispatchError('DISPATCH_FAILED', error.message, { cause: error, eventId: event.eventId });

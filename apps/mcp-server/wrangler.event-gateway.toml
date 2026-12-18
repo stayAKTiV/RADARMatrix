@@ -1,0 +1,42 @@
+name = "radarmatrix-event-gateway"
+main = "src/runtime/webhooks/event-gateway-worker.ts"
+compatibility_date = "2025-10-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[vars]
+# Fail-closed: ingress and consumers stay idle until the owner sets this to
+# "true" AFTER provisioning (see docs/event-gateway-setup.md).
+EVENT_GATEWAY_ENABLED = "false"
+
+# Secrets are set with `wrangler secret put <NAME>` — never in this file:
+#   GITHUB_WEBHOOK_SECRET, GENERIC_WEBHOOK_SECRET,
+#   TELEGRAM_WEBHOOK_SECRET, DISCORD_PUBLIC_KEY
+
+[[d1_databases]]
+binding = "EVENT_DB"
+database_name = "radarmatrix-event-gateway"
+# Local placeholder only. Create a dedicated D1 database for the event
+# gateway and replace these IDs during owner provisioning. Do NOT reuse the
+# durable-execution database (wrangler.toml) — it is a separate system.
+database_id = "00000000-0000-0000-0000-000000000000"
+preview_database_id = "local-event-gateway"
+migrations_dir = "migrations"
+
+# Cloudflare Queue: agent-dispatch transport (producer + consumer + DLQ).
+# The D1 agent_tasks table is the durable source of truth; queue messages
+# are delivery triggers only. Uncomment and set real queue names during
+# owner provisioning:
+# [[queues.producers]]
+# binding = "EVENT_QUEUE"
+# queue = "radarmatrix-agent-dispatch"
+#
+# [[queues.consumers]]
+# queue = "radarmatrix-agent-dispatch"
+# max_retries = 3
+# dead_letter_queue = "radarmatrix-agent-dispatch-dlq"
+
+# Scheduled maintenance: expired-lease recovery, due-schedule dispatch and
+# due-task processing. Uncomment during owner provisioning to activate:
+# [triggers]
+# crons = ["*/5 * * * *"]

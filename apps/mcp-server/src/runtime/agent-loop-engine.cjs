@@ -168,12 +168,14 @@ function resolveTask({ text, projectId = null, collaborate = false, ecosystemReg
 }
 
 /**
- * UNDERSTAND → PRIORITISE → PLAN → ASSIGN, then enqueue. The task enters the
- * queue at cycle stage ASSIGN with the resolution recorded in its input.
+ * Shared UNDERSTAND → PRIORITISE → PLAN → ASSIGN preparation. Resolves the
+ * project and executing agent, then builds the queue envelope. Used by both
+ * the synchronous submitTask (file-backed queues) and submitTaskAsync
+ * (asynchronous persistence adapters such as D1).
  */
-function submitTask(queue, { text, input = null, projectId = null, departmentId = null, priority = 'P2', requiresApproval = false, maxAttempts = null, collaborate = false, ecosystemRegistry, skillRegistry } = {}) {
+function prepareTask({ text, input = null, projectId = null, departmentId = null, priority = 'P2', requiresApproval = false, maxAttempts = null, collaborate = false, eventId = null, ecosystemRegistry, skillRegistry } = {}) {
   const resolution = resolveTask({ text, projectId, collaborate, ecosystemRegistry, skillRegistry });
-  const task = queue.enqueue({
+  const envelope = {
     kind: 'agent.plan',
     agentId: resolution.agentId,
     input: { ...(input || { request: resolution.text }), resolution },
@@ -184,9 +186,32 @@ function submitTask(queue, { text, input = null, projectId = null, departmentId 
     collaboration: resolution.collaboration || null,
     cycleStage: 'ASSIGN',
     ...(maxAttempts ? { maxAttempts } : {}),
-  });
+    ...(eventId ? { eventId } : {}),
+  };
+  return { resolution, envelope };
+}
+
+/**
+ * UNDERSTAND → PRIORITISE → PLAN → ASSIGN, then enqueue. The task enters the
+ * queue at cycle stage ASSIGN with the resolution recorded in its input.
+ * Synchronous: requires a synchronous queue (file-backed task-queue.cjs).
+ */
+function submitTask(queue, options = {}) {
+  const { resolution, envelope } = prepareTask(options);
+  const task = queue.enqueue(envelope);
   // Record the completed understanding/planning/assignment stages by
   // enqueueing directly at cycle stage ASSIGN.
+  return { task, resolution };
+}
+
+/**
+ * Async variant of submitTask for asynchronous persistence adapters (D1).
+ * Awaits queue.enqueue; synchronous queues remain compatible because
+ * awaiting a plain value is a no-op.
+ */
+async function submitTaskAsync(queue, options = {}) {
+  const { resolution, envelope } = prepareTask(options);
+  const task = await queue.enqueue(envelope);
   return { task, resolution };
 }
 
@@ -197,5 +222,7 @@ module.exports = {
   selectTeam,
   validateCollaboration,
   resolveTask,
+  prepareTask,
   submitTask,
+  submitTaskAsync,
 };

@@ -41,27 +41,33 @@ class WebhookGatewayError extends Error {
 /**
  * Create the webhook gateway with its durable stores.
  *
- * Required stores (file-backed for local development and tests; D1-backed
- * adapters implement the same interfaces in production):
- *   - inboxFilePath, idempotencyFilePath, auditFilePath
+ * Stores may be injected (for example D1-backed asynchronous adapters) or
+ * created file-backed from paths for local development and tests. Every
+ * store call is awaited, so synchronous file-backed stores and asynchronous
+ * adapters both work through the same lifecycle orchestration.
+ *
+ * Required stores: inbox, idempotency, audit (injected or file-backed).
  * Optional: taskQueue (enables dispatch to the agent loop).
  */
 function createWebhookGateway({
   inboxFilePath,
   idempotencyFilePath,
   auditFilePath,
+  inbox = null,
+  idempotency = null,
+  audit = null,
   taskQueue = null,
   providerConfigs = {},
   policyLimits = {},
   now = () => new Date(),
 } = {}) {
-  const inbox = createWebhookInbox({ filePath: inboxFilePath, now });
-  const idempotency = createIdempotencyStore({ filePath: idempotencyFilePath, now });
-  const audit = createWebhookAudit({ filePath: auditFilePath, now });
+  const eventInbox = inbox || createWebhookInbox({ filePath: inboxFilePath, now });
+  const idempotencyStore = idempotency || createIdempotencyStore({ filePath: idempotencyFilePath, now });
+  const auditLog = audit || createWebhookAudit({ filePath: auditFilePath, now });
   const policy = createWebhookPolicy({ limits: policyLimits, now: () => now().getTime() });
 
-  function auditEvent(eventType, extra = {}) {
-    try { audit.record({ eventType, ...extra }); } catch { /* audit failure never masks the primary outcome */ }
+  async function auditEvent(eventType, extra = {}) {
+    try { await auditLog.record({ eventType, ...extra }); } catch { /* audit failure never masks the primary outcome */ }
   }
 
   /**
@@ -82,73 +88,73 @@ function createWebhookGateway({
     try {
       // 1. RECEIVED / policy gate (POST-only, content-type, size, rate limit).
       policy.checkIngress({ method, headers, bodyBytes: rawBody.length, provider, issuer: context.issuer || 'anonymous' });
-      auditEvent('webhook.received', { provider, outcome: 'accepted' });
+      await auditEvent('webhook.received', { provider, outcome: 'accepted' });
 
       // 2. AUTHENTICATED + VERIFIED — provider signature verification.
       let verification;
       try {
         verification = verificationModuleVerify(provider, headers, rawBody, providerConfigs[provider], now);
       } catch (error) {
-        auditEvent('webhook.verification_failed', { provider, outcome: error.code || 'failed', details: { code: error.code } });
+        await auditEvent('webhook.verification_failed', { provider, outcome: error.code || 'failed', details: { code: error.code } });
         throw new WebhookGatewayError(error.code || 'VERIFICATION_FAILED', error.message, 401);
       }
-      auditEvent('webhook.verified', { provider, eventId: verification.deliveryId, outcome: 'verified' });
+      await auditEvent('webhook.verified', { provider, eventId: verification.deliveryId, outcome: 'verified' });
 
       // 3. NORMALIZED — internal event contract.
       event = normalization.normalizeEvent({ verification, provider, rawBody, headers, context, now });
-      auditEvent('webhook.normalized', { provider, eventId: event.eventId, outcome: 'normalized' });
+      await auditEvent('webhook.normalized', { provider, eventId: event.eventId, outcome: 'normalized' });
 
       // 4. VALIDATED — schema validation of the normalized contract.
       validateEventContract(event);
-      auditEvent('webhook.validated', { provider, eventId: event.eventId, outcome: 'valid' });
+      await auditEvent('webhook.validated', { provider, eventId: event.eventId, outcome: 'valid' });
 
       // 5. DEDUPLICATED — idempotency claim (durable replay protection).
-      const claim = idempotency.claim({
+      const claim = await idempotencyStore.claim({
         provider,
         deliveryId: verification.deliveryId,
         idempotencyKey: event.idempotencyKey,
         eventId: event.eventId,
       });
       if (claim.duplicate) {
-        auditEvent('webhook.duplicate', { provider, eventId: claim.eventId || event.eventId, outcome: 'duplicate_rejected' });
+        await auditEvent('webhook.duplicate', { provider, eventId: claim.eventId || event.eventId, outcome: 'duplicate_rejected' });
         return { status: 200, body: { success: true, duplicate: true, message: 'Duplicate delivery acknowledged (no new task created)' } };
       }
-      auditEvent('webhook.deduplicated', { provider, eventId: event.eventId, outcome: 'unique' });
+      await auditEvent('webhook.deduplicated', { provider, eventId: event.eventId, outcome: 'unique' });
 
       // 6. RECORDED — durable persistence. If this fails, the event is NOT
       // acknowledged as accepted.
-      const recorded = inbox.record(event);
-      auditEvent('webhook.recorded', { provider, eventId: event.eventId, outcome: 'recorded' });
+      const recorded = await eventInbox.record(event);
+      await auditEvent('webhook.recorded', { provider, eventId: event.eventId, outcome: 'recorded' });
 
       // 7. ENQUEUED — route and dispatch to the agent loop (or REVIEW).
       const route = routeEvent(event, { ecosystemRegistry: context.ecosystemRegistry, skillRegistry: context.skillRegistry });
       if (!route.routable) {
-        inbox.advanceStatus(event.eventId, 'REVIEW', { note: `Unroutable: ${route.reason}` });
-        auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: route.reason });
+        await eventInbox.advanceStatus(event.eventId, 'REVIEW', { note: `Unroutable: ${route.reason}` });
+        await auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: route.reason });
         return { status: 202, body: { success: true, eventId: event.eventId, status: 'REVIEW', reason: route.reason } };
       }
       let dispatch;
       try {
-        dispatch = dispatchEvent({ event: recorded, route, taskQueue });
+        dispatch = await dispatchEvent({ event: recorded, route, taskQueue });
       } catch (error) {
         // A dispatch failure is an observable review state — the event stays
         // durably recorded and is never silently discarded or acknowledged.
-        inbox.advanceStatus(event.eventId, 'REVIEW', { note: `Dispatch failed: ${error.code || error.message}` });
-        auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: error.code || 'DISPATCH_FAILED' });
+        await eventInbox.advanceStatus(event.eventId, 'REVIEW', { note: `Dispatch failed: ${error.code || error.message}` });
+        await auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: error.code || 'DISPATCH_FAILED' });
         return { status: 202, body: { success: true, eventId: event.eventId, status: 'REVIEW', reason: error.code || 'DISPATCH_FAILED' } };
       }
       if (!dispatch.dispatched) {
-        inbox.advanceStatus(event.eventId, 'REVIEW', { note: dispatch.reason });
-        auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: dispatch.reason });
+        await eventInbox.advanceStatus(event.eventId, 'REVIEW', { note: dispatch.reason });
+        await auditEvent('webhook.review', { provider, eventId: event.eventId, outcome: dispatch.reason });
         return { status: 202, body: { success: true, eventId: event.eventId, status: 'REVIEW', reason: dispatch.reason } };
       }
-      inbox.advanceStatus(event.eventId, 'ENQUEUED', { note: `task ${dispatch.task.id}` });
-      auditEvent('webhook.enqueued', { provider, eventId: event.eventId, outcome: 'enqueued', details: { taskId: dispatch.task.id } });
+      await eventInbox.advanceStatus(event.eventId, 'ENQUEUED', { note: `task ${dispatch.task.id}` });
+      await auditEvent('webhook.enqueued', { provider, eventId: event.eventId, outcome: 'enqueued', details: { taskId: dispatch.task.id } });
 
       // 8. ACKNOWLEDGED — ingestion accepted; agent workflow continues
       // asynchronously via the worker. No workflow result is awaited here.
-      inbox.advanceStatus(event.eventId, 'ACKNOWLEDGED');
-      auditEvent('webhook.acknowledged', { provider, eventId: event.eventId, outcome: 'acknowledged', details: { startedAt } });
+      await eventInbox.advanceStatus(event.eventId, 'ACKNOWLEDGED');
+      await auditEvent('webhook.acknowledged', { provider, eventId: event.eventId, outcome: 'acknowledged', details: { startedAt } });
       return {
         status: 202,
         body: { success: true, eventId: event.eventId, status: 'ACKNOWLEDGED', taskId: dispatch.task.id },
@@ -156,16 +162,16 @@ function createWebhookGateway({
     } catch (error) {
       const safe = policy.safeError(error);
       const status = error instanceof WebhookGatewayError ? error.status : safe.status;
-      auditEvent('webhook.failed', { provider, eventId: event ? event.eventId : null, outcome: error.code || 'failed' });
+      await auditEvent('webhook.failed', { provider, eventId: event ? event.eventId : null, outcome: error.code || 'failed' });
       return { status, body: safe.body };
     }
   }
 
   return {
     handleRequest,
-    inbox,
-    idempotency,
-    audit,
+    inbox: eventInbox,
+    idempotency: idempotencyStore,
+    audit: auditLog,
     policy,
   };
 }
