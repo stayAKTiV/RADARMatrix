@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { WorkspaceStore } from '../mcp-server/src/runtime/workspace-store.mjs';
 import { SupabaseWorkspaceStore } from '../mcp-server/src/runtime/supabase-store.mjs';
 import { BrandGateway } from '../mcp-server/src/runtime/brand-gateway.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -108,6 +111,14 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
           const body = await readJson(request);
           const result = await invoke('radar.record_decision', { action: 'emergency_stop', reason: body.reason || 'Operator emergency stop' }, { approval: { approved: true } });
           sendJson(response, result.success ? 200 : result.error.status, result);
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/status') {
+          // Read-only view of the canonical agent/skill/integration state.
+          // No live connection checks are supplied, so connection state stays
+          // UNKNOWN and no integration is reported operational.
+          const status = adminStatus.buildAdminStatus();
+          sendJson(response, 200, { success: true, data: status });
           return;
         }
         sendJson(response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found', status: 404 } });
