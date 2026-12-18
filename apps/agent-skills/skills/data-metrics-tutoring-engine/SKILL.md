@@ -55,5 +55,7 @@ Output: `{ cycleId, lessons: [{ agentId, skillIds, sourceIds, summary, gaps }], 
 
 - Runtime: `apps/mcp-server/src/runtime/data-metrics-tutoring.cjs`
 - D1 adapter: `apps/mcp-server/src/runtime/webhooks/d1-tutoring.ts` (migration `0007_tutoring.sql`)
-- Daily runner: `scripts/run-data-metrics-tutor.mjs`
+- Daily runner: `scripts/run-data-metrics-tutor.mjs` (`--fetch` pulls founder-fed URLs first)
+- Founder source command: `scripts/founder-feed-sources.mjs` (`npm run founder:sources`) — default-deny, stores founder-origin sources for the next cycle
+- Source fetcher: `apps/mcp-server/src/runtime/source-fetcher.cjs` (SSRF-guarded, bounded, read-only GET)
 - Agent: `radar_data_metrics_tutor` (status PROPOSED until verified)

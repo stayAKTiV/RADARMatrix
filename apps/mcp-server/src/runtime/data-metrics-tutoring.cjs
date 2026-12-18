@@ -27,6 +27,7 @@
 
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
+const { fetchSources } = require('./source-fetcher.cjs');
 
 let injected = null;
 function setTutoringData(data = null) { injected = data; }
@@ -208,8 +209,36 @@ function runTutoringCycle({
   return { cycleId, day, sources: uniqueSources, lessons, metrics, nextQueries };
 }
 
+/**
+ * Fetching step: pull the content of founder-fed URL sources so the fetched
+ * material is ingested as sources and used in the tutoring cycle. Non-URL
+ * sources pass through unchanged. A failed fetch is reported, never turned
+ * into an empty "learned" source.
+ */
+async function fetchFounderSources(sources = [], options = {}) {
+  const passthrough = [];
+  const toFetch = [];
+  for (const source of sources) {
+    if (source && typeof source === 'object' && typeof source.url === 'string' && source.url.trim() && (source.kind === 'url' || source.kind === undefined)) {
+      toFetch.push(source);
+    } else if (source && typeof source === 'object') {
+      // Founder-fed non-URL sources keep their content and are marked founder-origin.
+      passthrough.push({ ...source, origin: 'founder' });
+    }
+  }
+  const results = await fetchSources(toFetch, options);
+  const fetched = [];
+  const failures = [];
+  for (const result of results) {
+    if (result.ok) fetched.push(result.source);
+    else failures.push({ id: result.id, url: result.url, code: result.code, message: result.message });
+  }
+  return { sources: [...passthrough, ...fetched], fetched, failures };
+}
+
 module.exports = {
   setTutoringData,
+  fetchFounderSources,
   TutoringError,
   TRUST_TIERS,
   SOURCE_KINDS,

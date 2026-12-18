@@ -135,6 +135,7 @@ import { runAllTests as runExecutionArchitectureViewTests } from "./execution-ar
 import { runAllTests as runAgentWorkforceTests } from "./agent-workforce.test.mjs";
 import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs";
 import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
+import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -202,6 +203,7 @@ const suites = [
   { name: "▶ Agent Workforce Tests (Phase F — department/skill wiring, operational profiles, PROPOSED stays PROPOSED)", run: runAgentWorkforceTests },
   { name: "▶ Continuous Operations Tests (Phase G — heartbeats, backlog/DLQ, stale tasks, idempotent health checks, incidents)", run: runContinuousOpsTests },
   { name: "▶ Data-Metrics Tutoring Engine Tests (daily learning loop, founder-fed sources, idempotent cycles, metrics feedback)", run: runTutoringTests },
+  { name: "▶ Tutoring Fetch + Founder Source Command Tests (SSRF-guarded fetching, founder command, D1 ingestion)", run: runTutoringFetchTests },
 ];
 
 const results = [];

@@ -59,6 +59,38 @@ export function createD1TutoringStore(
   };
 
   const sources = {
+    /** Founder command: store a founder-origin source (idempotent by id). */
+    async upsert(source: any) {
+      const stamp = now().toISOString();
+      const prior = await first("SELECT source_id, first_seen_at FROM tutoring_sources WHERE source_id = ?", source.id);
+      if (prior) {
+        await run(
+          "UPDATE tutoring_sources SET url = ?, title = ?, kind = ?, trust = ?, origin = ?, topics_json = ?, content = ?, last_seen_at = ? WHERE source_id = ?",
+          source.url, source.title, source.kind, source.trust, source.origin, JSON.stringify(source.topics || []), source.content || "", stamp, source.id,
+        );
+      } else {
+        await run(
+          "INSERT INTO tutoring_sources (source_id, url, title, kind, trust, origin, topics_json, content, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          source.id, source.url, source.title, source.kind, source.trust, source.origin, JSON.stringify(source.topics || []), source.content || "", stamp, stamp,
+        );
+      }
+      return { ...source, firstSeenAt: prior ? prior.first_seen_at : stamp, lastSeenAt: stamp };
+    },
+    async listFounder() {
+      const rows = await all("SELECT * FROM tutoring_sources WHERE origin = 'founder' ORDER BY first_seen_at");
+      return rows.map((row) => ({
+        id: row.source_id,
+        url: row.url,
+        title: row.title,
+        kind: row.kind,
+        trust: row.trust,
+        origin: row.origin,
+        topics: JSON.parse(row.topics_json || "[]"),
+        content: row.content,
+        firstSeenAt: row.first_seen_at,
+        lastSeenAt: row.last_seen_at,
+      }));
+    },
     async list() {
       const rows = await all("SELECT * FROM tutoring_sources ORDER BY first_seen_at");
       return rows.map((row) => ({

@@ -43,7 +43,9 @@
     "test:continuous-ops": "RADARMATRIX_RUNTIME_MODE=test node tests/continuous-ops.test.mjs",
     "ci:evidence": "node scripts/ci-evidence-report.mjs",
     "test:tutoring": "RADARMATRIX_RUNTIME_MODE=test node tests/data-metrics-tutoring.test.mjs",
-    "tutor:run": "node scripts/run-data-metrics-tutor.mjs"
+    "tutor:run": "node scripts/run-data-metrics-tutor.mjs",
+    "founder:sources": "node scripts/founder-feed-sources.mjs",
+    "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs"
   },
   "keywords": [
     "radarmatrix",
