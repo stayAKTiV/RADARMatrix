@@ -14,6 +14,7 @@ const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
+const loopEngine = require('../mcp-server/src/runtime/agent-loop-engine.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -103,6 +104,33 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
         const invoke = (tool, params, requestBody = {}) => gateway.invoke({ tool, params: { ...params, workspace_id: workspaceId }, context: contextFor(request), approval: requestBody.approval, consent: requestBody.consent });
         if (request.method === 'GET' && url.pathname === '/api/health') {
           sendJson(response, 200, { success: true, data: { ok: true, storage: storageMode, runtime: runtimeMode, mutations_paused: true } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/tasks') {
+          // Submit work to the agent loop. UNDERSTAND happens before QUEUED:
+          // the project and executing agent are resolved by the loop engine,
+          // and unroutable work is rejected rather than guessed. The caller
+          // identity comes from the authenticated context, never the body.
+          if (!taskQueue) {
+            sendJson(response, 503, { success: false, error: { code: 'TASK_QUEUE_UNAVAILABLE', message: 'Set RADARMATRIX_TASK_QUEUE_PATH to enable the durable task queue', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const result = loopEngine.submitTask(taskQueue, {
+              text: body.text,
+              input: body.input || null,
+              projectId: body.projectId || null,
+              departmentId: body.departmentId || null,
+              priority: body.priority || 'P2',
+              requiresApproval: body.requiresApproval === true,
+              collaborate: body.collaborate === true,
+            });
+            sendJson(response, 201, { success: true, data: { task: result.task, resolution: result.resolution } });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'TASK_SUBMISSION_FAILED', message: error.message, status } });
+          }
           return;
         }
         if (request.method === 'GET' && url.pathname === '/api/agents') {

@@ -116,6 +116,7 @@ import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
 import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
 import { runAllTests as runNotificationTests } from "./notifications.test.mjs";
 import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
+import { runAllTests as runBrowserExtensionTests } from "./browser-extension.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -164,6 +165,7 @@ const suites = [
   { name: "▶ Multi-Agent Collaboration & Department Operations Tests (teams, independent verification, leads, work queues)", run: runCollaborationTests },
   { name: "▶ Notification System Tests (founder communication, priorities, preferences, channels)", run: runNotificationTests },
   { name: "▶ Extension Ecosystem Tests (lifecycle, permission review, trust boundary, no execution)", run: runExtensionTests },
+  { name: "▶ Browser Extension & Task API Tests (manifest security, message validation, build, POST /api/tasks)", run: runBrowserExtensionTests },
 ];
 
 const results = [];
