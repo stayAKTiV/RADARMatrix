@@ -198,6 +198,7 @@ function createTask(input, { now = () => new Date().toISOString(), id } = {}) {
     cycleStage: 'OBSERVE',
     projectId: input.projectId || null,
     departmentId: input.departmentId || null,
+    correlationId: input.correlationId || null,
     agentId: input.agentId || null,
     input: input.input || {},
     requiresApproval: Boolean(input.requiresApproval),
