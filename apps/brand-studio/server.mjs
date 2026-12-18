@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { WorkspaceStore } from '../mcp-server/src/runtime/workspace-store.mjs';
 import { SupabaseWorkspaceStore } from '../mcp-server/src/runtime/supabase-store.mjs';
 import { BrandGateway } from '../mcp-server/src/runtime/brand-gateway.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
+const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
+const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -19,11 +24,16 @@ export async function createRuntime() {
   const store = storageMode === 'supabase'
     ? new SupabaseWorkspaceStore({ workspaceId })
     : new WorkspaceStore(process.env.RADARMATRIX_DATA_FILE || join(root, '../../.data/workspace.json'));
+  const memoryDir = process.env.RADARMATRIX_MEMORY_DIR || join(root, '../../.data/memory');
   try {
     await store.init();
-    return { store, gateway: new BrandGateway(store), storageMode, runtimeError: null };
+    // Durable governed memory store: initialized on server start. A corrupt
+    // snapshot fails closed (createDurableMemoryStore throws) rather than
+    // silently starting empty.
+    const memoryStore = durableMemory.createDurableMemoryStore({ dataDir: memoryDir });
+    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, runtimeError: null };
   } catch (error) {
-    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, runtimeError: error.message };
+    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, runtimeError: error.message };
     throw error;
   }
 }
@@ -57,7 +67,8 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger() }) {
+  const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
     if (url.pathname.startsWith('/api/')) {
@@ -108,6 +119,79 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
           const body = await readJson(request);
           const result = await invoke('radar.record_decision', { action: 'emergency_stop', reason: body.reason || 'Operator emergency stop' }, { approval: { approved: true } });
           sendJson(response, result.success ? 200 : result.error.status, result);
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/status') {
+          // Read-only view of the canonical agent/skill/integration state.
+          // Connection state comes only from a live check that actually ran;
+          // without one it stays UNKNOWN and no integration is operational.
+          const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks: liveCheckState });
+          sendJson(response, 200, { success: true, data: status });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/check-connection') {
+          // Live connection check for the model-provider integration. The
+          // result is recorded and reflected in the admin status view.
+          const check = await modelProvider.checkConnection({});
+          liveCheckState[modelProvider.CATALOGUE_RECORD_ID] = check;
+          sendJson(response, 200, { success: true, data: check });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/memory') {
+          if (!memoryStore) {
+            sendJson(response, 503, { success: false, error: { code: 'MEMORY_STORE_UNAVAILABLE', message: 'Durable memory store is not initialized', status: 503 } });
+            return;
+          }
+          const agentId = url.searchParams.get('agentId');
+          const scope = url.searchParams.get('scope') || null;
+          const projectId = url.searchParams.get('projectId') || null;
+          const sessionId = url.searchParams.get('sessionId') || null;
+          try {
+            const result = memoryStore.read(agentId, { scope, projectId, sessionId });
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'MEMORY_READ_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/memory') {
+          if (!memoryStore) {
+            sendJson(response, 503, { success: false, error: { code: 'MEMORY_STORE_UNAVAILABLE', message: 'Durable memory store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const record = memoryStore.write(body.agentId, {
+              scope: body.scope,
+              content: body.content,
+              projectId: body.projectId,
+              sessionId: body.sessionId,
+              provenance: body.provenance,
+              source: body.source,
+              tags: body.tags,
+              verifiedBy: body.verifiedBy,
+              expiresAt: body.expiresAt,
+            });
+            sendJson(response, 201, { success: true, data: record });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'MEMORY_WRITE_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/approvals') {
+          // Approval decisions go through the skill-import approval gate.
+          // The approver identity is the authenticated caller, never a body field.
+          const body = await readJson(request);
+          const approverId = contextFor(request).caller_id;
+          try {
+            const result = approvalLedger.decide({ skillId: body.skillId, decision: body.decision, approverId, reason: body.reason || null });
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'APPROVAL_FAILED', message: error.message, status } });
+          }
           return;
         }
         sendJson(response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found', status: 404 } });

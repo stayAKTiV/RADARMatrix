@@ -97,6 +97,12 @@
       "name": "RADAR Repository Operations",
       "sourcePath": "skills/radar-repo-operations/SKILL.md",
       "file": "skills/radar-repo-operations/SKILL.md"
+    },
+    {
+      "id": "radarmatrix-systems-architect",
+      "name": "RADARMatrix Systems Intelligence Architect",
+      "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
+      "file": "skills/radarmatrix-systems-architect/SKILL.md"
     }
   ],
   "agents": [
@@ -119,7 +125,8 @@
         "code-language",
         "authorized-product-study",
         "agent-continuation",
-        "radar-repo-operations"
+        "radar-repo-operations",
+        "radarmatrix-systems-architect"
       ],
       "categories": [
         "master_agent"

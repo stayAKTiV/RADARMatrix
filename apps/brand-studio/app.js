@@ -2,7 +2,7 @@ const views = [...document.querySelectorAll('.view')];
 const navItems = [...document.querySelectorAll('.nav-item')];
 const breadcrumb = document.querySelector('#page-breadcrumb');
 const toast = document.querySelector('#toast');
-const labels = { overview: 'Overview', assets: 'Brand assets', content: 'Content queue', community: 'Community', agents: 'Agent operations', preview: 'Live preview', safety: 'Instagram safety', activity: 'Activity log' };
+const labels = { overview: 'Overview', assets: 'Brand assets', content: 'Content queue', community: 'Community', agents: 'Agent operations', preview: 'Live preview', safety: 'Instagram safety', activity: 'Activity log', admin: 'Ecosystem admin' };
 
 function showToast(message) {
   toast.textContent = message;
@@ -19,6 +19,7 @@ function showView(viewName) {
   window.history.replaceState({}, '', `#${target}`);
   document.title = `RADARMatrix — ${labels[target]}`;
   if (target === 'agents') loadAgents();
+  if (target === 'admin') loadAdmin();
 }
 
 async function api(path, options = {}) {
@@ -324,3 +325,121 @@ document.querySelector('.search-field input')?.addEventListener('input', (event)
 
 showView(labels[window.location.hash.replace('#', '')] ? window.location.hash.replace('#', '') : 'overview');
 hydrate();
+
+
+function adminCard(title, subtitle, badge, lines) {
+  const card = document.createElement('article');
+  card.className = 'agent-card';
+  const top = document.createElement('div');
+  top.className = 'agent-card-top';
+  const t = document.createElement('div');
+  t.append(makeTextElement('h4', '', title));
+  t.append(makeTextElement('small', '', subtitle));
+  top.append(t);
+  top.append(makeTextElement('span', 'plan-mode-chip', badge));
+  card.append(top);
+  const list = document.createElement('div');
+  list.className = 'agent-skill-list';
+  lines.forEach((line) => list.append(makeTextElement('span', '', line)));
+  card.append(list);
+  return card;
+}
+
+async function loadAdmin() {
+  const agentsEl = document.querySelector('#admin-agents');
+  if (!agentsEl) return;
+  try {
+    const status = await api('/api/admin/status');
+    const summary = document.querySelector('#admin-summary');
+    summary.replaceChildren();
+    [['AGENTS', status.summary.agentCount], ['SKILLS VALIDATED', `${status.summary.skillsValidated}/${status.summary.skillCount}`], ['INTEGRATIONS OPERATIONAL', `${status.summary.integrationsOperational}/${status.summary.integrationCount}`], ['PENDING APPROVALS', status.summary.pendingApprovalCount]].forEach(([label, value]) => {
+      const div = document.createElement('div');
+      div.append(makeTextElement('span', '', label));
+      div.append(makeTextElement('strong', '', String(value)));
+      summary.append(div);
+    });
+    agentsEl.replaceChildren();
+    status.agents.forEach((a) => agentsEl.append(adminCard(a.name, `${a.id} · ${a.domain}`, a.status, [`memory: ${a.memoryPolicy}`, `skills: ${a.skills.length}`, `validation: ${a.validation.valid ? 'valid' : 'invalid'}`])));
+    const skillsEl = document.querySelector('#admin-skills');
+    skillsEl.replaceChildren();
+    status.skills.forEach((s) => skillsEl.append(adminCard(s.name, s.id, s.validationStatus, [s.inManifest ? 'in manifest' : 'not in manifest'])));
+    const intEl = document.querySelector('#admin-integrations');
+    intEl.replaceChildren();
+    status.integrations.forEach((i) => intEl.append(adminCard(i.provider, `${i.id} · ${i.category}`, i.operational ? 'OPERATIONAL' : 'NOT OPERATIONAL', [`discovery: ${i.discoveryState}`, `auth: ${i.authorizationState}`, `connection: ${i.connectionState}`])));
+    const providerEl = document.querySelector('#admin-provider');
+    if (providerEl) {
+      providerEl.replaceChildren();
+      const p = status.modelProvider;
+      const check = p.liveCheck || { ran: false, state: 'NOT_CHECKED' };
+      const card = adminCard('Model provider', p.integrationId, p.operational ? 'OPERATIONAL' : 'NOT OPERATIONAL', [
+        `authorized: ${p.authorized}`,
+        `connection: ${p.connectionState}`,
+        `live check: ${check.ran ? `${check.state}${check.reason ? ` (${check.reason})` : ''}` : 'not run'}`,
+        `configured providers: ${p.configuredProviders.length}`,
+      ]);
+      const actions = document.createElement('div');
+      actions.className = 'approval-actions';
+      const checkButton = document.createElement('button');
+      checkButton.className = 'secondary-button';
+      checkButton.textContent = 'Run connection check';
+      checkButton.addEventListener('click', async () => {
+        checkButton.disabled = true;
+        try {
+          await api('/api/admin/check-connection', { method: 'POST', body: JSON.stringify({}) });
+          await loadAdmin();
+        } catch (error) {
+          checkButton.disabled = false;
+          actions.append(makeTextElement('p', 'agent-directory-empty', `Check failed: ${error.message}`));
+        }
+      });
+      actions.append(checkButton);
+      card.append(actions);
+      providerEl.append(card);
+    }
+    const apprEl = document.querySelector('#admin-approvals');
+    apprEl.replaceChildren();
+    if (status.pendingApprovals.length === 0) apprEl.append(makeTextElement('p', 'agent-directory-empty', 'No pending skill approvals. The import workflow is stateless; records appear here when supplied.'));
+    else status.pendingApprovals.forEach((p) => {
+      const card = adminCard(p.name, p.skillId, p.action, [`lifecycle: ${p.lifecycle}`, `validation: ${p.validationStatus}`]);
+      const actions = document.createElement('div');
+      actions.className = 'approval-actions';
+      const reasonInput = document.createElement('input');
+      reasonInput.type = 'text';
+      reasonInput.className = 'approval-reason';
+      reasonInput.placeholder = 'Reason (optional)';
+      reasonInput.setAttribute('aria-label', `Reason for ${p.skillId}`);
+      actions.append(reasonInput);
+      [['Approve', 'APPROVE'], ['Reject', 'REJECT']].forEach(([label, decision]) => {
+        const button = document.createElement('button');
+        button.className = decision === 'APPROVE' ? 'secondary-button' : 'danger-button';
+        button.textContent = label;
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            const reason = reasonInput.value.trim();
+            await api('/api/admin/approvals', { method: 'POST', body: JSON.stringify({ skillId: p.skillId, decision, reason: reason || null }) });
+            await loadAdmin();
+          } catch (error) {
+            button.disabled = false;
+            const note = makeTextElement('p', 'agent-directory-empty', `Decision failed: ${error.message}`);
+            actions.append(note);
+          }
+        });
+        actions.append(button);
+      });
+      card.append(actions);
+      apprEl.append(card);
+    });
+    const decisionsEl = document.querySelector('#admin-decisions');
+    if (decisionsEl) {
+      decisionsEl.replaceChildren();
+      const decisions = status.approvalDecisions || [];
+      if (decisions.length === 0) decisionsEl.append(makeTextElement('p', 'agent-directory-empty', 'No approval decisions recorded in this session.'));
+      else decisions.forEach((d) => decisionsEl.append(adminCard(d.skillId, `${d.decision} by ${d.approverId}`, d.lifecycle, [`reason: ${d.reason || 'none given'}`, `at: ${d.decidedAt}`])));
+    }
+  } catch (error) {
+    agentsEl.replaceChildren(makeTextElement('p', 'agent-directory-empty', `Admin status unavailable: ${error.message}`));
+  }
+}
+
+document.querySelector('#refresh-admin')?.addEventListener('click', loadAdmin);

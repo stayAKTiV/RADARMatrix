@@ -97,6 +97,16 @@ import { runAllTests as runM3GithubPathBoundary } from "./github-readonly-path-b
 import { runAllTests as runMasterAgentTests } from "./master-agent.test.mjs";
 import { runAllTests as runLlmProviderTests } from "./llm-providers.test.mjs";
 import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
+import { runAllTests as runAgentEcosystemTests } from "./agent-ecosystem.test.mjs";
+import { runAllTests as runSkillImportTests } from "./skill-import.test.mjs";
+import { runAllTests as runIntegrationCatalogueTests } from "./integration-catalogue.test.mjs";
+import { runAllTests as runMemoryStoreTests } from "./memory-store.test.mjs";
+import { runAllTests as runAgentAdapterTests } from "./agent-adapters.test.mjs";
+import { runAllTests as runAdminStatusTests } from "./admin-status.test.mjs";
+import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.test.mjs";
+import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
+import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
+import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -126,6 +136,16 @@ const suites = [
   { name: "▶ RADAR Master Agent Tests (load contract + self-upgrade)", run: runMasterAgentTests },
   { name: "▶ LLM Provider Registry Tests (free-LLM catalog wiring + credential contract)", run: runLlmProviderTests },
   { name: "▶ Laboratory Tests (isolation, task ledger, approval gate)", run: runLaboratoryTests },
+  { name: "▶ Agent Ecosystem Tests (registry, lifecycle, permissions, audit)", run: runAgentEcosystemTests },
+  { name: "▶ Skill Import & Validation Tests (static import, integrity, quarantine, activation gate)", run: runSkillImportTests },
+  { name: "▶ Integration Catalogue & Adapter Registry Tests (discovery vs authorization, honesty)", run: runIntegrationCatalogueTests },
+  { name: "▶ Governed Memory Store Tests (per-agent memory policy enforcement)", run: runMemoryStoreTests },
+  { name: "▶ Agent Runtime Adapter Tests (registration, planning, permissions, audit)", run: runAgentAdapterTests },
+  { name: "▶ Admin Status Data Layer Tests (canonical state, honesty, endpoint)", run: runAdminStatusTests },
+  { name: "▶ Durable Memory Backend Tests (persistence, append-only audit, migration)", run: runDurableMemoryTests },
+  { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
+  { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
+  { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
 ];
 
 const results = [];
