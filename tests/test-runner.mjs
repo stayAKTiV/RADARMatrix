@@ -76,7 +76,6 @@
  * - master-agent.test.mjs (master-agent load contract + self-upgrade)
  * - llm-providers.test.mjs (free-LLM catalog wiring + credential contract)
  * - laboratory.test.mjs (isolation, task ledger, approval gate)
- * - agent-ecosystem.test.mjs (agent registry, lifecycle, permissions, audit)
  */
 
 import { runAllTests as runGatewayTests } from "./v0.7-gateway.test.mjs";
@@ -99,6 +98,8 @@ import { runAllTests as runMasterAgentTests } from "./master-agent.test.mjs";
 import { runAllTests as runLlmProviderTests } from "./llm-providers.test.mjs";
 import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
 import { runAllTests as runAgentEcosystemTests } from "./agent-ecosystem.test.mjs";
+import { runAllTests as runSkillImportTests } from "./skill-import.test.mjs";
+import { runAllTests as runIntegrationCatalogueTests } from "./integration-catalogue.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -129,6 +130,8 @@ const suites = [
   { name: "▶ LLM Provider Registry Tests (free-LLM catalog wiring + credential contract)", run: runLlmProviderTests },
   { name: "▶ Laboratory Tests (isolation, task ledger, approval gate)", run: runLaboratoryTests },
   { name: "▶ Agent Ecosystem Tests (registry, lifecycle, permissions, audit)", run: runAgentEcosystemTests },
+  { name: "▶ Skill Import & Validation Tests (static import, integrity, quarantine, activation gate)", run: runSkillImportTests },
+  { name: "▶ Integration Catalogue & Adapter Registry Tests (discovery vs authorization, honesty)", run: runIntegrationCatalogueTests },
 ];
 
 const results = [];
