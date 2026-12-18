@@ -23,10 +23,12 @@ const membershipProvider = new DevelopmentMembershipProvider({
 const TOOL_REGISTRY = {
   'radar.get_context': { requiredRole: 'viewer', write: false },
   'radar.search': { requiredRole: 'viewer', write: false },
+  'radar.recall': { requiredRole: 'viewer', write: false },
   'radar.list_agents': { requiredRole: 'viewer', write: false },
   'radar.load_agent': { requiredRole: 'viewer', write: false },
   'radar.plan_task': { requiredRole: 'viewer', write: false },
   'radar.remember': { requiredRole: 'contributor', write: true },
+  'radar.forget': { requiredRole: 'editor', write: true },
   'radar.record_decision': { requiredRole: 'editor', write: true },
 };
 
@@ -34,10 +36,12 @@ const rateState = new Map();
 const RATE_LIMITS = {
   'radar.get_context': { capacity: 60, refillPerSecond: 1 },
   'radar.search': { capacity: 60, refillPerSecond: 1 },
+  'radar.recall': { capacity: 60, refillPerSecond: 1 },
   'radar.list_agents': { capacity: 120, refillPerSecond: 2 },
   'radar.load_agent': { capacity: 60, refillPerSecond: 1 },
   'radar.plan_task': { capacity: 30, refillPerSecond: 30 / 60 },
   'radar.remember': { capacity: 12, refillPerSecond: 12 / 3600 },
+  'radar.forget': { capacity: 12, refillPerSecond: 12 / 3600 },
   'radar.record_decision': { capacity: 12, refillPerSecond: 12 / 3600 },
 };
 
@@ -127,7 +131,19 @@ export class BrandGateway {
   async execute(tool, params, authenticated, request) {
     const workspaceId = authenticated.workspace_id;
     if (tool === 'radar.get_context') return { workspace: this.store.getWorkspace(workspaceId), workspace_id: workspaceId };
-    if (tool === 'radar.search') return { results: [], total: 0, query: params.query || '' };
+    if (tool === 'radar.search') {
+      const results = await this.store.searchMemories(workspaceId, params.query, params.limit || 20);
+      return { results, total: results.length, query: params.query || '' };
+    }
+    if (tool === 'radar.recall') {
+      const memories = await this.store.searchMemories(workspaceId, params.query || '', params.limit || 20);
+      const decisions = await this.store.listDecisions(workspaceId, params.limit || 20);
+      return { memories, decisions, total: memories.length + decisions.length };
+    }
+    if (tool === 'radar.forget') {
+      const result = await this.store.deleteMemory(workspaceId, params.memory_id);
+      return { ...result, approval: request.approval };
+    }
     if (tool === 'radar.list_agents') return getAgentDirectory(params.category);
     if (tool === 'radar.load_agent') {
       const workspace = await this.store.getWorkspace(workspaceId);
@@ -137,11 +153,23 @@ export class BrandGateway {
     if (tool === 'radar.remember') {
       if (params.asset) return { asset: await this.store.addAsset(workspaceId, params.asset), approval: request.approval };
       if (params.content) return { content: await this.store.createContent(workspaceId, params.content), approval: request.approval };
-      return { memory_id: `memory_${randomUUID()}`, recorded_at: new Date().toISOString() };
+      const memory = await this.store.addMemory(workspaceId, {
+        text: params.text || params.content || '',
+        kind: params.kind || 'note',
+        source: params.source || 'operator',
+        tags: params.tags,
+        recorded_by: authenticated.caller_id,
+      });
+      return { memory_id: memory.id, memory, recorded_at: memory.created_at };
     }
     if (tool === 'radar.record_decision') {
       if (params.action === 'emergency_stop') return { safety: await this.store.pauseMutations(workspaceId, params.reason || 'Operator emergency stop') };
-      return { decision_id: `decision_${randomUUID()}`, recorded_at: new Date().toISOString() };
+      const decision = await this.store.addDecision(workspaceId, {
+        action: params.action || 'decision',
+        reason: params.reason || '',
+        recorded_by: authenticated.caller_id,
+      });
+      return { decision_id: decision.id, decision, recorded_at: decision.created_at };
     }
     throw new GatewayError('UNKNOWN_TOOL', 'Unknown gateway tool', 404);
   }

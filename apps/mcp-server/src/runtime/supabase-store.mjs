@@ -94,6 +94,105 @@ export class SupabaseWorkspaceStore {
     await this.request('/rest/v1/audit_events', { method: 'POST', body: JSON.stringify({ workspace_id: event.workspaceId, request_id: event.requestId || `ui_${randomUUID()}`, caller_id: event.callerId || 'unknown', tool: event.tool || 'unknown', action: event.action || null, is_write: Boolean(event.isWrite), success: Boolean(event.success), error_code: event.errorCode || null, metadata: event.metadata || {} }) });
   }
 
+  async addMemory(workspaceId, input) {
+    this.requireWorkspace(workspaceId);
+    const text = String(input.text || '').trim();
+    if (!text) throw new Error('MEMORY_TEXT_REQUIRED');
+    const id = `memory_${randomUUID()}`;
+    const [row] = await this.request('/rest/v1/memories', {
+      method: 'POST',
+      headers: { prefer: 'return=representation' },
+      body: JSON.stringify({
+        id,
+        workspace_id: workspaceId,
+        kind: input.kind || 'note',
+        text,
+        source: input.source || 'operator',
+        provenance: input.provenance || { origin: 'radar.remember', recorded_by: input.recorded_by || 'unknown' },
+        tags: Array.isArray(input.tags) ? input.tags : [],
+      }),
+    });
+    return this.mapMemory(row);
+  }
+
+  async searchMemories(workspaceId, query, limit = 20) {
+    this.requireWorkspace(workspaceId);
+    const needle = String(query || '').trim();
+    const params = new URLSearchParams({
+      workspace_id: `eq.${workspaceId}`,
+      deleted_at: 'is.null',
+      select: '*',
+      order: 'created_at.desc',
+      limit: String(limit),
+    });
+    if (needle) {
+      const escaped = needle.replace(/[%,()]/g, ' ').trim();
+      params.set('or', `(text.ilike.*${escaped}*,kind.ilike.*${escaped}*,source.ilike.*${escaped}*)`);
+    }
+    const rows = await this.request(`/rest/v1/memories?${params.toString()}`);
+    return rows.map((row) => this.mapMemory(row));
+  }
+
+  async deleteMemory(workspaceId, memoryId) {
+    this.requireWorkspace(workspaceId);
+    if (!memoryId) throw new Error('MEMORY_ID_REQUIRED');
+    const rows = await this.request(`/rest/v1/memories?id=eq.${encodeURIComponent(memoryId)}&workspace_id=eq.${encodeURIComponent(workspaceId)}&deleted_at=is.null`, {
+      method: 'PATCH',
+      headers: { prefer: 'return=representation' },
+      body: JSON.stringify({ deleted_at: new Date().toISOString() }),
+    });
+    return { deleted: rows.length > 0, memory_id: memoryId };
+  }
+
+  async addDecision(workspaceId, input) {
+    this.requireWorkspace(workspaceId);
+    const id = `decision_${randomUUID()}`;
+    const [row] = await this.request('/rest/v1/decisions', {
+      method: 'POST',
+      headers: { prefer: 'return=representation' },
+      body: JSON.stringify({
+        id,
+        workspace_id: workspaceId,
+        action: input.action || 'decision',
+        reason: String(input.reason || '').trim(),
+        source: input.source || 'operator',
+        provenance: input.provenance || { origin: 'radar.record_decision', recorded_by: input.recorded_by || 'unknown' },
+      }),
+    });
+    return this.mapDecision(row);
+  }
+
+  async listDecisions(workspaceId, limit = 20) {
+    this.requireWorkspace(workspaceId);
+    const rows = await this.request(`/rest/v1/decisions?workspace_id=eq.${encodeURIComponent(workspaceId)}&deleted_at=is.null&select=*&order=created_at.desc&limit=${Number(limit)}`);
+    return rows.map((row) => this.mapDecision(row));
+  }
+
+  mapMemory(row) {
+    return {
+      id: row.id,
+      workspace_id: row.workspace_id,
+      kind: row.kind,
+      text: row.text,
+      source: row.source,
+      provenance: row.provenance || {},
+      tags: row.tags || [],
+      created_at: row.created_at,
+    };
+  }
+
+  mapDecision(row) {
+    return {
+      id: row.id,
+      workspace_id: row.workspace_id,
+      action: row.action,
+      reason: row.reason,
+      source: row.source,
+      provenance: row.provenance || {},
+      created_at: row.created_at,
+    };
+  }
+
   requireWorkspace(workspaceId) {
     if (workspaceId !== this.workspaceId) throw new Error('WORKSPACE_NOT_FOUND');
     if (!this.ready) throw new Error('SUPABASE_STORE_NOT_INITIALIZED');

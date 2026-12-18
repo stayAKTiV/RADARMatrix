@@ -80,6 +80,74 @@ export class WorkspaceStore {
     return structuredClone(content);
   }
 
+  async addMemory(workspaceId, input) {
+    const workspace = this.requireWorkspace(workspaceId);
+    const now = new Date().toISOString();
+    const memory = {
+      id: `memory_${randomUUID()}`,
+      workspace_id: workspaceId,
+      kind: input.kind || 'note',
+      text: String(input.text || '').trim(),
+      source: input.source || 'operator',
+      provenance: input.provenance || { origin: 'radar.remember', recorded_by: input.recorded_by || 'unknown' },
+      tags: Array.isArray(input.tags) ? input.tags : [],
+      created_at: now,
+    };
+    if (!memory.text) throw new Error('MEMORY_TEXT_REQUIRED');
+    workspace.memories = workspace.memories || [];
+    workspace.memories.unshift(memory);
+    this.appendActivity(workspace, 'blue', 'Memory recorded', `${memory.kind} \u00b7 ${memory.text.slice(0, 80)}`);
+    await this.persist();
+    return structuredClone(memory);
+  }
+
+  searchMemories(workspaceId, query, limit = 20) {
+    const workspace = this.requireWorkspace(workspaceId);
+    const needle = String(query || '').trim().toLowerCase();
+    const memories = workspace.memories || [];
+    const matched = needle
+      ? memories.filter((m) => `${m.text} ${m.kind} ${(m.tags || []).join(' ')}`.toLowerCase().includes(needle))
+      : memories;
+    return matched.slice(0, limit).map((m) => structuredClone(m));
+  }
+
+  async deleteMemory(workspaceId, memoryId) {
+    const workspace = this.requireWorkspace(workspaceId);
+    if (!memoryId) throw new Error('MEMORY_ID_REQUIRED');
+    const before = (workspace.memories || []).length;
+    workspace.memories = (workspace.memories || []).filter((m) => m.id !== memoryId);
+    const deleted = workspace.memories.length < before;
+    if (deleted) {
+      this.appendActivity(workspace, 'amber', 'Memory deleted', `${memoryId} removed from the workspace.`);
+      await this.persist();
+    }
+    return { deleted, memory_id: memoryId };
+  }
+
+  async addDecision(workspaceId, input) {
+    const workspace = this.requireWorkspace(workspaceId);
+    const now = new Date().toISOString();
+    const decision = {
+      id: `decision_${randomUUID()}`,
+      workspace_id: workspaceId,
+      action: input.action || 'decision',
+      reason: String(input.reason || '').trim(),
+      source: input.source || 'operator',
+      provenance: input.provenance || { origin: 'radar.record_decision', recorded_by: input.recorded_by || 'unknown' },
+      created_at: now,
+    };
+    workspace.decisions = workspace.decisions || [];
+    workspace.decisions.unshift(decision);
+    this.appendActivity(workspace, 'gold', 'Decision recorded', `${decision.action} \u00b7 ${decision.reason.slice(0, 80)}`);
+    await this.persist();
+    return structuredClone(decision);
+  }
+
+  listDecisions(workspaceId, limit = 20) {
+    const workspace = this.requireWorkspace(workspaceId);
+    return (workspace.decisions || []).slice(0, limit).map((d) => structuredClone(d));
+  }
+
   async pauseMutations(workspaceId, reason = 'Operator emergency stop') {
     const workspace = this.requireWorkspace(workspaceId);
     workspace.safety.mutationPause = true;

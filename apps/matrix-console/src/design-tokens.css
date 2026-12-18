@@ -1,0 +1,46 @@
+/* RADARMatrix global design tokens — single source for Matrix Console, Halo OS and all surfaces. */
+:root {
+  /* Typography */
+  --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs: 9px; --text-sm: 10px; --text-base: 12px; --text-md: 13px;
+  --text-lg: 16px; --text-xl: 26px; --text-2xl: 36px; --text-hero: clamp(38px, 5vw, 65px);
+
+  /* Surfaces */
+  --bg: #090a0c; --sidebar: #0d0f12; --panel: #121519; --panel-2: #171b20;
+  --surface-raised: #1b2026; --surface-input: #0d1013;
+
+  /* Lines */
+  --line: #272d34; --line-2: #1b2026; --line-strong: #394149;
+
+  /* Text */
+  --text: #f2f1ec; --muted: #8c929a; --dim: #5f6872;
+
+  /* Accents */
+  --gold: #d9b76b; --gold-2: #332916; --gold-line: #574622;
+  --green: #7bd2a1; --green-2: #153326;
+  --blue: #80b8e5; --blue-2: #172b3c;
+  --violet: #b39ae8; --violet-2: #2c2343;
+  --red: #e3847c; --red-2: #3a1f21;
+
+  /* Radius, spacing, elevation */
+  --radius-sm: 3px; --radius-md: 5px; --radius-lg: 8px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 21px; --space-6: 28px; --space-7: 48px;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-2: 0 8px 24px rgba(0,0,0,.45);
+
+  /* Motion */
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+
+  /* Focus */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold);
+
+  /* Breakpoints (documented; used in media queries) */
+  --bp-mobile: 720px; --bp-tablet: 1050px; --bp-tv: 1600px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.3.0",
+  "registryVersion": "0.4.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
-    "adaptation": "The 12 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent remains a separate Matrix-specific profile."
+    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent remains a separate Matrix-specific profile."
   },
   "limits": {
     "maxTaskCharacters": 4000,
@@ -97,6 +97,12 @@
       "name": "RADAR Repository Operations",
       "sourcePath": "skills/radar-repo-operations/SKILL.md",
       "file": "skills/radar-repo-operations/SKILL.md"
+    },
+    {
+      "id": "immersive-image-animation",
+      "name": "Immersive Image Animation",
+      "sourcePath": "skills/immersive-image-animation/SKILL.md",
+      "file": "skills/immersive-image-animation/SKILL.md"
     }
   ],
   "agents": [
@@ -119,7 +125,8 @@
         "code-language",
         "authorized-product-study",
         "agent-continuation",
-        "radar-repo-operations"
+        "radar-repo-operations",
+        "immersive-image-animation"
       ],
       "categories": [
         "master_agent"
@@ -277,6 +284,22 @@
         "product_study"
       ],
       "coordinator": false,
+      "accessMode": "plan_only",
+      "allowedMcpTools": []
+    },
+    {
+      "id": "image_animation_engineer",
+      "name": "Image Animation Engineer",
+      "role": "Image-to-video immersion loops",
+      "description": "Turns an approved still image into a restrained, realistic image-to-video loop while preserving the source composition. Plan-only: it prepares the motion prompt and verification plan; it does not call a video model.",
+      "skillIds": [
+        "immersive-image-animation"
+      ],
+      "categories": [
+        "image_animation"
+      ],
+      "coordinator": false,
+      "lead": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
     }
@@ -439,6 +462,22 @@
         "typescript",
         "node.js",
         "refactor"
+      ]
+    },
+    {
+      "category": "image_animation",
+      "agentId": "image_animation_engineer",
+      "label": "Image animation",
+      "priority": 70,
+      "keywords": [
+        "animate image",
+        "image to video",
+        "image-to-video",
+        "bring image to life",
+        "immersion loop",
+        "animate still",
+        "motion loop",
+        "animate a still"
       ]
     }
   ],

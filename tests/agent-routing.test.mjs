@@ -6,13 +6,13 @@ const { getAgentDirectory, planTask, loadSkillText, getRegistrySummary } = requi
 
 export function runAllTests() {
   const summary = getRegistrySummary();
-  assert.equal(summary.version, '0.3.0');
-  assert.equal(summary.agentCount, 10);
-  assert.equal(summary.skillCount, 14);
+  assert.equal(summary.version, '0.4.0');
+  assert.equal(summary.agentCount, 11);
+  assert.equal(summary.skillCount, 15);
 
   const directory = getAgentDirectory();
   assert.equal(directory.executionMode, 'plan_only');
-  assert.equal(directory.agents.length, 10);
+  assert.equal(directory.agents.length, 11);
   assert.ok(directory.agents.every((agent) => agent.allowedMcpTools.length === 0));
   assert.ok(directory.agents.some((agent) => agent.id === 'radar_orchestrator' && agent.coordinator));
   assert.ok(directory.agents.some((agent) => agent.id === 'radar_master_agent' && agent.lead));

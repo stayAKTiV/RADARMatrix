@@ -77,4 +77,25 @@ function loadMasterAgent(options = {}) {
   const coverage = { skillsDeclared: agent.skillIds.length, skillsResolved: skills.filter((s) => s.nonTrivial).length, workflowsDeclared: workflows.length, workflowsResolved: workflows.filter((w) => w.matchesManifest).length, referencesDeclared: (manifest.references || []).length, referencesResolved: (manifest.references || []).filter((r) => { try { return checkEntry(r, 'reference').unresolved.length === 0; } catch { return false; } }).length, sourceDocumentsDeclared: (manifest.sourceDocuments || []).length, sourceDocumentsResolved: (manifest.sourceDocuments || []).filter((r) => checkEntry(r, 'source').unresolved.length === 0).length, cuesResolved: cues.filter((c) => c.resolved).length, cuesTotal: cues.length };
   return { agent: { id: agent.id, name: agent.name, role: agent.role, lead: Boolean(agent.lead), coordinator: Boolean(agent.coordinator), accessMode: agent.accessMode, allowedMcpTools: [...(agent.allowedMcpTools || [])] }, activation: { instruction: options.instruction || null, matchedPhrase: options.instruction ? matchActivation(options.instruction) : null, phrases: [...(agent.activation?.phrases || [])] }, registryVersion: registry.registryVersion, indexVersion: index.indexVersion, indexGeneration: index.generation, manifestVersion: manifest.manifestVersion, sourceProvenance: registry.sourcePack, coverage, complete: verification.complete && unresolved.length === 0, unresolvedItems: [...new Set(unresolved)], skills, workflows, cues, knowledgeIndex: agent.activation?.knowledgeIndex || 'knowledge-index.json', skillManifest: agent.activation?.skillManifest || 'skill-manifest.json', execution: { mode: 'plan_only', started: false, externalActionsPerformed: false, note: 'Load resolves and reports only. No agent, model, connector or external action was invoked.' } };
 }
-module.exports = { MASTER_AGENT_ID, MasterAgentLoadError, loadMasterAgent, loadSkillBundle, loadWorkflow, loadSourceDocument, verifyInventory, loadSkillText: (skillId) => loadSkillBundle(skillId).skill.content, matchActivation, getMasterAgent };
+
+function knowledgeForGoal(goal) {
+  const index = readJson(KNOWLEDGE_FILE);
+  const registry = readJson(REGISTRY_FILE);
+  const haystack = ` ${normalize(goal)} `;
+  const terms = haystack.split(' ').filter((t) => t.length >= 4);
+  const scored = (index.cues || []).map((cue) => {
+    const text = normalize(`${cue.id} ${cue.summary || ''} ${(cue.tags || []).join(' ')}`);
+    const hits = terms.filter((t) => text.includes(t)).length;
+    return { cue, hits };
+  }).filter((entry) => entry.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 5);
+  const skills = (registry.skills || []).map((skill) => {
+    const text = normalize(`${skill.id} ${skill.name}`);
+    const hits = terms.filter((t) => text.includes(t)).length;
+    return { skill, hits };
+  }).filter((entry) => entry.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 3);
+  return {
+    cues: scored.map(({ cue, hits }) => ({ id: cue.id, type: cue.type, summary: cue.summary || '', file: cue.file || null, tags: cue.tags || [], hits })),
+    skills: skills.map(({ skill, hits }) => ({ id: skill.id, name: skill.name, file: skill.file, hits })),
+  };
+}
+module.exports = { MASTER_AGENT_ID, knowledgeForGoal, MasterAgentLoadError, loadMasterAgent, loadSkillBundle, loadWorkflow, loadSourceDocument, verifyInventory, loadSkillText: (skillId) => loadSkillBundle(skillId).skill.content, matchActivation, getMasterAgent };
