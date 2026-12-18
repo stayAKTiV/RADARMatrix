@@ -12,6 +12,7 @@ const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cj
 const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
+const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -33,15 +34,20 @@ export async function createRuntime() {
   const taskQueue = process.env.RADARMATRIX_TASK_QUEUE_PATH
     ? createTaskQueue({ filePath: process.env.RADARMATRIX_TASK_QUEUE_PATH })
     : null;
+  // Persistent founder notification centre. The file location is configurable;
+  // the store is created empty on first use, never pre-populated.
+  const notifier = createNotificationStore({
+    filePath: process.env.RADARMATRIX_NOTIFICATION_FILE || join(root, '../../.data/notifications.json'),
+  });
   try {
     await store.init();
     // Durable governed memory store: initialized on server start. A corrupt
     // snapshot fails closed (createDurableMemoryStore throws) rather than
     // silently starting empty.
     const memoryStore = durableMemory.createDurableMemoryStore({ dataDir: memoryDir });
-    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, runtimeError: null };
+    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, notifier, runtimeError: null };
   } catch (error) {
-    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, runtimeError: error.message };
+    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, notifier, runtimeError: error.message };
     throw error;
   }
 }
@@ -75,7 +81,7 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null }) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
@@ -170,6 +176,57 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
         if (request.method === 'GET' && url.pathname === '/api/admin/departments') {
           // Department operations: leads, capabilities and real work queues.
           sendJson(response, 200, { success: true, data: controlCentre.departmentOperations({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/notifications') {
+          // Founder notification centre: real events only, newest first.
+          // Without ?all=1 the founder's surface priority threshold applies.
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const all = url.searchParams.get('all') === '1';
+          const unreadOnly = url.searchParams.get('unread') === '1';
+          const notes = all ? notifier.listAll({ unreadOnly }) : notifier.list({ unreadOnly });
+          sendJson(response, 200, { success: true, data: { notifications: notes, summary: notifier.summary(), channels: notifier.channelStates() } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/notifications/read') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const result = body.id ? notifier.markRead(body.id) : notifier.markAllRead();
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'NOTIFICATION_READ_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/notifications/preferences') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          sendJson(response, 200, { success: true, data: { preferences: notifier.getPreferences(), channels: notifier.channelStates() } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/notifications/preferences') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const preferences = notifier.updatePreferences({ minPriority: body.minPriority, batching: body.batching, channels: body.channels });
+            sendJson(response, 200, { success: true, data: { preferences, channels: notifier.channelStates() } });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'PREFERENCES_UPDATE_FAILED', message: error.message, status } });
+          }
           return;
         }
         if (request.method === 'POST' && url.pathname === '/api/admin/check-connection') {

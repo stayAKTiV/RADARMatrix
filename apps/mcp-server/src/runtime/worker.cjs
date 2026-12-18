@@ -120,9 +120,15 @@ function runIndependentVerification(task, execution, verifierId, adapterRegistry
  * Create a worker. Executors are registered by task kind; the default registry
  * includes the specialist-agent plan executor under kind 'agent.plan'.
  */
-function createWorker({ queue, workerId, executors = {}, now = () => new Date() } = {}) {
+function createWorker({ queue, workerId, executors = {}, notifier = null, now = () => new Date() } = {}) {
   if (!queue) throw new WorkerError('QUEUE_REQUIRED', 'A task queue is required');
   if (!workerId || typeof workerId !== 'string') throw new WorkerError('WORKER_REQUIRED', 'A workerId is required');
+
+  const emit = (type, options) => {
+    if (notifier && typeof notifier.emit === 'function') {
+      try { notifier.emit(type, options); } catch { /* notification failures never break task execution */ }
+    }
+  };
 
   const registry = new Map(Object.entries(executors));
   if (!registry.has('agent.plan')) {
@@ -179,6 +185,13 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
         });
         // VERIFY → RECORD → LEARN → CONTINUE for the produced result.
         for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
+        emit('approval_required', {
+          priority: 'P1',
+          title: `Approval required: ${task.kind}`,
+          body: `Task ${task.id} produced a result and awaits authorised approval.`,
+          relatedTaskId: task.id,
+          provenance: { workerId, agentId: task.agentId },
+        });
         return {
           ran: true,
           taskId: task.id,
@@ -197,6 +210,13 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
       });
       // VERIFY → RECORD → LEARN → CONTINUE for the completed result.
       for (let stage = 0; stage < 3; stage += 1) queue.advanceCycle(task.id, { workerId });
+      emit('task_completed', {
+        priority: 'P3',
+        title: `Task completed: ${task.kind}`,
+        body: `Task ${task.id} completed by ${task.agentId || 'worker'}.`,
+        relatedTaskId: task.id,
+        provenance: { workerId, agentId: task.agentId },
+      });
       return {
         ran: true,
         taskId: task.id,
@@ -214,6 +234,15 @@ function createWorker({ queue, workerId, executors = {}, now = () => new Date() 
         return { ran: true, taskId: task.id, outcome: current.status.toLowerCase(), status: current.status, cycleStage: current.cycleStage, error: error.message };
       }
       const failed = queue.fail(task.id, { workerId, error });
+      emit(failed.status === 'DEAD_LETTER' ? 'task_blocked' : 'task_retry_scheduled', {
+        priority: failed.status === 'DEAD_LETTER' ? 'P1' : 'P3',
+        title: failed.status === 'DEAD_LETTER' ? `Task blocked: ${task.kind}` : `Task retry scheduled: ${task.kind}`,
+        body: failed.status === 'DEAD_LETTER'
+          ? `Task ${task.id} reached the dead-letter queue: ${failed.lastError ? failed.lastError.message : 'failure'}.`
+          : `Task ${task.id} will be retried: ${failed.lastError ? failed.lastError.message : 'failure'}.`,
+        relatedTaskId: task.id,
+        provenance: { workerId, errorClass: failed.lastError ? failed.lastError.class : null },
+      });
       return {
         ran: true,
         taskId: task.id,
