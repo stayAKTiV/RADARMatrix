@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.3.0",
+  "registryVersion": "0.4.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
-    "adaptation": "The 12 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent remains a separate Matrix-specific profile."
+    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
   },
   "limits": {
     "maxTaskCharacters": 4000,
@@ -87,6 +87,12 @@
       "file": "skills/frontier-router/SKILL.md"
     },
     {
+      "id": "immersive-image-animation",
+      "name": "Immersive Image Animation",
+      "sourcePath": "skills/immersive-image-animation/SKILL.md",
+      "file": "skills/immersive-image-animation/SKILL.md"
+    },
+    {
       "id": "radar-master-agent",
       "name": "RADAR Master Agent",
       "sourcePath": "skills/radar-master-agent/SKILL.md",
@@ -125,6 +131,7 @@
         "code-language",
         "authorized-product-study",
         "agent-continuation",
+        "immersive-image-animation",
         "radar-repo-operations",
         "radarmatrix-systems-architect"
       ],
