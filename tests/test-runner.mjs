@@ -100,6 +100,9 @@ import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
 import { runAllTests as runAgentEcosystemTests } from "./agent-ecosystem.test.mjs";
 import { runAllTests as runSkillImportTests } from "./skill-import.test.mjs";
 import { runAllTests as runIntegrationCatalogueTests } from "./integration-catalogue.test.mjs";
+import { runAllTests as runMemoryStoreTests } from "./memory-store.test.mjs";
+import { runAllTests as runAgentAdapterTests } from "./agent-adapters.test.mjs";
+import { runAllTests as runAdminStatusTests } from "./admin-status.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -132,6 +135,9 @@ const suites = [
   { name: "▶ Agent Ecosystem Tests (registry, lifecycle, permissions, audit)", run: runAgentEcosystemTests },
   { name: "▶ Skill Import & Validation Tests (static import, integrity, quarantine, activation gate)", run: runSkillImportTests },
   { name: "▶ Integration Catalogue & Adapter Registry Tests (discovery vs authorization, honesty)", run: runIntegrationCatalogueTests },
+  { name: "▶ Governed Memory Store Tests (per-agent memory policy enforcement)", run: runMemoryStoreTests },
+  { name: "▶ Agent Runtime Adapter Tests (registration, planning, permissions, audit)", run: runAgentAdapterTests },
+  { name: "▶ Admin Status Data Layer Tests (canonical state, honesty, endpoint)", run: runAdminStatusTests },
 ];
 
 const results = [];
