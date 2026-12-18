@@ -125,7 +125,7 @@ function App() {
     );
   }
 
-  if (screen === 'halo') return <HaloDesktop onExit={() => go('overview')} />;
+  if (screen === 'halo') return <HaloDesktop onExit={() => go('overview')} onNavigate={(next) => go(next as Screen)} />;
 
   return <div className="app-shell">
     <aside className="sidebar">

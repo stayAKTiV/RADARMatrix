@@ -98,6 +98,8 @@ import { runAllTests as runMasterAgentTests } from "./master-agent.test.mjs";
 import { runAllTests as runLlmProviderTests } from "./llm-providers.test.mjs";
 import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
 import { runAllTests as runMemoryPersistenceTests } from "./memory-persistence.test.mjs";
+import { runAllTests as runSupabaseMemoryStoreTests } from "./supabase-memory-store.test.mjs";
+import { runAllTests as runHaloAppsWindowTests } from "./halo-apps-window.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -128,6 +130,8 @@ const suites = [
   { name: "▶ LLM Provider Registry Tests (free-LLM catalog wiring + credential contract)", run: runLlmProviderTests },
   { name: "▶ Laboratory Tests (isolation, task ledger, approval gate)", run: runLaboratoryTests },
   { name: "▶ Memory Persistence Tests (write, search, provenance, isolation)", run: runMemoryPersistenceTests },
+  { name: "▶ Supabase Memory Store Tests (remember, search, recall, delete)", run: runSupabaseMemoryStoreTests },
+  { name: "▶ Halo Apps & Window Lifecycle Tests (destinations, history stack)", run: runHaloAppsWindowTests },
 ];
 
 const results = [];

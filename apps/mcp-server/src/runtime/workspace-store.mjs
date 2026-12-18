@@ -111,6 +111,19 @@ export class WorkspaceStore {
     return matched.slice(0, limit).map((m) => structuredClone(m));
   }
 
+  async deleteMemory(workspaceId, memoryId) {
+    const workspace = this.requireWorkspace(workspaceId);
+    if (!memoryId) throw new Error('MEMORY_ID_REQUIRED');
+    const before = (workspace.memories || []).length;
+    workspace.memories = (workspace.memories || []).filter((m) => m.id !== memoryId);
+    const deleted = workspace.memories.length < before;
+    if (deleted) {
+      this.appendActivity(workspace, 'amber', 'Memory deleted', `${memoryId} removed from the workspace.`);
+      await this.persist();
+    }
+    return { deleted, memory_id: memoryId };
+  }
+
   async addDecision(workspaceId, input) {
     const workspace = this.requireWorkspace(workspaceId);
     const now = new Date().toISOString();

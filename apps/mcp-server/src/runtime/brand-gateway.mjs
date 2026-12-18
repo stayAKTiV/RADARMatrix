@@ -23,10 +23,12 @@ const membershipProvider = new DevelopmentMembershipProvider({
 const TOOL_REGISTRY = {
   'radar.get_context': { requiredRole: 'viewer', write: false },
   'radar.search': { requiredRole: 'viewer', write: false },
+  'radar.recall': { requiredRole: 'viewer', write: false },
   'radar.list_agents': { requiredRole: 'viewer', write: false },
   'radar.load_agent': { requiredRole: 'viewer', write: false },
   'radar.plan_task': { requiredRole: 'viewer', write: false },
   'radar.remember': { requiredRole: 'contributor', write: true },
+  'radar.forget': { requiredRole: 'editor', write: true },
   'radar.record_decision': { requiredRole: 'editor', write: true },
 };
 
@@ -34,10 +36,12 @@ const rateState = new Map();
 const RATE_LIMITS = {
   'radar.get_context': { capacity: 60, refillPerSecond: 1 },
   'radar.search': { capacity: 60, refillPerSecond: 1 },
+  'radar.recall': { capacity: 60, refillPerSecond: 1 },
   'radar.list_agents': { capacity: 120, refillPerSecond: 2 },
   'radar.load_agent': { capacity: 60, refillPerSecond: 1 },
   'radar.plan_task': { capacity: 30, refillPerSecond: 30 / 60 },
   'radar.remember': { capacity: 12, refillPerSecond: 12 / 3600 },
+  'radar.forget': { capacity: 12, refillPerSecond: 12 / 3600 },
   'radar.record_decision': { capacity: 12, refillPerSecond: 12 / 3600 },
 };
 
@@ -128,8 +132,17 @@ export class BrandGateway {
     const workspaceId = authenticated.workspace_id;
     if (tool === 'radar.get_context') return { workspace: this.store.getWorkspace(workspaceId), workspace_id: workspaceId };
     if (tool === 'radar.search') {
-      const results = this.store.searchMemories(workspaceId, params.query, params.limit || 20);
+      const results = await this.store.searchMemories(workspaceId, params.query, params.limit || 20);
       return { results, total: results.length, query: params.query || '' };
+    }
+    if (tool === 'radar.recall') {
+      const memories = await this.store.searchMemories(workspaceId, params.query || '', params.limit || 20);
+      const decisions = await this.store.listDecisions(workspaceId, params.limit || 20);
+      return { memories, decisions, total: memories.length + decisions.length };
+    }
+    if (tool === 'radar.forget') {
+      const result = await this.store.deleteMemory(workspaceId, params.memory_id);
+      return { ...result, approval: request.approval };
     }
     if (tool === 'radar.list_agents') return getAgentDirectory(params.category);
     if (tool === 'radar.load_agent') {

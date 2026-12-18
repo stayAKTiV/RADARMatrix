@@ -10,21 +10,53 @@ import LgPuzzle from './vendor/icons8-liquid-glass-icons/puzzle';
 import LgSearch from './vendor/icons8-liquid-glass-icons/search';
 import LgSettings from './vendor/icons8-liquid-glass-icons/settings';
 import LgSynchronize from './vendor/icons8-liquid-glass-icons/synchronize';
+import { HALO_APPS, getHaloApp } from './haloApps';
+import { EMPTY_WINDOW_STATE, activeWindow, backWindow, canGoBack as canGoBackState, closeWindow as closeWindowState, minimiseWindow as minimiseWindowState, openWindow, parseWindowState, restoreWindow, serialiseWindowState } from './haloWindow';
+import type { WindowState } from './haloWindow';
+import type { HaloApp, HaloAppId } from './haloApps';
 
-type AppId = 'matrix' | 'browser' | 'files' | 'gallery' | 'terminal' | 'settings' | 'network' | 'store' | 'about';
-type DesktopApp = { id: AppId; label: string; glyph: string; icon?: ComponentType<SVGProps<SVGSVGElement>>; tint: string; description: string };
+const ICONS: Record<HaloAppId, ComponentType<SVGProps<SVGSVGElement>> | undefined> = {
+  matrix: LgComboChart,
+  browser: LgSearch,
+  files: LgFolderInvoices,
+  gallery: LgPicture,
+  terminal: undefined,
+  network: LgSynchronize,
+  settings: LgSettings,
+  store: LgPuzzle,
+  about: LgInfo,
+};
 
-const apps: DesktopApp[] = [
-  { id: 'matrix', label: 'RADARMatrix', glyph: '◈', icon: LgComboChart, tint: 'gold', description: 'Your command environment for agents, skills and workflows.' },
-  { id: 'browser', label: 'Browser', glyph: '◎', icon: LgSearch, tint: 'blue', description: 'A guide to the real browser running Halo; extensions and desktop-site mode remain host-controlled.' },
-  { id: 'files', label: 'Files', glyph: '▰', icon: LgFolderInvoices, tint: 'amber', description: 'A clean workspace for projects, files and shared resources.' },
-  { id: 'gallery', label: 'Gallery', glyph: '▧', icon: LgPicture, tint: 'violet', description: 'Your wallpapers, visual assets and creative references.' },
-  { id: 'terminal', label: 'Terminal', glyph: '>_', tint: 'green', description: 'A terminal surface. No shell is connected in this preview.' },
-  { id: 'network', label: 'Network', glyph: '⌁', icon: LgSynchronize, tint: 'cyan', description: 'Connection status for the RADARMatrix environment.' },
-  { id: 'settings', label: 'Settings', glyph: '⚙', icon: LgSettings, tint: 'slate', description: 'Personalise the Halo desktop experience.' },
-  { id: 'store', label: 'App Library', glyph: '▦', icon: LgPuzzle, tint: 'pink', description: 'A future home for approved applications and extensions.' },
-  { id: 'about', label: 'About Halo', glyph: '✧', icon: LgInfo, tint: 'gold', description: 'Halo OS — an ambient desktop experience within RADARMatrix.' },
-];
+const WINDOW_STATE_KEY = 'halo.windowState.v1';
+const SETTINGS_KEY = 'halo.settings.v1';
+
+function loadWindowState(): WindowState {
+  try {
+    return parseWindowState(window.localStorage.getItem(WINDOW_STATE_KEY), (id) => Boolean(getHaloApp(id)));
+  } catch {
+    return EMPTY_WINDOW_STATE;
+  }
+}
+
+function saveWindowState(state: WindowState) {
+  try {
+    window.localStorage.setItem(WINDOW_STATE_KEY, serialiseWindowState(state));
+  } catch {
+    // Storage may be unavailable (private mode); the session still works.
+  }
+}
+
+type HaloSettings = { wallpaper: 'stadium' | 'portrait'; reduceMotion: boolean };
+
+function loadSettings(): HaloSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (raw) return { wallpaper: 'stadium', reduceMotion: false, ...JSON.parse(raw) };
+  } catch {
+    // fall through to defaults
+  }
+  return { wallpaper: 'stadium', reduceMotion: false };
+}
 
 function getTime() {
   return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date());
@@ -33,8 +65,8 @@ function getDate() {
   return new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 }
 
-function AppGlyph({ app, className }: { app: DesktopApp; className: string }) {
-  const Icon = app.icon;
+function AppGlyph({ app, className }: { app: HaloApp; className: string }) {
+  const Icon = ICONS[app.id];
   return <span className={`${className} ${app.tint}`} aria-hidden="true">{Icon ? <Icon className="halo-glass-icon" focusable="false" /> : app.glyph}</span>;
 }
 
@@ -43,10 +75,10 @@ function isStandaloneDisplay() {
   return window.matchMedia('(display-mode: standalone)').matches || safariNavigator.standalone === true;
 }
 
-export function HaloDesktop({ onExit }: { onExit?: () => void }) {
+export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNavigate?: (screen: string) => void }) {
   const [time, setTime] = useState(getTime);
   const [date, setDate] = useState(getDate);
-  const [activeApp, setActiveApp] = useState<AppId | null>(null);
+  const [windowState, setWindowState] = useState<WindowState>(loadWindowState);
   const [startOpen, setStartOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -54,11 +86,21 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
   const [volume, setVolume] = useState(68);
   const [brightness, setBrightness] = useState(82);
   const [notifications, setNotifications] = useState(true);
+  const [settings, setSettings] = useState<HaloSettings>(loadSettings);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [pwaChecks, setPwaChecks] = useState({ secure: window.isSecureContext, manifest: false, serviceWorker: false, standalone: isStandaloneDisplay() });
   const shellRef = useRef<HTMLElement>(null);
+
+  const activeAppId = activeWindow(windowState);
+  const selected = activeAppId ? getHaloApp(activeAppId) : undefined;
+  const canGoBack = canGoBackState(windowState);
+
+  useEffect(() => { saveWindowState(windowState); }, [windowState]);
+  useEffect(() => {
+    try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* ignore */ }
+  }, [settings]);
 
   useEffect(() => {
     const tick = () => { setTime(getTime()); setDate(getDate()); };
@@ -101,14 +143,36 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
     };
   }, []);
 
+  function openApp(id: HaloAppId) {
+    const app = getHaloApp(id);
+    if (!app) return;
+    setStartOpen(false);
+    setQuickOpen(false);
+    if (app.destination.kind === 'route' && onNavigate) {
+      onNavigate(app.destination.screen);
+      return;
+    }
+    setWindowState((current) => openWindow(current, id));
+  }
+
+  function goBack() { setWindowState((current) => backWindow(current)); }
+  function closeWindow() { setWindowState((current) => closeWindowState(current)); }
+  function minimiseWindow() { setWindowState((current) => minimiseWindowState(current)); }
+  function restoreLastWindow() { setWindowState((current) => restoreWindow(current)); }
+
   useEffect(() => {
     const handleKeyboard = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (installHelpOpen) setInstallHelpOpen(false);
         else if (quickOpen) setQuickOpen(false);
         else if (startOpen) setStartOpen(false);
-        else if (activeApp) setActiveApp(null);
+        else if (activeAppId) closeWindow();
         else onExit?.();
+        return;
+      }
+      if (event.key === 'Backspace' && (event.altKey || event.metaKey) && activeAppId) {
+        event.preventDefault();
+        goBack();
         return;
       }
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
@@ -130,19 +194,12 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
     };
     window.addEventListener('keydown', handleKeyboard);
     return () => window.removeEventListener('keydown', handleKeyboard);
-  }, [activeApp, installHelpOpen, onExit, quickOpen, startOpen]);
+  }, [activeAppId, installHelpOpen, onExit, quickOpen, startOpen]);
 
   const filteredApps = useMemo(
-    () => apps.filter((app) => `${app.label} ${app.description}`.toLowerCase().includes(search.toLowerCase())),
+    () => HALO_APPS.filter((app) => `${app.label} ${app.description}`.toLowerCase().includes(search.toLowerCase())),
     [search],
   );
-  const selected = apps.find((app) => app.id === activeApp);
-
-  function openApp(id: AppId) {
-    setActiveApp(id);
-    setStartOpen(false);
-    setQuickOpen(false);
-  }
 
   async function toggleFullscreen() {
     try {
@@ -154,12 +211,12 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
   }
 
   return (
-    <main ref={shellRef} className="halo-shell" aria-label="Halo OS desktop">
-      <div className="halo-wallpaper" />
+    <main ref={shellRef} className={`halo-shell ${settings.reduceMotion ? 'halo-reduce-motion' : ''}`} aria-label="Halo OS desktop">
+      <div className={`halo-wallpaper ${settings.wallpaper === 'portrait' ? 'is-portrait' : ''}`} />
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
         <div className="halo-top-brand"><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
-        <div className="halo-top-center"><span className="halo-live-dot" /> RADAR ECOSYSTEM <b>/</b> DESKTOP PREVIEW</div>
+        <div className="halo-top-center"><span className="halo-live-dot" /> RADAR ECOSYSTEM <b>/</b> DESKTOP</div>
         <div className="halo-top-right">
           <span className="halo-top-date">{date}</span>
           <button className="halo-top-icon halo-install-check" onClick={() => { setInstallHelpOpen((v) => !v); setQuickOpen(false); setStartOpen(false); }} aria-label="Show PWA installability checks and iPhone instructions" aria-controls="halo-install-panel" aria-expanded={installHelpOpen}>＋</button>
@@ -185,7 +242,7 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
 
       <section className="halo-desktop-area">
         <div className="halo-icon-grid" role="group" aria-label="Desktop applications">
-          {apps.slice(0, 8).map((app) => (
+          {HALO_APPS.slice(0, 8).map((app) => (
             <button className="halo-desktop-icon" key={app.id} onClick={() => openApp(app.id)} aria-label={`Open ${app.label}`}>
               <AppGlyph app={app} className="halo-app-glyph" />
               <span>{app.label}</span>
@@ -202,44 +259,66 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
             <div className="halo-clock-footer"><span className="halo-live-dot" /> ALL SYSTEMS AT A GLANCE</div>
           </section>
           <section className="halo-status-widget">
-            <div className="halo-widget-heading"><span>RADAR MATRIX</span><span className="halo-status-pill">PREVIEW</span></div>
+            <div className="halo-widget-heading"><span>RADAR MATRIX</span><span className="halo-status-pill">LIVE</span></div>
             <div className="halo-status-row"><span>Desktop shell</span><b>Active</b></div>
-            <div className="halo-status-row"><span>Agent services</span><b className="is-muted">Not connected</b></div>
-            <div className="halo-status-row"><span>Cloud session</span><b className="is-muted">Unavailable</b></div>
+            <div className="halo-status-row"><span>Open windows</span><b>{windowState.stack.length}</b></div>
+            <div className="halo-status-row"><span>Agent services</span><b className="is-muted">Plan-only</b></div>
           </section>
         </aside>
 
         {selected && (
           <section className="halo-window" role="dialog" aria-labelledby="halo-window-title">
             <div className="halo-window-titlebar">
-              <div className="halo-window-app"><AppGlyph app={selected} className="halo-window-glyph" /><strong>{selected.label}</strong></div>
+              <div className="halo-window-app">
+                <button className="halo-window-back" aria-label="Back to previous window" disabled={!canGoBack} onClick={goBack}>←</button>
+                <AppGlyph app={selected} className="halo-window-glyph" /><strong>{selected.label}</strong>
+              </div>
               <div className="halo-window-controls">
-                <button aria-label="Minimise window" onClick={() => setActiveApp(null)}>−</button>
-                <button aria-label="Close window" onClick={() => setActiveApp(null)}>×</button>
+                <button aria-label="Minimise window" onClick={minimiseWindow}>−</button>
+                <button aria-label="Close window" onClick={closeWindow}>×</button>
               </div>
             </div>
             <div className="halo-window-content">
               <span className="halo-window-eyebrow">HALO APPLICATION</span>
               <h2 id="halo-window-title">{selected.label}</h2>
               <p>{selected.description}</p>
-              {selected.id === 'browser' ? (
-                <div className="halo-browser-guidance">
-                  <div className="halo-browser-status"><span className="halo-live-dot" /><strong>Host browser manages extensions</strong></div>
-                  <p>Halo runs inside this browser. It cannot install or manage extensions, embed a separate browser engine, or force desktop-site mode.</p>
-                  <div className="halo-browser-links">
-                    <a href="https://support.apple.com/en-ph/guide/iphone/iphab0432bf6/ios" target="_blank" rel="noreferrer">iPhone Safari extension setup <span>↗</span></a>
-                    <a href="https://chromewebstore.google.com/" target="_blank" rel="noreferrer">Desktop Chrome extension catalog <span>↗</span></a>
-                  </div>
-                  <small>On iPhone, use Safari's Page Menu → Request Desktop Website for desktop-site mode. Install Safari extensions separately and enable them in Settings → Apps → Safari → Extensions. Standalone Home Screen behavior depends on the extension and iOS version; test the ones you rely on. For full desktop browser controls, open Halo in a desktop browser.</small>
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'gallery' && (
+                <div className="halo-gallery">
+                  <figure><img src="/assets/halo-stadium-wallpaper.webp" alt="RADARCharts stadium wallpaper, landscape" loading="lazy" /><figcaption>RADARCharts stadium · landscape</figcaption></figure>
+                  <figure><img src="/assets/halo-stadium-portrait.webp" alt="RADARCharts stadium wallpaper, portrait" loading="lazy" /><figcaption>RADARCharts stadium · portrait</figcaption></figure>
                 </div>
-              ) : selected.id === 'settings' ? (
+              )}
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'settings' && (
                 <div className="halo-settings-preview">
-                  <label><span>Wallpaper</span><b>RADARCharts stadium</b></label>
+                  <label><span>Wallpaper</span>
+                    <select value={settings.wallpaper} onChange={(e) => setSettings((s) => ({ ...s, wallpaper: e.target.value as HaloSettings['wallpaper'] }))}>
+                      <option value="stadium">RADARCharts stadium</option>
+                      <option value="portrait">RADARCharts portrait</option>
+                    </select>
+                  </label>
+                  <label><span>Reduce motion</span>
+                    <input type="checkbox" checked={settings.reduceMotion} onChange={(e) => setSettings((s) => ({ ...s, reduceMotion: e.target.checked }))} />
+                  </label>
                   <label><span>Interface</span><b>Liquid Glass · Dark</b></label>
                   <label><span>Taskbar</span><b>Compact · Floating</b></label>
                 </div>
-              ) : (
-                <div className="halo-window-placeholder"><AppGlyph app={selected} className="halo-window-placeholder-icon" /><div><b>Surface preview</b><small>This app is a visual shell only. Live services will be connected in a later integration phase.</small></div></div>
+              )}
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'network' && (
+                <div className="halo-settings-preview">
+                  <label><span>Connection</span><b>{navigator.onLine ? 'Online' : 'Offline'}</b></label>
+                  <label><span>Effective type</span><b>{(navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType || 'Not reported'}</b></label>
+                  <label><span>Service worker</span><b>{pwaChecks.serviceWorker ? 'Registered' : 'Not ready'}</b></label>
+                  <label><span>Host network control</span><b>Unavailable in this build</b></label>
+                </div>
+              )}
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'about' && (
+                <div className="halo-settings-preview">
+                  <label><span>Product</span><b>RADARMatrix · Halo OS</b></label>
+                  <label><span>Shell</span><b>PWA · service worker cached</b></label>
+                  <label><span>Execution</span><b>Plan-only · no external actions</b></label>
+                  <label><span>Host shell</span><b>Unavailable in this build</b></label>
+                  <p className="halo-quick-note">Host browser manages extensions. Halo cannot install or manage extensions, embed a separate browser engine, or force desktop-site mode.</p>
+                </div>
               )}
             </div>
           </section>
@@ -276,20 +355,23 @@ export function HaloDesktop({ onExit }: { onExit?: () => void }) {
         <button className={`halo-taskbar-start ${startOpen ? 'is-active' : ''}`} onClick={() => { setStartOpen((v) => !v); setQuickOpen(false); }} aria-label="Open Start menu" aria-controls="halo-start-panel" aria-expanded={startOpen}><LgHome className="halo-start-home-icon" aria-hidden="true" focusable="false" /></button>
         <div className="halo-taskbar-divider" />
         <div className="halo-taskbar-apps">
-          {apps.slice(0, 7).map((app) => (
-            <button key={app.id} className={`halo-taskbar-app ${activeApp === app.id ? 'is-running' : ''}`} onClick={() => openApp(app.id)} aria-label={app.label} title={app.label}>
+          {HALO_APPS.slice(0, 7).map((app) => (
+            <button key={app.id} className={`halo-taskbar-app ${activeAppId === app.id ? 'is-running' : ''}`} onClick={() => (activeAppId === app.id ? minimiseWindow() : openApp(app.id))} aria-label={app.label} title={app.label}>
               <AppGlyph app={app} className="halo-taskbar-glyph" />
-              {activeApp === app.id && <i />}
+              {activeAppId === app.id && <i />}
             </button>
           ))}
         </div>
         <div className="halo-taskbar-spacer" />
+        {windowState.stack.length > 0 && windowState.index < 0 && (
+          <button className="halo-tray" onClick={restoreLastWindow} aria-label="Restore last window" title="Restore last window">▣</button>
+        )}
         <button className="halo-tray" onClick={() => { setQuickOpen((v) => !v); setStartOpen(false); }} aria-label="System tray">
           <span className="halo-tray-network">{wifi ? '⌁' : '×'}</span><span>◖</span><span>▰</span>
         </button>
         <button className="halo-taskbar-clock" onClick={() => { setQuickOpen((v) => !v); setStartOpen(false); }}><strong>{time}</strong><small>{date}</small></button>
       </footer>
-      <div className="halo-preview-mark">HALO OS · VISUAL PREVIEW</div>
+      <div className="halo-preview-mark">HALO OS · RADARMATRIX</div>
     </main>
   );
 }

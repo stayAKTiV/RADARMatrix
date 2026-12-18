@@ -8,6 +8,7 @@ import { BrandGateway } from '../mcp-server/src/runtime/brand-gateway.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
+const masterAgent = require('../mcp-server/src/runtime/master-agent.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -100,10 +101,18 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
           const plan = await invoke('radar.plan_task', { goal, category: body.category });
           const context = await invoke('radar.get_context', {});
           const memories = await invoke('radar.search', { query: goal, limit: 5 });
+          const knowledge = masterAgent.knowledgeForGoal(goal);
+          const knowledgeSummary = knowledge.cues.length
+            ? `Relevant knowledge cues: ${knowledge.cues.map((c) => `${c.id} (${c.summary})`).join(' | ')}`
+            : 'No matching knowledge cues.';
+          const skillSummary = knowledge.skills.length
+            ? `Relevant skills: ${knowledge.skills.map((s) => s.id).join(', ')}.`
+            : '';
           const system = [
             'You are the RADAR Master Agent inside RADARMatrix.',
             'You are plan-only: you explain reasoning and propose a delegation plan; you never claim to have executed an external action.',
             'Answer concisely. If the request is ambiguous, ask one clarifying question.',
+            'Use the supplied knowledge cues and skills as authoritative guidance for how to answer.',
           ].join(' ');
           const workspaceSummary = context.success
             ? `Workspace: ${context.data.workspace?.name || workspaceId}. Assets: ${(context.data.workspace?.assets || []).length}.`
@@ -117,7 +126,7 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
             const result = await llm.chatWithFallback({
               messages: [
                 { role: 'system', content: system },
-                { role: 'user', content: `${workspaceSummary}\n${memorySummary}\n\nGoal: ${goal}` },
+                { role: 'user', content: `${workspaceSummary}\n${memorySummary}\n${knowledgeSummary}\n${skillSummary}\n\nGoal: ${goal}` },
               ],
               maxTokens: 400,
             });
@@ -133,6 +142,8 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
               reply,
               provider_error: providerError,
               memory_matches: memories.success ? memories.data.total : 0,
+              knowledge_cues: knowledge.cues.map((c) => c.id),
+              knowledge_skills: knowledge.skills.map((s) => s.id),
               execution: { mode: 'plan_only', externalActionsPerformed: false },
             },
           });
