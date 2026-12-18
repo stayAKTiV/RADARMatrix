@@ -127,7 +127,10 @@ export class BrandGateway {
   async execute(tool, params, authenticated, request) {
     const workspaceId = authenticated.workspace_id;
     if (tool === 'radar.get_context') return { workspace: this.store.getWorkspace(workspaceId), workspace_id: workspaceId };
-    if (tool === 'radar.search') return { results: [], total: 0, query: params.query || '' };
+    if (tool === 'radar.search') {
+      const results = this.store.searchMemories(workspaceId, params.query, params.limit || 20);
+      return { results, total: results.length, query: params.query || '' };
+    }
     if (tool === 'radar.list_agents') return getAgentDirectory(params.category);
     if (tool === 'radar.load_agent') {
       const workspace = await this.store.getWorkspace(workspaceId);
@@ -137,11 +140,23 @@ export class BrandGateway {
     if (tool === 'radar.remember') {
       if (params.asset) return { asset: await this.store.addAsset(workspaceId, params.asset), approval: request.approval };
       if (params.content) return { content: await this.store.createContent(workspaceId, params.content), approval: request.approval };
-      return { memory_id: `memory_${randomUUID()}`, recorded_at: new Date().toISOString() };
+      const memory = await this.store.addMemory(workspaceId, {
+        text: params.text || params.content || '',
+        kind: params.kind || 'note',
+        source: params.source || 'operator',
+        tags: params.tags,
+        recorded_by: authenticated.caller_id,
+      });
+      return { memory_id: memory.id, memory, recorded_at: memory.created_at };
     }
     if (tool === 'radar.record_decision') {
       if (params.action === 'emergency_stop') return { safety: await this.store.pauseMutations(workspaceId, params.reason || 'Operator emergency stop') };
-      return { decision_id: `decision_${randomUUID()}`, recorded_at: new Date().toISOString() };
+      const decision = await this.store.addDecision(workspaceId, {
+        action: params.action || 'decision',
+        reason: params.reason || '',
+        recorded_by: authenticated.caller_id,
+      });
+      return { decision_id: decision.id, decision, recorded_at: decision.created_at };
     }
     throw new GatewayError('UNKNOWN_TOOL', 'Unknown gateway tool', 404);
   }

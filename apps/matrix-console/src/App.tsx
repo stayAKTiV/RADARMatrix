@@ -65,7 +65,8 @@ function App() {
   const [screen, setScreen] = useState<Screen>(screenFromLocation);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
-  const [chatMessages, setChatMessages] = useState<string[]>([]);
+  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'radar'; text: string; meta?: string }[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
   const [taskFilter, setTaskFilter] = useState('All');
   const current = nav.find((item) => item.id === screen)!;
 
@@ -84,12 +85,36 @@ function App() {
     return () => window.removeEventListener('popstate', syncScreen);
   }, []);
 
-  function sendChat(event: FormEvent) {
+  async function sendChat(event: FormEvent) {
     event.preventDefault();
     const trimmed = chatInput.trim();
-    if (!trimmed) return;
-    setChatMessages((messages) => [...messages, trimmed]);
+    if (!trimmed || chatBusy) return;
+    setChatMessages((messages) => [...messages, { role: 'user', text: trimmed }]);
     setChatInput('');
+    setChatBusy(true);
+    try {
+      const response = await fetch('/api/command', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ goal: trimmed }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        setChatMessages((messages) => [...messages, { role: 'radar', text: `Command endpoint returned ${response.status}: ${payload?.error?.message || 'unknown error'}` }]);
+        return;
+      }
+      const data = payload.data;
+      if (data.reply?.content) {
+        setChatMessages((messages) => [...messages, { role: 'radar', text: data.reply.content, meta: `${data.reply.providerId} · ${data.reply.model}${data.reply.keyless ? ' · keyless' : ''}` }]);
+      } else {
+        const reason = data.provider_error ? `${data.provider_error.code}: ${data.provider_error.message}` : 'no provider returned a response';
+        setChatMessages((messages) => [...messages, { role: 'radar', text: `No live model response. ${reason}` }]);
+      }
+    } catch (error) {
+      setChatMessages((messages) => [...messages, { role: 'radar', text: `Command request failed: ${error instanceof Error ? error.message : String(error)}` }]);
+    } finally {
+      setChatBusy(false);
+    }
   }
 
   if (screen === 'ide') {
@@ -114,7 +139,7 @@ function App() {
       <header className="topbar"><div className="crumb"><span>RADARMatrix</span><b>/</b><strong>{current.label}</strong></div><div className="top-actions"><span className="quiet-status"><i /> Local prototype</span><button className="top-icon" aria-label="Notifications">♢<sup>3</sup></button><button className="top-icon" aria-label="Help">?</button></div></header>
       <div className="content">
         {screen === 'overview' && <Overview go={go} />}
-        {screen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} />}
+        {screen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} />}
         {screen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Specialist profiles and delegated capabilities. Routing is plan-only in this prototype." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.code} agent={agent} />)} />}
         {screen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="The Vibe Queue registry is presented as a discoverable local catalog." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill[0]} skill={skill} />)} />}
         {screen === 'knowledge' && <Knowledge />}
@@ -140,8 +165,10 @@ function Overview({ go }: { go: (s: Screen) => void }) {
   </>;
 }
 
-function Chat({ input, setInput, messages, onSubmit }: { input: string; setInput: (v: string) => void; messages: string[]; onSubmit: (e: FormEvent) => void }) {
-  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="A conversation surface with a visible plan preview. Model responses are not connected in this prototype." action={<Badge tone="violet">DEMO RESPONSE ONLY</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Demo</small></div><Badge tone="red">MODEL OFFLINE</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · demonstration</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => <div className="message user" key={`${message}-${index}`}><span className="message-avatar">RM</span><div><small>RADARCharts · local input</small><p>{message}</p></div></div>)}{messages.length > 0 && <div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · demonstration</small><p>I can preview a route, but I cannot execute it or call a live model from this interface.</p></div></div>}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Describe an outcome to preview a route…" maxLength={4000} /><button type="submit">Send <span>↗</span></button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="PLAN-ONLY" /><div className="plan-empty"><div>✦</div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. No model, worker or external tool is attached.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
+function Chat({ input, setInput, messages, onSubmit, busy }: { input: string; setInput: (v: string) => void; messages: { role: 'user' | 'radar'; text: string; meta?: string }[]; onSubmit: (e: FormEvent) => void; busy: boolean }) {
+  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="A conversation surface connected to the configured LLM provider registry. Responses are live model output; execution stays plan-only." action={<Badge tone="violet">LIVE MODEL · PLAN ONLY</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Demo</small></div><Badge tone={messages.some((m) => m.role === 'radar') ? 'green' : 'red'}>{messages.some((m) => m.role === 'radar') ? 'MODEL CONNECTED' : 'MODEL OFFLINE'}</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · demonstration</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => message.role === 'user'
+            ? <div className="message user" key={`${message.text}-${index}`}><span className="message-avatar">RM</span><div><small>RADARCharts · local input</small><p>{message.text}</p></div></div>
+            : <div className="message radar" key={`${message.text}-${index}`}><span className="message-avatar">R</span><div><small>RADAR · {message.meta || 'live model'}</small><p>{message.text}</p></div></div>)}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Describe an outcome to preview a route…" maxLength={4000} /><button type="submit" disabled={busy}>{busy ? 'Thinking…' : 'Send'} <span>↗</span></button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="PLAN-ONLY" /><div className="plan-empty"><div>✦</div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. No model, worker or external tool is attached.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
 }
 
 function Directory({ title, eyebrow, description, search, setSearch, items }: { title: string; eyebrow: string; description: string; search: string; setSearch: (v: string) => void; items: ReactNode[] }) {

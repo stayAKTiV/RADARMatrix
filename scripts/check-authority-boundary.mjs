@@ -14,7 +14,7 @@ function walk(dir) {
   if (!fs.existsSync(dir)) return [];
   const result = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist") continue;
     const absolute = path.join(dir, entry.name);
     if (entry.isDirectory()) result.push(...walk(absolute));
     else if (sourceExtensions.has(path.extname(entry.name))) result.push(absolute);
