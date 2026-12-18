@@ -366,6 +366,36 @@ async function loadAdmin() {
     const intEl = document.querySelector('#admin-integrations');
     intEl.replaceChildren();
     status.integrations.forEach((i) => intEl.append(adminCard(i.provider, `${i.id} · ${i.category}`, i.operational ? 'OPERATIONAL' : 'NOT OPERATIONAL', [`discovery: ${i.discoveryState}`, `auth: ${i.authorizationState}`, `connection: ${i.connectionState}`])));
+    const providerEl = document.querySelector('#admin-provider');
+    if (providerEl) {
+      providerEl.replaceChildren();
+      const p = status.modelProvider;
+      const check = p.liveCheck || { ran: false, state: 'NOT_CHECKED' };
+      const card = adminCard('Model provider', p.integrationId, p.operational ? 'OPERATIONAL' : 'NOT OPERATIONAL', [
+        `authorized: ${p.authorized}`,
+        `connection: ${p.connectionState}`,
+        `live check: ${check.ran ? `${check.state}${check.reason ? ` (${check.reason})` : ''}` : 'not run'}`,
+        `configured providers: ${p.configuredProviders.length}`,
+      ]);
+      const actions = document.createElement('div');
+      actions.className = 'approval-actions';
+      const checkButton = document.createElement('button');
+      checkButton.className = 'secondary-button';
+      checkButton.textContent = 'Run connection check';
+      checkButton.addEventListener('click', async () => {
+        checkButton.disabled = true;
+        try {
+          await api('/api/admin/check-connection', { method: 'POST', body: JSON.stringify({}) });
+          await loadAdmin();
+        } catch (error) {
+          checkButton.disabled = false;
+          actions.append(makeTextElement('p', 'agent-directory-empty', `Check failed: ${error.message}`));
+        }
+      });
+      actions.append(checkButton);
+      card.append(actions);
+      providerEl.append(card);
+    }
     const apprEl = document.querySelector('#admin-approvals');
     apprEl.replaceChildren();
     if (status.pendingApprovals.length === 0) apprEl.append(makeTextElement('p', 'agent-directory-empty', 'No pending skill approvals. The import workflow is stateless; records appear here when supplied.'));
@@ -373,6 +403,12 @@ async function loadAdmin() {
       const card = adminCard(p.name, p.skillId, p.action, [`lifecycle: ${p.lifecycle}`, `validation: ${p.validationStatus}`]);
       const actions = document.createElement('div');
       actions.className = 'approval-actions';
+      const reasonInput = document.createElement('input');
+      reasonInput.type = 'text';
+      reasonInput.className = 'approval-reason';
+      reasonInput.placeholder = 'Reason (optional)';
+      reasonInput.setAttribute('aria-label', `Reason for ${p.skillId}`);
+      actions.append(reasonInput);
       [['Approve', 'APPROVE'], ['Reject', 'REJECT']].forEach(([label, decision]) => {
         const button = document.createElement('button');
         button.className = decision === 'APPROVE' ? 'secondary-button' : 'danger-button';
@@ -380,7 +416,8 @@ async function loadAdmin() {
         button.addEventListener('click', async () => {
           button.disabled = true;
           try {
-            await api('/api/admin/approvals', { method: 'POST', body: JSON.stringify({ skillId: p.skillId, decision }) });
+            const reason = reasonInput.value.trim();
+            await api('/api/admin/approvals', { method: 'POST', body: JSON.stringify({ skillId: p.skillId, decision, reason: reason || null }) });
             await loadAdmin();
           } catch (error) {
             button.disabled = false;
@@ -393,6 +430,13 @@ async function loadAdmin() {
       card.append(actions);
       apprEl.append(card);
     });
+    const decisionsEl = document.querySelector('#admin-decisions');
+    if (decisionsEl) {
+      decisionsEl.replaceChildren();
+      const decisions = status.approvalDecisions || [];
+      if (decisions.length === 0) decisionsEl.append(makeTextElement('p', 'agent-directory-empty', 'No approval decisions recorded in this session.'));
+      else decisions.forEach((d) => decisionsEl.append(adminCard(d.skillId, `${d.decision} by ${d.approverId}`, d.lifecycle, [`reason: ${d.reason || 'none given'}`, `at: ${d.decidedAt}`])));
+    }
   } catch (error) {
     agentsEl.replaceChildren(makeTextElement('p', 'agent-directory-empty', `Admin status unavailable: ${error.message}`));
   }
