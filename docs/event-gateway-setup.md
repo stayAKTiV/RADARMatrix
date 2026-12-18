@@ -48,12 +48,13 @@ The staging resources are D1 `radarmatrix-event-gateway` (`25764bec-1bb3-48ec-bd
   system health and founder controls views; all report honest
   unavailable states when no data source is wired.
 - **Processing**: the existing `worker.cjs` runtime executes due tasks
-  against the D1 task-queue adapter. Executors are wired in
-  `src/runtime/webhooks/event-gateway-executors.ts` — **none are wired by
-  default**; unwired tasks dead-letter honestly with
-  `NO_EXECUTOR_CONFIGURED` instead of running an unreviewed path.
-  Emergency stop pauses consumption; heartbeats and `/healthz` keep
-  reporting during the stop.
+  against the D1 task-queue adapter. The default executor is the reviewed,
+  Workerd-verified deterministic agent-plan executor (bundled registries,
+  `modelInvoked:false`, no side effects) — see
+  [event-gateway-worker-compatibility.md](event-gateway-worker-compatibility.md).
+  Unregistered task kinds still fail closed with `NO_EXECUTOR_CONFIGURED`
+  (honest dead-letter). Emergency stop pauses consumption; heartbeats and
+  `/healthz` keep reporting during the stop.
 - **Scheduled maintenance**: Cloudflare cron → expired-lease recovery, due
   schedule dispatch, due-task processing. No `setInterval` in production.
 - **Separation**: the durable-execution Worker (`wrangler.toml`,

@@ -1,21 +1,23 @@
 /**
- * RADARMatrix Event Gateway — executor wiring (directive: event-driven
- * automation, Phase B).
+ * RADARMatrix Event Gateway — executor wiring.
  *
- * OWNER WIRING POINT. The Cloudflare consumer executes tasks through the
- * EXISTING worker.cjs runtime, which dispatches each task kind to a
- * registered executor. Register real executors here when deploying:
+ * The Cloudflare consumer executes tasks through the EXISTING worker.cjs
+ * runtime, which dispatches each task kind to a registered executor.
  *
- *   import { createAgentPlanExecutor } from "../worker.cjs";
- *   export const registeredExecutors = {
- *     "agent.plan": createAgentPlanExecutor({ adapterRegistry: bundledRegistry }),
- *   };
+ * Default (wired after Phase F review): the deterministic agent-plan
+ * executor backed by bundled registries — verified inside real Workerd
+ * (see docs/event-gateway-worker-compatibility.md). It produces plans with
+ * modelInvoked:false and performs no side effects; high-impact tasks still
+ * wait at the founder approval gate.
  *
- * Default: NO executor is wired. Tasks then fail honestly with
- * NO_EXECUTOR_CONFIGURED (a PERMANENT error class → dead-letter, never
- * retried blindly) instead of being executed by an unreviewed path. This is
- * fail-closed by design; EVENT_GATEWAY_ENABLED stays "false" until executors
- * are wired and reviewed.
+ * Fail-closed behavior is preserved: if "agent.plan" is removed or no
+ * executor is registered for a task kind, the worker records an honest
+ * NO_EXECUTOR_CONFIGURED failure (PERMANENT → dead-letter, never retried
+ * blindly) instead of executing an unreviewed path.
  */
 
-export const registeredExecutors: Record<string, (task: any) => Promise<unknown>> = {};
+import { createBundledAgentPlanExecutor } from "./event-gateway-executor.ts";
+
+export const registeredExecutors: Record<string, (task: any) => Promise<unknown>> = {
+  "agent.plan": createBundledAgentPlanExecutor(),
+};

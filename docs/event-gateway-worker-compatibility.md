@@ -49,12 +49,10 @@ Against `wrangler dev --local` with local D1:
 Node verification: 47 suites passing, including bundled-registry parity with
 the source JSON files.
 
-## Owner wiring decision (still required)
+## Owner wiring (completed in this phase)
 
-`registeredExecutors` in `event-gateway-executors.ts` intentionally remains
-**empty** — the consumer still fails closed with `NO_EXECUTOR_CONFIGURED`.
-The compatibility path is now reviewed and tested; to enable the deterministic
-planner executor, wire:
+`registeredExecutors` in `event-gateway-executors.ts` now wires the reviewed,
+Workerd-verified deterministic planner by default:
 
 ```ts
 import { createBundledAgentPlanExecutor } from "./event-gateway-executor.ts";
@@ -66,8 +64,10 @@ export const registeredExecutors = {
 
 This executor is deterministic only: it produces plans with
 `modelInvoked:false` and performs no side effects. High-impact tasks still
-wait at the founder approval gate. Wiring is an owner decision — no
-deployment, route, or activation change is included in this work.
+wait at the founder approval gate. Fail-closed behavior is preserved: if no
+executor is registered for a task kind, the worker records an honest
+`NO_EXECUTOR_CONFIGURED` failure (PERMANENT → dead-letter), covered by
+regression tests.
 
 ## Re-verify after registry changes
 

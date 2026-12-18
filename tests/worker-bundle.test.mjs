@@ -27,6 +27,28 @@ const { createD1TaskQueue } = await import('../apps/mcp-server/src/runtime/webho
 const { agentRegistry, routingRegistry, integrationCatalogue } = await import('../apps/mcp-server/src/runtime/webhooks/bundled-registries.ts');
 const { configureBundledRouting, bundledRegistryContext, createBundledAgentPlanExecutor } = await import('../apps/mcp-server/src/runtime/webhooks/event-gateway-executor.ts');
 const { createD1EventStore } = await import('../apps/mcp-server/src/runtime/webhooks/d1-event-store.ts');
+const workerEntry = (await import('../apps/mcp-server/src/runtime/webhooks/event-gateway-worker.ts')).default;
+const { unconfiguredExecutor } = await import('../apps/mcp-server/src/runtime/webhooks/event-gateway-worker.ts');
+
+function createD1Shim() {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON;');
+  for (const migration of ['0002_event_gateway.sql', '0003_agent_operations.sql']) {
+    db.exec(readFileSync(new URL(`../apps/mcp-server/migrations/${migration}`, import.meta.url), 'utf8'));
+  }
+  function prepare(sql) {
+    let values = [];
+    const statement = {
+      bind(...v) { values = v; return statement; },
+      async run() { const r = db.prepare(sql).run(...values); return { success: true, meta: { changes: Number(r.changes) } }; },
+      async all() { return { results: db.prepare(sql).all(...values), success: true }; },
+      async first(c) { const row = db.prepare(sql).get(...values); if (!row) return null; return c ? row[c] : row; },
+    };
+    return statement;
+  }
+  return { db, prepare, async batch() {}, async exec(sql) { db.exec(sql); } };
+}
 
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
@@ -92,24 +114,8 @@ export async function runAllTests() {
     assert.equal(result.verification.passed, true);
   });
   await checkAsync('gateway context registries flow through routing and dispatch', async () => {
-    const { DatabaseSync } = await import('node:sqlite');
     const crypto = await import('node:crypto');
-    const db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON;');
-    for (const migration of ['0002_event_gateway.sql', '0003_agent_operations.sql']) {
-      db.exec(readFileSync(new URL(`../apps/mcp-server/migrations/${migration}`, import.meta.url), 'utf8'));
-    }
-    function prepare(sql) {
-      let values = [];
-      const statement = {
-        bind(...v) { values = v; return statement; },
-        async run() { const r = db.prepare(sql).run(...values); return { success: true, meta: { changes: Number(r.changes) } }; },
-        async all() { return { results: db.prepare(sql).all(...values), success: true }; },
-        async first(c) { const row = db.prepare(sql).get(...values); if (!row) return null; return c ? row[c] : row; },
-      };
-      return statement;
-    }
-    const shim = { db, prepare, async batch() {}, async exec(sql) { db.exec(sql); } };
+    const shim = createD1Shim();
     const queue = createD1TaskQueue(shim, {});
     const stores = createD1EventStore(shim, {});
     const gateway = createWebhookGateway({
@@ -164,6 +170,48 @@ export async function runAllTests() {
       for (const task of tasks) {
         assert.equal(task.status, 'DEAD_LETTER', `${task.id} must dead-letter permanently, never retry`);
         assert.equal(task.lastError.class, 'PERMANENT');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await checkAsync('worker entry default executor completes a valid task end-to-end', async () => {
+    const { createD1TaskQueue } = await import('../apps/mcp-server/src/runtime/webhooks/d1-task-queue.ts');
+    const loopEngine = require('../apps/mcp-server/src/runtime/agent-loop-engine.cjs');
+    const shim = createD1Shim();
+    const env = { EVENT_DB: shim, EVENT_GATEWAY_ENABLED: 'true', GITHUB_WEBHOOK_SECRET: 'bundle-test-secret' };
+    const queue = createD1TaskQueue(shim, {});
+    const submitted = await loopEngine.submitTaskAsync(queue, {
+      text: SAMPLE_INPUT.request,
+      input: { ...SAMPLE_INPUT },
+      ...bundledRegistryContext(),
+    });
+    await workerEntry.queue({ messages: [{ id: 'msg-wired', body: { taskId: submitted.task.id } }] }, env);
+    const task = await queue.get(submitted.task.id);
+    assert.equal(task.status, 'COMPLETED', 'wired default executor must complete a valid task');
+    assert.ok(task.result && task.result.planId, 'deterministic plan recorded');
+    assert.equal(task.result.execution.modelInvoked, false, 'honest: no model invoked');
+    assert.equal(task.verification.passed, true);
+  });
+  await checkAsync('unconfigured executor fail-closed classification is deterministic for digit-containing ids', async () => {
+    const { createTaskQueue } = require('../apps/mcp-server/src/runtime/task-queue.cjs');
+    const { createWorker } = require('../apps/mcp-server/src/runtime/worker.cjs');
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'unconfigured-'));
+    try {
+      const queue = createTaskQueue({ filePath: join(dir, 'tasks.json') });
+      for (const id of ['task_503_unwired', 'task_500_unwired', 'task_401_unwired', 'task_429_unwired']) {
+        await queue.enqueue({ id, kind: 'agent.plan', agentId: 'radarforge_engineering_orchestrator', input: { ...SAMPLE_INPUT }, priority: 'P2' });
+      }
+      const worker = createWorker({ queue, workerId: 'unwired-test', executors: { 'agent.plan': unconfiguredExecutor } });
+      await worker.runUntilIdle({ maxCycles: 10 });
+      for (const task of queue.list()) {
+        assert.equal(task.status, 'DEAD_LETTER', `${task.id} must dead-letter permanently when no executor is wired`);
+        assert.equal(task.lastError.class, 'PERMANENT');
+        assert.match(task.lastError.message, /executor/, 'honest no-executor failure message');
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
