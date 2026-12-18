@@ -41,7 +41,9 @@ PATTERNS = [
     re.compile(r"napi_[A-Za-z0-9]{20,}"),
     re.compile(r"rnd_[A-Za-z0-9]{20,}"),
     re.compile(r"vck_[A-Za-z0-9]{20,}"),
-    re.compile(r"re_[A-Za-z0-9_]{20,}"),
+    # Resend keys are re_<id>_<secret>; require the underscore-separated shape and a
+    # word boundary so identifiers like audit_failure_not_partially_committed do not match.
+    re.compile(r"(?<![A-Za-z0-9_])re_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}"),
     re.compile(r"ntn_[A-Za-z0-9]{20,}"),
     re.compile(r"fc-[a-f0-9]{20,}"),
     re.compile(r"mstrl_[A-Za-z0-9_]{20,}"),
