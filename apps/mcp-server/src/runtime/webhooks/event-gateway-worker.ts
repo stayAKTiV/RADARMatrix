@@ -30,6 +30,7 @@ import { createD1EventStore, createD1RateLimiter, type D1Binding } from "./d1-ev
 import { createD1TaskQueue } from "./d1-task-queue.ts";
 import { createD1Scheduler } from "./d1-scheduler.ts";
 import { createD1OperationsStore } from "./d1-operations.ts";
+import { createD1ContinuousOps } from "./d1-continuous-ops.ts";
 import { registeredExecutors } from "./event-gateway-executors.ts";
 import { configureBundledRouting, bundledRegistryContext } from "./event-gateway-executor.ts";
 
@@ -261,7 +262,20 @@ async function queueHandler(batch: { messages: QueueMessage[] }, env: EventGatew
 }
 
 async function scheduledHandler(_controller: unknown, env: EventGatewayEnv): Promise<void> {
-  if (!isEnabled(env)) return;
+  if (!isEnabled(env)) {
+    // Gateway disabled: no task processing, but read-only operational
+    // monitoring (Phase G) still runs so the founder can see actual state.
+    const { operations } = getRuntime(env);
+    const continuous = createD1ContinuousOps(env.EVENT_DB, {});
+    const run = await continuous.runHealthCheck({});
+    await operations.heartbeats.record("event-gateway-scheduler", {
+      operationalMode: "DISABLED",
+      healthStatus: run.status === "CRITICAL" ? "UNHEALTHY" : run.status === "DEGRADED" ? "DEGRADED" : "HEALTHY",
+      details: { note: "gateway disabled; read-only health check only", healthCheckRunId: run.runId, healthStatus: run.status },
+      integrations: ["d1"],
+    });
+    return;
+  }
   const { taskQueue, scheduler, operations } = getRuntime(env);
   // Emergency stop pauses consequential execution; read-only monitoring
   // (health endpoint + heartbeats) continues and reports the paused state.
@@ -302,12 +316,15 @@ async function scheduledHandler(_controller: unknown, env: EventGatewayEnv): Pro
 
   // Scheduled maintenance heartbeat: actual monitoring state.
   const summary = await taskQueue.summary();
+  // Phase G: idempotent scheduled health check (alerts + incident history).
+  const continuous = createD1ContinuousOps(env.EVENT_DB, {});
+  const healthRun = await continuous.runHealthCheck({});
   await operations.heartbeats.record("event-gateway-scheduler", {
     operationalMode: deriveOperationalMode({ monitoring: true }),
-    healthStatus: "HEALTHY",
+    healthStatus: healthRun.status === "CRITICAL" ? "UNHEALTHY" : healthRun.status === "DEGRADED" ? "DEGRADED" : "HEALTHY",
     queueBacklog: summary.byStatus.QUEUED || 0,
     integrations: ["d1", "schedules"],
-    details: { dueSchedulesClaimed: due.length },
+    details: { dueSchedulesClaimed: due.length, healthCheckRunId: healthRun.runId, healthStatus: healthRun.status },
   });
 }
 

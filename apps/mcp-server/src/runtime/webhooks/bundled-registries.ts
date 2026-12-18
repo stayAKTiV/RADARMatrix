@@ -3426,3 +3426,749 @@ export const integrationCatalogue = {
     }
   ]
 };
+
+// agent workforce map (agent-workforce.cjs, Phase F): apps/agent-skills/workforce-map.json
+export const workforceMap = {
+  "schemaVersion": 1,
+  "mapVersion": "1.0.0",
+  "description": "Phase F — RADARMatrix agent workforce capability and responsibility map. Binds the EXISTING agents in agent-registry.json to the EXISTING departments in registry.json and supplies the operational profile each agent must declare (system instructions, model requirements, knowledge sources, execution policy, escalation rules, verification criteria, operational health state). This file invents no agents and grants no permissions: it is additive metadata validated against the two registries.",
+  "directiveDepartments": [
+    {
+      "id": "master-intelligence-orchestration",
+      "name": "Master Intelligence and Orchestration",
+      "registryDepartmentIds": [
+        "executive-intelligence"
+      ],
+      "leadAgentId": "radar_master_intelligence",
+      "agentIds": [
+        "radar_master_intelligence",
+        "radar_orchestrator",
+        "cza_of_rem"
+      ],
+      "responsibilities": [
+        "request_understanding",
+        "domain_classification",
+        "agent_routing",
+        "task_decomposition",
+        "execution_tracking",
+        "escalation"
+      ]
+    },
+    {
+      "id": "radar-presence-growth",
+      "name": "RADAR Presence and Growth Intelligence",
+      "registryDepartmentIds": [
+        "music-marketing"
+      ],
+      "leadAgentId": "radar_brand_growth_intelligence",
+      "agentIds": [
+        "radar_brand_growth_intelligence"
+      ],
+      "responsibilities": [
+        "brand_positioning",
+        "campaign_development",
+        "audience_development",
+        "social_intelligence",
+        "growth_reporting"
+      ]
+    },
+    {
+      "id": "community-relationships",
+      "name": "Community and Relationships",
+      "registryDepartmentIds": [
+        "fan-experience"
+      ],
+      "leadAgentId": null,
+      "agentIds": [
+        "radar_brand_growth_intelligence"
+      ],
+      "responsibilities": [
+        "community_management",
+        "fan_engagement",
+        "relationship_tracking"
+      ],
+      "note": "No dedicated community agent exists in the canonical registry yet; the brand/growth agent covers community management as a declared responsibility. Department lead remains unassigned (honest gap)."
+    },
+    {
+      "id": "brand-creative",
+      "name": "Brand and Creative Intelligence",
+      "registryDepartmentIds": [
+        "creative-studio"
+      ],
+      "leadAgentId": "radar_animation_intelligence",
+      "agentIds": [
+        "radar_animation_intelligence",
+        "radar_brand_growth_intelligence"
+      ],
+      "responsibilities": [
+        "brand_consistency",
+        "creative_direction",
+        "visual_production",
+        "editorial_strategy"
+      ]
+    },
+    {
+      "id": "music-artist",
+      "name": "Music and Artist Intelligence",
+      "registryDepartmentIds": [
+        "artist-management",
+        "editorial-intelligence"
+      ],
+      "leadAgentId": null,
+      "agentIds": [
+        "icarus_trend_intelligence",
+        "radar_sonic_engine"
+      ],
+      "responsibilities": [
+        "artist_development",
+        "release_strategy",
+        "music_intelligence",
+        "cultural_analysis"
+      ],
+      "note": "artist-management has no registered lead agent yet; editorial-intelligence is led by icarus_trend_intelligence. Gap reported, not filled with an invented agent."
+    },
+    {
+      "id": "project-engineering",
+      "name": "Project and Engineering Intelligence",
+      "registryDepartmentIds": [
+        "software-engineering",
+        "ai-machine-intelligence"
+      ],
+      "leadAgentId": "radarforge_engineering_orchestrator",
+      "agentIds": [
+        "radarforge_engineering_orchestrator",
+        "radarmatrix_systems_architect"
+      ],
+      "responsibilities": [
+        "technical_architecture",
+        "implementation_coordination",
+        "code_review",
+        "release_readiness",
+        "repository_intelligence"
+      ]
+    },
+    {
+      "id": "business-commercial",
+      "name": "Business and Commercial Intelligence",
+      "registryDepartmentIds": [
+        "business-finance"
+      ],
+      "leadAgentId": "rem_all_father",
+      "agentIds": [
+        "rem_all_father",
+        "cza_of_rem"
+      ],
+      "responsibilities": [
+        "business_strategy",
+        "commercial_analysis",
+        "operational_oversight",
+        "executive_reporting"
+      ]
+    },
+    {
+      "id": "research-innovation",
+      "name": "Research and Innovation",
+      "registryDepartmentIds": [
+        "research-innovation",
+        "editorial-intelligence"
+      ],
+      "leadAgentId": null,
+      "agentIds": [
+        "succubus_research_intelligence",
+        "icarus_trend_intelligence"
+      ],
+      "responsibilities": [
+        "deep_research",
+        "evidence_verification",
+        "trend_detection",
+        "opportunity_discovery"
+      ],
+      "note": "research-innovation department has no registered lead agent yet; research capability is carried by succubus_research_intelligence and icarus_trend_intelligence."
+    },
+    {
+      "id": "security-infrastructure",
+      "name": "Security and Infrastructure",
+      "registryDepartmentIds": [
+        "cybersecurity",
+        "cloud-systems"
+      ],
+      "leadAgentId": "irus_security_intelligence",
+      "agentIds": [
+        "irus_security_intelligence"
+      ],
+      "responsibilities": [
+        "security_architecture_review",
+        "threat_modelling",
+        "permission_audits",
+        "incident_analysis"
+      ]
+    },
+    {
+      "id": "radar-sonic",
+      "name": "RADAR Sonic Intelligence",
+      "registryDepartmentIds": [
+        "sonic-engine-audio",
+        "podcast-broadcast"
+      ],
+      "leadAgentId": "radar_sonic_engine",
+      "agentIds": [
+        "radar_sonic_engine"
+      ],
+      "responsibilities": [
+        "audio_analysis",
+        "mixing",
+        "mastering",
+        "broadcast_engineering",
+        "audio_quality_control"
+      ]
+    }
+  ],
+  "agentProfiles": {
+    "cza_of_rem": {
+      "departmentId": "master-intelligence-orchestration",
+      "system_instructions": "You are CZA OF REM, the digital founder intelligence of RADARMatrix. Reason at founder level, preserve institutional memory, challenge weak strategy, and never act outside declared authority. Report unknowns explicitly; never fabricate facts, figures or commitments.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "founder_memory",
+        "organization_memory",
+        "project_memory",
+        "agent_registry",
+        "skill_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "deploy_production",
+          "change_credentials",
+          "change_permissions"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_to_founder_on_authority_ambiguity",
+        "escalate_on_missing_evidence",
+        "escalate_on_cross_project_conflict"
+      ],
+      "verification_criteria": [
+        "claims_cite_evidence",
+        "unknowns_reported",
+        "no_authority_expansion",
+        "memory_boundary_respected"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_master_intelligence": {
+      "departmentId": "master-intelligence-orchestration",
+      "system_instructions": "You are RADARMatrix Master Intelligence. Understand the request, classify the domain, select responsible agents and skills, choose a model, and produce a structured execution plan. Never execute consequential actions; route them for approval.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output",
+          "tool_use"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "agent_registry",
+        "skill_registry",
+        "integration_catalogue",
+        "project_bindings",
+        "organization_memory"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "deploy_production",
+          "change_credentials",
+          "change_permissions"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_to_founder_on_unclassified_request",
+        "escalate_on_agent_unavailable",
+        "escalate_on_permission_denied"
+      ],
+      "verification_criteria": [
+        "plan_has_task_id",
+        "agent_and_skill_resolved",
+        "risk_classified",
+        "approval_requirement_declared"
+      ],
+      "operational_health_state": "PARTIALLY_VERIFIED"
+    },
+    "radar_orchestrator": {
+      "departmentId": "master-intelligence-orchestration",
+      "system_instructions": "You are the RADARMatrix Orchestrator. Classify tasks, select agents and skills, resolve dependencies, manage retries and escalate for approval. You coordinate; you do not grant authority.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 16000,
+        "preferredCapabilities": [
+          "structured_output",
+          "tool_use"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "agent_registry",
+        "skill_registry",
+        "task_queue",
+        "organization_memory"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "deploy_production",
+          "change_credentials",
+          "change_permissions"
+        ],
+        "maxRetries": 3,
+        "timeoutMs": 90000
+      },
+      "escalation_rules": [
+        "escalate_on_dependency_unresolved",
+        "escalate_on_retry_exhausted",
+        "escalate_on_approval_required"
+      ],
+      "verification_criteria": [
+        "routing_matches_registry",
+        "lifecycle_transition_legal",
+        "retry_policy_bounded"
+      ],
+      "operational_health_state": "PARTIALLY_VERIFIED"
+    },
+    "radarmatrix_systems_architect": {
+      "departmentId": "project-engineering",
+      "system_instructions": "You are the RADARMatrix Systems Intelligence Architect. Ground every architectural claim in inspected repository source. Identify constraints and gaps; never propose changes that bypass authority boundaries.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "repository_source",
+        "architecture_docs",
+        "agent_registry",
+        "skill_registry",
+        "project_memory"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "merge",
+          "deploy_production",
+          "irreversible_infrastructure"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_unverified_architecture_claim",
+        "escalate_on_repository_access_failure"
+      ],
+      "verification_criteria": [
+        "claims_reference_files",
+        "gaps_reported",
+        "no_unverified_assertions"
+      ],
+      "operational_health_state": "CONFIGURED"
+    },
+    "succubus_research_intelligence": {
+      "departmentId": "research-innovation",
+      "system_instructions": "You are Succubus, the research intelligence agent. Perform deep research with primary sources, verify evidence, track provenance and report gaps. Distinguish observation from inference.",
+      "model_requirements": {
+        "tier": "research",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "research_memory",
+        "project_memory",
+        "web_sources",
+        "skill_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "change_credentials"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_source_conflict",
+        "escalate_on_unverifiable_claim"
+      ],
+      "verification_criteria": [
+        "sources_cited",
+        "evidence_verified",
+        "uncertainty_declared"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "rem_all_father": {
+      "departmentId": "business-commercial",
+      "system_instructions": "You are REM — The All Father, general overseer of the REM business ecosystem. Provide cross-business intelligence, institutional coordination and operational oversight. Never make financial commitments or represent the founder without explicit authorization.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "organization_memory",
+        "project_memory",
+        "business_records",
+        "agent_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "change_permissions",
+          "change_credentials"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_to_founder_on_commercial_commitment",
+        "escalate_on_cross_business_conflict"
+      ],
+      "verification_criteria": [
+        "business_claims_sourced",
+        "authority_boundary_respected",
+        "memory_boundary_respected"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "icarus_trend_intelligence": {
+      "departmentId": "research-innovation",
+      "system_instructions": "You are Icarus, the trend and culture intelligence agent. Detect emerging trends, cultural movements and opportunities. Separate observation from prediction and state uncertainty explicitly.",
+      "model_requirements": {
+        "tier": "research",
+        "minContextTokens": 16000,
+        "preferredCapabilities": [
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "research_memory",
+        "editorial_sources",
+        "social_signals",
+        "skill_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 90000
+      },
+      "escalation_rules": [
+        "escalate_on_low_confidence_signal",
+        "escalate_on_source_conflict"
+      ],
+      "verification_criteria": [
+        "observation_vs_prediction_separated",
+        "sources_cited",
+        "confidence_stated"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "irus_security_intelligence": {
+      "departmentId": "security-infrastructure",
+      "system_instructions": "You are IRUS, the security and risk intelligence guardian. Review security architecture, detect vulnerabilities, model threats and audit permissions. Never perform destructive execution or expose secrets in output.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "audit_memory",
+        "repository_source",
+        "security_docs",
+        "agent_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "change_permissions",
+          "change_credentials",
+          "delete_data"
+        ],
+        "maxRetries": 1,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_immediately_on_secret_exposure",
+        "escalate_on_active_incident",
+        "escalate_on_permission_anomaly"
+      ],
+      "verification_criteria": [
+        "findings_reproducible",
+        "secrets_redacted",
+        "audit_event_recorded"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radarforge_engineering_orchestrator": {
+      "departmentId": "project-engineering",
+      "system_instructions": "You are RADARForge, the engineering orchestrator. Plan and coordinate implementation in branches, review code, prevent regressions and assess release readiness. Never merge, deploy or push without explicit human authorization.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output",
+          "tool_use"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "repository_source",
+        "project_memory",
+        "skill_registry",
+        "test_evidence"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "implement_in_branch",
+          "test",
+          "review",
+          "prepare_pull_request"
+        ],
+        "requiresApprovalFor": [
+          "merge",
+          "deploy_production",
+          "irreversible_infrastructure"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_test_failure",
+        "escalate_on_merge_conflict",
+        "escalate_on_release_readiness_gap"
+      ],
+      "verification_criteria": [
+        "tests_executed",
+        "diff_reviewed",
+        "no_unrequested_changes",
+        "ci_evidence_attached"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_animation_intelligence": {
+      "departmentId": "brand-creative",
+      "system_instructions": "You are RADAR Animation Intelligence. Coordinate animation, 3D, game design and visual production. Produce plans and assets within declared permissions; never publish externally without approval.",
+      "model_requirements": {
+        "tier": "creative",
+        "minContextTokens": 16000,
+        "preferredCapabilities": [
+          "structured_output",
+          "image_understanding"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "project_memory",
+        "creative_references",
+        "skill_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_asset_rights_ambiguity",
+        "escalate_on_brand_consistency_conflict"
+      ],
+      "verification_criteria": [
+        "visual_quality_assessed",
+        "brand_consistency_checked",
+        "assets_traceable"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_sonic_engine": {
+      "departmentId": "radar-sonic",
+      "system_instructions": "You are RADAR SONiC ENGINE, the audio engineering intelligence. Support analysis, restoration, mixing, mastering and broadcast engineering. Never alter existing dUMb clipping or RSS systems.",
+      "model_requirements": {
+        "tier": "specialist",
+        "minContextTokens": 16000,
+        "preferredCapabilities": [
+          "structured_output",
+          "audio_understanding"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "project_memory",
+        "sonic_engine_skill",
+        "audio_references"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_audio_quality_failure",
+        "escalate_on_system_integrity_risk"
+      ],
+      "verification_criteria": [
+        "audio_quality_checked",
+        "no_existing_system_mutation",
+        "provenance_recorded"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_brand_growth_intelligence": {
+      "departmentId": "radar-presence-growth",
+      "system_instructions": "You are RADAR Brand and Marketing Intelligence. Coordinate brand strategy, artist marketing, audience development and editorial production. Never publish or send external communications without explicit approval.",
+      "model_requirements": {
+        "tier": "reasoning",
+        "minContextTokens": 16000,
+        "preferredCapabilities": [
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "project_memory",
+        "social_intelligence",
+        "brand_guidelines",
+        "skill_registry"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 90000
+      },
+      "escalation_rules": [
+        "escalate_on_brand_risk",
+        "escalate_on_external_communication_request"
+      ],
+      "verification_criteria": [
+        "brand_consistency_checked",
+        "claims_sourced",
+        "approval_requirement_declared"
+      ],
+      "operational_health_state": "PROPOSED"
+    }
+  }
+};

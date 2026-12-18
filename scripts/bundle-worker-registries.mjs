@@ -23,6 +23,7 @@ const SOURCES = [
   { file: 'agent-registry.json', exportName: 'agentRegistry', note: 'ecosystem agent registry (agent-ecosystem.cjs)' },
   { file: 'registry.json', exportName: 'routingRegistry', note: 'routing + skill registry (agent-routing.cjs / agent-ecosystem.cjs SKILL_REGISTRY_PATH)' },
   { file: 'integration-catalogue.json', exportName: 'integrationCatalogue', note: 'integration catalogue (integration-catalogue.cjs)' },
+  { file: 'workforce-map.json', exportName: 'workforceMap', note: 'agent workforce map (agent-workforce.cjs, Phase F)' },
 ];
 
 function build() {

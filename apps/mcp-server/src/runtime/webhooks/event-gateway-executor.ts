@@ -20,11 +20,15 @@ import eco from "../agent-ecosystem.cjs";
 import adapters from "../agent-adapters.cjs";
 import memory from "../memory-store.cjs";
 import { createAgentPlanExecutor } from "../worker.cjs";
-import { agentRegistry, routingRegistry, integrationCatalogue } from "./bundled-registries.ts";
+import workforce from "../agent-workforce.cjs";
+import { agentRegistry, routingRegistry, integrationCatalogue, workforceMap } from "./bundled-registries.ts";
 
 /** Point the routing planner at the bundled registry (idempotent, validated). */
 export function configureBundledRouting(): void {
   routing.setRegistry(routingRegistry);
+  // Phase F: inject the bundled workforce map so agent/department/skill
+  // wiring works inside Workerd with no filesystem access.
+  workforce.setWorkforceData({ workforceMap, agentRegistry, routingRegistry });
 }
 
 /** Registry context for gateway routing/dispatch (engine injection points). */

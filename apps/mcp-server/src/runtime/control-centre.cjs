@@ -389,6 +389,43 @@ function executionArchitectureView({
   return view;
 }
 
+/**
+ * Workforce view (directive: Phase F): capability and responsibility map
+ * derived from the real agent registry, department catalogue and workforce
+ * map. Missing input is reported unavailable, never healthy.
+ */
+function workforceView({ capabilityMap = null, health = null } = {}) {
+  if (!capabilityMap) return { available: false, reason: 'NO_WORKFORCE_MAP_SUPPLIED' };
+  const all = capabilityMap.flatMap((d) => d.agents || []);
+  const seen = new Set();
+  const agents = all.filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+  const byState = {};
+  for (const agent of agents) byState[agent.status] = (byState[agent.status] || 0) + 1;
+  return {
+    available: true,
+    departments: capabilityMap.length,
+    agents: agents.length,
+    byState,
+    unresolvedSkills: agents.flatMap((a) => (a.skills || []).filter((s) => !s.resolved).map((s) => `${a.id}:${s.id}`)),
+    health: health || null,
+  };
+}
+
+/**
+ * Continuous operations view (directive: Phase G): latest health-check run,
+ * open incidents and founder control state. Missing input is unavailable.
+ */
+function continuousOpsView({ latestRun = null, incidents = null, processingPaused = null } = {}) {
+  if (!latestRun && !incidents) return { available: false, reason: 'NO_CONTINUOUS_OPS_DATA_SUPPLIED' };
+  return {
+    available: true,
+    latestRun: latestRun || null,
+    openIncidents: Array.isArray(incidents) ? incidents.filter((i) => i.status !== 'RESOLVED') : null,
+    incidentCount: Array.isArray(incidents) ? incidents.length : null,
+    processingPaused,
+  };
+}
+
 /** Founder Controls view: current control state (read-only, safe during stop). */
 function founderControlsView({ controls = null } = {}) {
   if (!controls) return { available: false, reason: 'NO_FOUNDER_CONTROLS_CONFIGURED' };
@@ -412,5 +449,7 @@ module.exports = {
   ciMonitor,
   systemHealthView,
   executionArchitectureView,
+  workforceView,
+  continuousOpsView,
   founderControlsView,
 };

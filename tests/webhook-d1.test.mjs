@@ -40,6 +40,7 @@ const SECRET = 'd1-github-webhook-test-secret';
 const MIGRATION = readFileSync(new URL('../apps/mcp-server/migrations/0002_event_gateway.sql', import.meta.url), 'utf8');
 const MIGRATION_OPERATIONS = readFileSync(new URL('../apps/mcp-server/migrations/0003_agent_operations.sql', import.meta.url), 'utf8');
 const MIGRATION_RATE_LIMITS = readFileSync(new URL('../apps/mcp-server/migrations/0004_webhook_rate_limits.sql', import.meta.url), 'utf8');
+const MIGRATION_CONTINUOUS_OPS = readFileSync(new URL('../apps/mcp-server/migrations/0006_operations.sql', import.meta.url), 'utf8');
 
 /** Minimal D1Binding shim over an in-memory SQLite database. */
 function createSqliteD1() {
@@ -99,6 +100,7 @@ function freshD1() {
   shim.db.exec(MIGRATION);
   shim.db.exec(MIGRATION_OPERATIONS);
   shim.db.exec(MIGRATION_RATE_LIMITS);
+  shim.db.exec(MIGRATION_CONTINUOUS_OPS);
   return shim;
 }
 

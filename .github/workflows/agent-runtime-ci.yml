@@ -79,18 +79,44 @@ jobs:
           npm install --no-audit --no-fund
           npm audit --omit=dev || true
 
+  workforce-and-ops:
+    name: Workforce wiring & continuous operations tests (Phase F/G)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+      - name: Agent workforce tests (departments, skills, operational profiles)
+        run: npm run test:workforce
+      - name: Continuous operations tests (heartbeats, backlog/DLQ, idempotent health checks, incidents)
+        run: npm run test:continuous-ops
+      - name: Bundled registry parity check
+        run: node scripts/bundle-worker-registries.mjs --check
+
   evidence-report:
     name: CI evidence report
     if: always()
-    needs: [webhook-security, event-pipeline, cloudflare-compat, security-scan]
+    needs: [webhook-security, event-pipeline, cloudflare-compat, security-scan, workforce-and-ops]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+      - name: Full suite evidence report (passed / failed / skipped / deferred)
+        run: npm run ci:evidence
       - name: Publish run evidence
         env:
           WEBHOOK_SECURITY: ${{ needs.webhook-security.result }}
           EVENT_PIPELINE: ${{ needs.event-pipeline.result }}
           CLOUDFLARE_COMPAT: ${{ needs.cloudflare-compat.result }}
           SECURITY_SCAN: ${{ needs.security-scan.result }}
+          WORKFORCE_AND_OPS: ${{ needs.workforce-and-ops.result }}
         run: |
           {
             echo "# Agent Runtime CI — evidence report"
@@ -101,6 +127,7 @@ jobs:
             echo "- Event pipeline / D1 tests: $EVENT_PIPELINE"
             echo "- Cloudflare compatibility (local): $CLOUDFLARE_COMPAT"
             echo "- Security scan: $SECURITY_SCAN"
+            echo "- Workforce & continuous operations tests: $WORKFORCE_AND_OPS"
           } | tee "$GITHUB_STEP_SUMMARY"
       - name: Fail the report when any required job failed
         env:
@@ -108,8 +135,9 @@ jobs:
           EVENT_PIPELINE: ${{ needs.event-pipeline.result }}
           CLOUDFLARE_COMPAT: ${{ needs.cloudflare-compat.result }}
           SECURITY_SCAN: ${{ needs.security-scan.result }}
+          WORKFORCE_AND_OPS: ${{ needs.workforce-and-ops.result }}
         run: |
-          for result in "$WEBHOOK_SECURITY" "$EVENT_PIPELINE" "$CLOUDFLARE_COMPAT" "$SECURITY_SCAN"; do
+          for result in "$WEBHOOK_SECURITY" "$EVENT_PIPELINE" "$CLOUDFLARE_COMPAT" "$SECURITY_SCAN" "$WORKFORCE_AND_OPS"; do
             if [ "$result" != "success" ]; then
               echo "::error::Required agent-runtime job did not succeed (result: $result)"
               exit 1

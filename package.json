@@ -38,7 +38,10 @@
     "test:laboratory": "node tests/laboratory.test.mjs",
     "test:m2-3-1": "node tests/m2-3-1-boundary-contracts.test.mjs",
     "typecheck:matrix-console": "npm --prefix apps/matrix-console run typecheck",
-    "freshness:skills:upstream": "node scripts/check-skill-freshness-upstream.mjs"
+    "freshness:skills:upstream": "node scripts/check-skill-freshness-upstream.mjs",
+    "test:workforce": "RADARMATRIX_RUNTIME_MODE=test node tests/agent-workforce.test.mjs",
+    "test:continuous-ops": "RADARMATRIX_RUNTIME_MODE=test node tests/continuous-ops.test.mjs",
+    "ci:evidence": "node scripts/ci-evidence-report.mjs"
   },
   "keywords": [
     "radarmatrix",
