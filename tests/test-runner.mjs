@@ -106,6 +106,7 @@ import { runAllTests as runAdminStatusTests } from "./admin-status.test.mjs";
 import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.test.mjs";
 import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
 import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
+import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -144,6 +145,7 @@ const suites = [
   { name: "▶ Durable Memory Backend Tests (persistence, append-only audit, migration)", run: runDurableMemoryTests },
   { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
   { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
+  { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
 ];
 
 const results = [];
