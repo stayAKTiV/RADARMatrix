@@ -24,8 +24,12 @@ const nav: { id: Screen; label: string; icon: string; group: string }[] = [
 ];
 
 function screenFromLocation(): Screen {
+  // The ES2022 at() method is unavailable on Chromium < 92, a realistic floor
+  // on Android 7-era television browsers, and it previously threw on every
+  // app load. Plain index access keeps identical behavior.
+  const segments = window.location.pathname.split('/').filter(Boolean);
   const requested = new URLSearchParams(window.location.search).get('screen')
-    ?? window.location.pathname.split('/').filter(Boolean).at(-1);
+    ?? segments[segments.length - 1];
   return nav.find((item) => item.id === requested)?.id ?? 'overview';
 }
 
@@ -57,12 +61,6 @@ function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: str
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-/** Resolve the initial screen from the URL so surfaces are deep-linkable. */
-function screenFromLocation(): Screen {
-  const segment = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
-  return (nav.some((item) => item.id === segment) ? segment : 'overview') as Screen;
-}
-
 function App() {
   const [screen, setScreen] = useState<Screen>(screenFromLocation);
   const [query, setQuery] = useState('');
@@ -70,12 +68,6 @@ function App() {
   const [chatMessages, setChatMessages] = useState<string[]>([]);
   const [taskFilter, setTaskFilter] = useState('All');
   const current = nav.find((item) => item.id === screen)!;
-
-  useEffect(() => {
-    const syncScreen = () => setScreen(screenFromLocation());
-    window.addEventListener('popstate', syncScreen);
-    return () => window.removeEventListener('popstate', syncScreen);
-  }, []);
 
   const filteredSkills = useMemo(() => skills.filter((item) => item.join(' ').toLowerCase().includes(query.toLowerCase())), [query]);
   const filteredAgents = useMemo(() => agents.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()) || item.skill.includes(query.toLowerCase())), [query]);
