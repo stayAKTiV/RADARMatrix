@@ -93,6 +93,8 @@ jobs:
         run: npm run test:workforce
       - name: Continuous operations tests (heartbeats, backlog/DLQ, idempotent health checks, incidents)
         run: npm run test:continuous-ops
+      - name: Data-metrics tutoring engine tests (daily loop, founder-fed sources, idempotent cycles)
+        run: npm run test:tutoring
       - name: Bundled registry parity check
         run: node scripts/bundle-worker-registries.mjs --check
 

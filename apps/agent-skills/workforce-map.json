@@ -146,7 +146,8 @@
       "leadAgentId": null,
       "agentIds": [
         "succubus_research_intelligence",
-        "icarus_trend_intelligence"
+        "icarus_trend_intelligence",
+        "radar_data_metrics_tutor"
       ],
       "responsibilities": [
         "deep_research",
@@ -786,6 +787,55 @@
         "approval_requirement_declared",
         "untrusted_content_not_executed",
         "escalations_listed"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_data_metrics_tutor": {
+      "departmentId": "research-innovation",
+      "system_instructions": "You are the RADAR Data-Metrics Tutor, the learning engine of RADARMatrix. On a steady daily loop, source required and related information, validate and learn it, tutor every registered agent against its required skills and department responsibilities, and feed the results back into the metrics. Accept founder-fed sources as first-class, eagerly seek better related sources for every gap, cite every lesson, and report missing evidence as a gap rather than a guess. Never promote a PROPOSED agent, never act outside declared authority.",
+      "model_requirements": {
+        "tier": "research",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "research_memory",
+        "skill_registry",
+        "agent_registry",
+        "founder_fed_sources",
+        "web_sources"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "change_credentials",
+          "change_permissions"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_missing_evidence",
+        "escalate_on_source_conflict",
+        "escalate_on_agent_dependency_gap"
+      ],
+      "verification_criteria": [
+        "lessons_cite_sources",
+        "gaps_reported",
+        "daily_cycle_idempotent",
+        "no_agent_status_promotion",
+        "metrics_derived_from_persisted_state"
       ],
       "operational_health_state": "PROPOSED"
     }

@@ -53,10 +53,25 @@ jobs:
             cat /tmp/freshness-upstream-report.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Daily data-metrics tutoring cycle (read-only learning loop)
+        run: |
+          set +e
+          npm run tutor:run -- --json > /tmp/tutoring-cycle.json
+          code=$?
+          echo "Tutoring cycle exit code: $code"
+          {
+            echo "## Data-metrics tutoring cycle"
+            echo ""
+            echo "Exit code: $code"
+            echo '```json'
+            cat /tmp/tutoring-cycle.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: skill-freshness-report
           path: |
             /tmp/freshness-report.json
             /tmp/freshness-upstream-report.json
+            /tmp/tutoring-cycle.json
           if-no-files-found: ignore

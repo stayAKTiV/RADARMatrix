@@ -227,6 +227,20 @@
       "syncState": "ACTIVE",
       "deprecated": false,
       "lastSyncedAt": "2026-12-18T18:45:00.000Z"
+    },
+    {
+      "id": "data-metrics-tutoring-engine",
+      "name": "Data-Metrics Tutoring Engine",
+      "description": "Continuous daily learning loop: sources required and related information, learns it, tutors every registered agent and feeds the results back into the metrics. Accepts founder-fed sources and eagerly seeks better related sources.",
+      "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "localExtension": true,
+      "version": "1.0.0",
+      "sourceRepository": "https://github.com/stayAKTiV/RADARMatrix",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-19T00:00:00.000Z"
     }
   ],
   "agents": [
@@ -251,7 +265,8 @@
         "agent-continuation",
         "immersive-image-animation",
         "radar-repo-operations",
-        "radarmatrix-systems-architect"
+        "radarmatrix-systems-architect",
+        "data-metrics-tutoring-engine"
       ],
       "categories": [
         "master_agent"

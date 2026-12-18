@@ -41,6 +41,7 @@ const failing = suites.filter((s) => s.failed > 0);
 const deferred = [
   'Phase F: real model-driven execution of workforce agents (provider invocation) — not part of this milestone',
   'Phase G: Cloudflare Cron trigger for the scheduled health check — remains disabled until separate activation approval',
+  'Data-metrics tutoring engine: live web fetching of founder-fed URLs and automatic ingestion of new sources — the daily loop runs on supplied sources and emits next-cycle queries; fetching is a separate authorized step',
   'Staging deployment of this branch — requires separate authorization',
 ];
 

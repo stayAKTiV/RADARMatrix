@@ -1445,6 +1445,112 @@
       "created_at": "2026-12-19T00:00:00.000Z",
       "updated_at": "2026-12-19T00:00:00.000Z",
       "existingRegistryId": "radar_social_intelligence"
+    },
+    {
+      "id": "radar_data_metrics_tutor",
+      "name": "RADAR Data-Metrics Tutor",
+      "version": "1.0.0",
+      "description": "Tutoring engine agent that runs the daily learning loop: sources required and related information, learns it, tutors every registered agent and feeds the results back into the metrics.",
+      "mission": "Keep every registered RADARMatrix agent current by sourcing, learning, tutoring and measuring on a steady daily loop, accepting founder-fed sources and eagerly seeking better related sources.",
+      "parent": "radar_master_intelligence",
+      "domain": "learning",
+      "responsibilities": [
+        "daily_source_discovery",
+        "source_validation",
+        "knowledge_synthesis",
+        "agent_tutoring",
+        "metrics_feedback",
+        "gap_detection"
+      ],
+      "capabilities": [
+        "research",
+        "source_verification",
+        "synthesis",
+        "tutoring"
+      ],
+      "skills": [
+        "data-metrics-tutoring-engine",
+        "market-intelligence",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "research",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "cycleId",
+          "lessons",
+          "metrics"
+        ],
+        "properties": {
+          "cycleId": {
+            "type": "string"
+          },
+          "lessons": {
+            "type": "array"
+          },
+          "metrics": {
+            "type": "object"
+          },
+          "nextQueries": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "learning",
+          "metrics"
+        ],
+        "keywords": [
+          "tutor",
+          "tutoring",
+          "data metrics",
+          "learn",
+          "daily",
+          "sources",
+          "train agents"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement",
+          "idempotent_daily_cycle"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-19T00:00:00.000Z",
+      "updated_at": "2026-12-19T00:00:00.000Z"
     }
   ],
   "capabilitySkills": [

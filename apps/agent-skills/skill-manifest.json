@@ -9,12 +9,12 @@
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 17,
+    "skills": 18,
     "workflows": 15,
     "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 47
+    "total": 48
   },
   "skills": [
     {
@@ -152,6 +152,14 @@
       "sourcePath": "skills/radar-sonic-engine/SKILL.md",
       "sha256": "4ce4946c45a8cce08347f346b5a5945745cd3aaabbea93183be013c06fe772ee",
       "bytes": 10072
+    },
+    {
+      "id": "data-metrics-tutoring-engine",
+      "name": "Data-Metrics Tutoring Engine",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "sha256": "0f5bba663ba123b1c392fe1411c48fd20ca92f3cf88f99d22a5830965601ab80",
+      "bytes": 3212
     }
   ],
   "workflows": [

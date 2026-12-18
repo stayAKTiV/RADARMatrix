@@ -1450,6 +1450,112 @@ export const agentRegistry = {
       "created_at": "2026-12-19T00:00:00.000Z",
       "updated_at": "2026-12-19T00:00:00.000Z",
       "existingRegistryId": "radar_social_intelligence"
+    },
+    {
+      "id": "radar_data_metrics_tutor",
+      "name": "RADAR Data-Metrics Tutor",
+      "version": "1.0.0",
+      "description": "Tutoring engine agent that runs the daily learning loop: sources required and related information, learns it, tutors every registered agent and feeds the results back into the metrics.",
+      "mission": "Keep every registered RADARMatrix agent current by sourcing, learning, tutoring and measuring on a steady daily loop, accepting founder-fed sources and eagerly seeking better related sources.",
+      "parent": "radar_master_intelligence",
+      "domain": "learning",
+      "responsibilities": [
+        "daily_source_discovery",
+        "source_validation",
+        "knowledge_synthesis",
+        "agent_tutoring",
+        "metrics_feedback",
+        "gap_detection"
+      ],
+      "capabilities": [
+        "research",
+        "source_verification",
+        "synthesis",
+        "tutoring"
+      ],
+      "skills": [
+        "data-metrics-tutoring-engine",
+        "market-intelligence",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "research",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "cycleId",
+          "lessons",
+          "metrics"
+        ],
+        "properties": {
+          "cycleId": {
+            "type": "string"
+          },
+          "lessons": {
+            "type": "array"
+          },
+          "metrics": {
+            "type": "object"
+          },
+          "nextQueries": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "learning",
+          "metrics"
+        ],
+        "keywords": [
+          "tutor",
+          "tutoring",
+          "data metrics",
+          "learn",
+          "daily",
+          "sources",
+          "train agents"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement",
+          "idempotent_daily_cycle"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-19T00:00:00.000Z",
+      "updated_at": "2026-12-19T00:00:00.000Z"
     }
   ],
   "capabilitySkills": [
@@ -1769,6 +1875,20 @@ export const routingRegistry = {
       "syncState": "ACTIVE",
       "deprecated": false,
       "lastSyncedAt": "2026-12-18T18:45:00.000Z"
+    },
+    {
+      "id": "data-metrics-tutoring-engine",
+      "name": "Data-Metrics Tutoring Engine",
+      "description": "Continuous daily learning loop: sources required and related information, learns it, tutors every registered agent and feeds the results back into the metrics. Accepts founder-fed sources and eagerly seeks better related sources.",
+      "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "localExtension": true,
+      "version": "1.0.0",
+      "sourceRepository": "https://github.com/stayAKTiV/RADARMatrix",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-19T00:00:00.000Z"
     }
   ],
   "agents": [
@@ -1793,7 +1913,8 @@ export const routingRegistry = {
         "agent-continuation",
         "immersive-image-animation",
         "radar-repo-operations",
-        "radarmatrix-systems-architect"
+        "radarmatrix-systems-architect",
+        "data-metrics-tutoring-engine"
       ],
       "categories": [
         "master_agent"
@@ -3692,7 +3813,8 @@ export const workforceMap = {
       "leadAgentId": null,
       "agentIds": [
         "succubus_research_intelligence",
-        "icarus_trend_intelligence"
+        "icarus_trend_intelligence",
+        "radar_data_metrics_tutor"
       ],
       "responsibilities": [
         "deep_research",
@@ -4332,6 +4454,55 @@ export const workforceMap = {
         "approval_requirement_declared",
         "untrusted_content_not_executed",
         "escalations_listed"
+      ],
+      "operational_health_state": "PROPOSED"
+    },
+    "radar_data_metrics_tutor": {
+      "departmentId": "research-innovation",
+      "system_instructions": "You are the RADAR Data-Metrics Tutor, the learning engine of RADARMatrix. On a steady daily loop, source required and related information, validate and learn it, tutor every registered agent against its required skills and department responsibilities, and feed the results back into the metrics. Accept founder-fed sources as first-class, eagerly seek better related sources for every gap, cite every lesson, and report missing evidence as a gap rather than a guess. Never promote a PROPOSED agent, never act outside declared authority.",
+      "model_requirements": {
+        "tier": "research",
+        "minContextTokens": 32000,
+        "preferredCapabilities": [
+          "long_context",
+          "structured_output"
+        ],
+        "fallbackAllowed": true
+      },
+      "knowledge_sources": [
+        "research_memory",
+        "skill_registry",
+        "agent_registry",
+        "founder_fed_sources",
+        "web_sources"
+      ],
+      "execution_policy": {
+        "mode": "prepare_only",
+        "autonomousActions": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "requiresApprovalFor": [
+          "publish",
+          "change_credentials",
+          "change_permissions"
+        ],
+        "maxRetries": 2,
+        "timeoutMs": 120000
+      },
+      "escalation_rules": [
+        "escalate_on_missing_evidence",
+        "escalate_on_source_conflict",
+        "escalate_on_agent_dependency_gap"
+      ],
+      "verification_criteria": [
+        "lessons_cite_sources",
+        "gaps_reported",
+        "daily_cycle_idempotent",
+        "no_agent_status_promotion",
+        "metrics_derived_from_persisted_state"
       ],
       "operational_health_state": "PROPOSED"
     }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "indexVersion": "1.1.0",
   "generation": 4,
-  "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability \u2014 resolution is read-only.",
+  "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability — resolution is read-only.",
   "upgradedAt": "2026-12-18T18:45:00.000Z",
   "upgradedFrom": "complete upstream skill and supporting-source integration at 817014a30926fdf24cda914dad692f395288b1fb",
   "cueTypes": [
@@ -668,6 +668,20 @@
       ],
       "summary": "Ingested technical documentation register (MDN, Tone.js, Howler.js, FFmpeg, Essentia, librosa, JUCE, RNNoise, SuperCollider) with licences, adoption status and verification dates.",
       "use": "Identify which technical references support implementation and their adoption status.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "skill-data-metrics-tutoring-engine",
+      "type": "repo-skill",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "tags": [
+        "LEARNING",
+        "METRICS",
+        "TUTORING",
+        "DAILY_LOOP"
+      ],
+      "summary": "Data-Metrics Tutoring Engine: daily loop that sources information, learns it, tutors every registered agent and feeds results back into the metrics.",
+      "use": "Retrieve the tutoring engine contract before running or extending the daily learning cycle.",
       "version": "1.0.0"
     }
   ]

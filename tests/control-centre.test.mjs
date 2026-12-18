@@ -73,7 +73,7 @@ export async function runAllTests() {
     assert.equal(overview.projects.registered, 1);
   });
   check('overview reports skills and integrations from canonical sources', () => {
-    assert.equal(overview.skills.total, 17);
+    assert.equal(overview.skills.total, 18);
     assert.ok(overview.integrations.total > 0);
     assert.equal(overview.integrations.operational, 0, 'no integration is operational without a live check');
   });
