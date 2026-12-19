@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from './CodeEditor';
+import { CommandPromptMark } from '../CommandPromptMark';
 import {
   basename,
   createSeedWorkspace,
@@ -317,7 +318,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
   return (
     <div className="ide-root" data-surface="matrix-ide">
       <div className="ide-activity" role="toolbar" aria-label="IDE activity bar">
-        <div className="ide-activity-brand" aria-hidden="true">◈</div>
+        <div className="ide-activity-brand" aria-hidden="true"><CommandPromptMark size={20} /></div>
         <button type="button" className="ide-activity-btn active" aria-label="Explorer" title="Explorer" onClick={() => setSidebarOpen(true)}>▤</button>
         <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}>⌕</button>
         <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}>▸_</button>

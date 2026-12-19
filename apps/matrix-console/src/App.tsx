@@ -27,12 +27,13 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NeuralBrain } from './neural/NeuralBrain';
+import { CommandPromptMark } from './CommandPromptMark';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
 // code-split: the console shell must not pay for the editor on first paint.
 const MatrixIDE = lazy(() => import('./ide/MatrixIDE').then((module) => ({ default: module.MatrixIDE })));
 
-type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo';
+type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo' | 'control';
 type Status = 'Implemented' | 'Connected' | 'Planned' | 'Unavailable' | 'Demo only';
 
 const nav: { id: Screen; label: string; icon: LucideIcon; group: string }[] = [
@@ -47,6 +48,19 @@ const nav: { id: Screen; label: string; icon: LucideIcon; group: string }[] = [
   { id: 'operator', label: 'Operator Screen', icon: Orbit, group: 'Future surfaces' },
   { id: 'cloud', label: 'Cloud Computer', icon: Cloud, group: 'Future surfaces' },
   { id: 'halo', label: 'Halo OS', icon: Hexagon, group: 'Future surfaces' },
+const nav: { id: Screen; label: string; icon: string; group: string }[] = [
+  { id: 'overview', label: 'Overview', icon: '◈', group: 'Workspace' },
+  { id: 'chat', label: 'RADAR Chat', icon: '✦', group: 'Workspace' },
+  { id: 'agents', label: 'Agent Network', icon: '◎', group: 'Workspace' },
+  { id: 'skills', label: 'Skills Library', icon: '⌘', group: 'Workspace' },
+  { id: 'knowledge', label: 'Knowledge Centre', icon: '▤', group: 'Workspace' },
+  { id: 'tasks', label: 'Task Centre', icon: '✓', group: 'Workspace' },
+  { id: 'ide', label: 'Matrix IDE', icon: '⌺_', group: 'Workspace' },
+  { id: 'connections', label: 'Connections', icon: '⌁', group: 'System' },
+  { id: 'control', label: 'Control Centre', icon: '⌘', group: 'System' },
+  { id: 'operator', label: 'Operator Screen', icon: '◌', group: 'Future surfaces' },
+  { id: 'cloud', label: 'Cloud Computer', icon: '▣', group: 'Future surfaces' },
+  { id: 'halo', label: 'Halo OS', icon: '◉', group: 'Future surfaces' },
 ];
 
 const agents = [
@@ -127,6 +141,10 @@ function App() {
       <div className="workspace-card"><div className="status-ring" /><div><small>WORKSPACE</small><strong>RADARCharts / Demo</strong></div><span><ChevronDown size={14} /></span></div>
       <nav>{(['Workspace', 'System', 'Future surfaces'] as const).map((group) => <div className="nav-group" key={group}><p>{group}</p>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => go(item.id)}><b><item.icon size={16} strokeWidth={1.5} /></b><span>{item.label}</span>{item.id === 'tasks' && <em>03</em>}</button>)}</div>)}</nav>
       <div className="sidebar-foot"><div className="truth-note"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></div><div className="profile"><div className="avatar">RM</div><div><strong>RADARCharts</strong><small>Owner workspace</small></div><span><MoreHorizontal size={16} /></span></div></div>
+      <div className="brand-lockup"><div className="radar-mark" aria-hidden="true"><CommandPromptMark /></div><div><strong>RADAR<span>MATRIX</span></strong><small>OPERATING ENVIRONMENT</small></div></div>
+      <div className="workspace-card"><div className="status-ring" /><div><small>WORKSPACE</small><strong>RADARCharts / Demo</strong></div><span>⌄</span></div>
+      <nav>{(['Workspace', 'System', 'Future surfaces'] as const).map((group) => <div className="nav-group" key={group}><p>{group}</p>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => go(item.id)}><b>{item.icon}</b><span>{item.label}</span>{item.id === 'tasks' && <em>03</em>}</button>)}</div>)}</nav>
+      <div className="sidebar-foot"><div className="truth-note"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></div><div className="profile"><div className="avatar">RM</div><div><strong>RADARCharts</strong><small>Owner workspace</small></div><span>•••</span></div></div>
     </aside>
 
     <main className="main-content">
@@ -139,6 +157,7 @@ function App() {
         {screen === 'knowledge' && <Knowledge />}
         {screen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
         {screen === 'connections' && <Connections />}
+        {screen === 'control' && <ControlCentre />}
         {future[screen] && <FutureScreen {...future[screen]} />}
       </div>
     </main>

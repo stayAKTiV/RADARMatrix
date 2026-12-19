@@ -66,11 +66,11 @@ function validateInput(agent, input) {
 /**
  * Create a runtime adapter for one agent.
  */
-function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), auditLog = eco.createAuditLog(), memoryStore = null, catalogueData = null, modelOptions = {} } = {}) {
+function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), auditLog = eco.createAuditLog(), memoryStore = null, catalogueData = null, skillRegistry = null, modelOptions = {} } = {}) {
   const agent = eco.getAgent(agentId, registry);
   const store = memoryStore || createMemoryStore({ registry, auditLog });
-  const skillRegistry = eco.loadSkillRegistry();
-  const skillIds = new Set((skillRegistry.skills || []).map((s) => s.id));
+  const skills = skillRegistry || eco.loadSkillRegistry();
+  const skillIds = new Set((skills.skills || []).map((s) => s.id));
   const cat = catalogueData || catalogue.loadCatalogue();
 
   function audit(event) {
@@ -128,7 +128,7 @@ function createAgentAdapter(agentId, { registry = eco.loadAgentRegistry(), audit
     const resolvedSkills = [];
     for (const skillId of agent.skills || []) {
       try {
-        const { skill } = eco.resolveSkill(skillId);
+        const { skill } = eco.resolveSkill(skillId, skills);
         resolvedSkills.push({ id: skill.id, name: skill.name });
       } catch (error) {
         audit({ type: 'agent.plan.failed', code: error.code || 'SKILL_UNRESOLVED', skillId });
@@ -255,7 +255,7 @@ function createAdapterRegistry(options = {}) {
   const memoryStore = options.memoryStore || createMemoryStore({ registry, auditLog });
   const adapters = new Map();
   for (const agent of registry.agents || []) {
-    adapters.set(agent.id, createAgentAdapter(agent.id, { registry, auditLog, memoryStore, catalogueData: options.catalogueData, modelOptions: options.modelOptions }));
+    adapters.set(agent.id, createAgentAdapter(agent.id, { registry, auditLog, memoryStore, catalogueData: options.catalogueData, skillRegistry: options.skillRegistry, modelOptions: options.modelOptions }));
   }
   return {
     list() { return [...adapters.values()].map((a) => a.describe()); },

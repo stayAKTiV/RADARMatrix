@@ -31,6 +31,7 @@ const eco = require('./agent-ecosystem.cjs');
 const catalogue = require('./integration-catalogue.cjs');
 const skillImport = require('./skill-import.cjs');
 const modelProvider = require('./model-provider.cjs');
+const skillSync = require('./skill-sync.cjs');
 
 const AGENT_SKILLS_ROOT = resolve(__dirname, '../../../agent-skills');
 const MANIFEST_PATH = resolve(AGENT_SKILLS_ROOT, 'skill-manifest.json');
@@ -205,13 +206,32 @@ function modelProviderStatus({ catalogueData = catalogue.loadCatalogue(), env = 
   };
 }
 
-function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry(), manifest = loadManifest(), catalogueData = catalogue.loadCatalogue(), liveChecks = {}, importRecords = [], approvalLedger = null, env = process.env } = {}) {
+/**
+ * Synchronization health for the dashboard. Reads the freshness report from
+ * the skill-sync engine. When an upstream checkout is supplied (sourceRoot),
+ * freshness is hash-compared against it; otherwise the report honestly says
+ * the upstream comparison was NOT_CHECKED and shows repository-internal
+ * consistency only. No credential values are ever read or returned.
+ */
+function syncStatus({ sourceRoot = null, freshnessReport = null } = {}) {
+  const report = freshnessReport || skillSync.buildFreshnessReport({ sourceRoot });
+  return {
+    generatedAt: report.generatedAt,
+    upstream: report.upstream,
+    skills: report.skills,
+    agents: report.agents,
+    failures: report.failures,
+  };
+}
+
+function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = eco.loadSkillRegistry(), manifest = loadManifest(), catalogueData = catalogue.loadCatalogue(), liveChecks = {}, importRecords = [], approvalLedger = null, env = process.env, syncSourceRoot = null, freshnessReport = null } = {}) {
   const agents = agentStatuses({ registry, skillRegistry });
   const skills = skillStatuses({ skillRegistry, manifest });
   const integrations = integrationStatuses({ catalogueData, liveChecks });
   const approvals = approvalLedger ? approvalLedger.pending() : pendingApprovals({ importRecords });
   const provider = modelProviderStatus({ catalogueData, env, liveCheck: liveChecks[modelProvider.CATALOGUE_RECORD_ID] || null });
   const decisions = approvalLedger && typeof approvalLedger.decisions === 'function' ? approvalLedger.decisions() : [];
+  const sync = syncStatus({ sourceRoot: syncSourceRoot, freshnessReport });
   const statusCounts = {};
   for (const a of agents) statusCounts[a.status] = (statusCounts[a.status] || 0) + 1;
   return {
@@ -222,6 +242,7 @@ function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = 
     pendingApprovals: approvals,
     approvalDecisions: decisions,
     modelProvider: provider,
+    sync,
     summary: {
       agentCount: agents.length,
       agentStatusCounts: statusCounts,
@@ -230,6 +251,8 @@ function buildAdminStatus({ registry = eco.loadAgentRegistry(), skillRegistry = 
       integrationCount: integrations.length,
       integrationsOperational: integrations.filter((i) => i.operational).length,
       pendingApprovalCount: approvals.length,
+      skillsOutdated: sync.skills.outdated,
+      agentsNeedingUpdate: sync.agents.needingUpdate.length,
     },
   };
 }
@@ -242,5 +265,6 @@ module.exports = {
   pendingApprovals,
   createApprovalLedger,
   modelProviderStatus,
+  syncStatus,
   buildAdminStatus,
 };

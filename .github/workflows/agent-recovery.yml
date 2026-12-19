@@ -1,0 +1,57 @@
+name: Agent Recovery
+
+# Manual, owner-triggered recovery operations against LOCAL file-backed
+# stores in the CI checkout only. There is no production target, no network
+# access and no arbitrary command execution: the operation is allowlisted in
+# scripts/agent-recovery.mjs and inputs are passed via env vars as quoted
+# arguments, never interpolated into shell.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Recovery operation (allowlisted; "none" does nothing)
+        required: true
+        type: choice
+        options:
+          - none
+          - recover-leases
+          - list-review
+          - dead-letters
+      queue_path:
+        description: Local task queue file path (required for recover-leases and dead-letters)
+        required: false
+        type: string
+        default: ''
+      inbox_path:
+        description: Local webhook inbox file path (required for list-review)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    name: Allowlisted local recovery operation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run allowlisted recovery operation
+        env:
+          OPERATION: ${{ inputs.operation }}
+          QUEUE_PATH: ${{ inputs.queue_path }}
+          INBOX_PATH: ${{ inputs.inbox_path }}
+        run: |
+          if [ "$OPERATION" = "none" ]; then
+            echo "No recovery operation requested."
+            exit 0
+          fi
+          cmd=(node scripts/agent-recovery.mjs --operation "$OPERATION")
+          if [ -n "$QUEUE_PATH" ]; then cmd+=(--queue "$QUEUE_PATH"); fi
+          if [ -n "$INBOX_PATH" ]; then cmd+=(--inbox "$INBOX_PATH"); fi
+          "${cmd[@]}"

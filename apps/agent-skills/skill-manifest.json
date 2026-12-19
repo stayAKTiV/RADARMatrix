@@ -5,16 +5,16 @@
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
+    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 15,
+    "skills": 18,
     "workflows": 15,
-    "references": 4,
+    "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 39
+    "total": 48
   },
   "skills": [
     {
@@ -114,6 +114,14 @@
       "bytes": 6291
     },
     {
+      "id": "immersive-image-animation",
+      "name": "Immersive Image Animation",
+      "file": "skills/immersive-image-animation/SKILL.md",
+      "sourcePath": "skills/immersive-image-animation/SKILL.md",
+      "sha256": "513879f1dbc751a44dc7c3de0fca6eb041229e414096b2e611c8669b689875c7",
+      "bytes": 5002
+    },
+    {
       "id": "radar-master-agent",
       "name": "RADAR Master Agent",
       "file": "skills/radar-master-agent.md",
@@ -136,6 +144,22 @@
       "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
       "sha256": "23a5d05f82d93681589f088802953e217de8c81069901de5655483daf4f10cb1",
       "bytes": 1737
+    },
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine Intelligence",
+      "file": "skills/radar-sonic-engine/SKILL.md",
+      "sourcePath": "skills/radar-sonic-engine/SKILL.md",
+      "sha256": "4ce4946c45a8cce08347f346b5a5945745cd3aaabbea93183be013c06fe772ee",
+      "bytes": 10072
+    },
+    {
+      "id": "data-metrics-tutoring-engine",
+      "name": "Data-Metrics Tutoring Engine",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "sha256": "6e4b431a6bdc3d46ce3843bef67dabd55787a6663642c77940c9c31c88fbca6a",
+      "bytes": 3515
     }
   ],
   "workflows": [
@@ -269,6 +293,42 @@
       "sourcePath": "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md",
       "sha256": "ee17d2b700c7623dfdb08468b414c5ae2be2fd382d92f8eaec97e5cdd4494053",
       "bytes": 1494
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/audio-engineering.md",
+      "sourcePath": "skills/radar-sonic-engine/references/audio-engineering.md",
+      "sha256": "2f9a914110da5a4d5ff5ebd432958c3bcb13c0258392daf683653e2c17081cd4",
+      "bytes": 1857
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "sourcePath": "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "sha256": "2bd7f2b61b29f73aa2368a9a477fe3b3f75ca7c78561e3beba64a5fddc2746e7",
+      "bytes": 1841
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "sourcePath": "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "sha256": "f37beac0fb83c42e7365fdce8a8cab6651f9c188281a1d5c207866192faea827",
+      "bytes": 2420
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/audio-analysis.md",
+      "sourcePath": "skills/radar-sonic-engine/references/audio-analysis.md",
+      "sha256": "39a51e5dcb59716cf456a63784e454b473bcfb994179149f76ba19d8339ca2f3",
+      "bytes": 1624
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/production-knowledge.md",
+      "sourcePath": "skills/radar-sonic-engine/references/production-knowledge.md",
+      "sha256": "e8913ee03121dd75352418e9fa19100eb210dca8fd75acd5aa7046ffc620afbf",
+      "bytes": 1764
+    },
+    {
+      "file": "skills/radar-sonic-engine/references/technical-sources.md",
+      "sourcePath": "skills/radar-sonic-engine/references/technical-sources.md",
+      "sha256": "3185d4387a5a62b72603c3edd76e6ef7b1b6d4bcae59edb614b66322f0b789cc",
+      "bytes": 3833
     }
   ],
   "handoffTemplates": [
@@ -295,8 +355,8 @@
     {
       "file": "source/radar-vibe-queue/queue.json",
       "sourcePath": "source/radar-vibe-queue/queue.json",
-      "sha256": "24299db717e702dd10e3bfee789f6c078443418574e22ee12b623770d91e9aa3",
-      "bytes": 5403
+      "sha256": "91864768d66d26d4e0d4100b38398feddd5509a229fdd73921aff95cc5aa1e7c",
+      "bytes": 5452
     },
     {
       "file": "source/radar-vibe-queue/SKILL-AUDIT.md",

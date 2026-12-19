@@ -79,6 +79,12 @@
   color: var(--ide-gold);
   font-size: 15px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 14px rgba(5, 5, 5, 0.4);
+  border-radius: 6px;
+  background: #050505;
+  border: 1px solid #31d158;
+  color: #31d158;
+  font-size: 15px;
+  box-shadow: 0 0 0 1px rgba(49, 209, 88, 0.08), 0 4px 14px rgba(5, 5, 5, 0.4);
 }
 
 .ide-activity-btn {

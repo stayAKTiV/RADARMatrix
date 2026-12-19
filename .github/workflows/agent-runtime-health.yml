@@ -1,0 +1,40 @@
+name: Agent Runtime Health
+
+# Supplementary scheduled + manual runtime health report. Reports ACTUAL
+# local store state honestly (NOT_CONFIGURED when no stores are wired); it is
+# a diagnostic, not a production health signal. Production health requires
+# the Cloudflare deployment and Control Centre milestone.
+
+on:
+  schedule:
+    - cron: '29 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Agent runtime health report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+      - name: Runtime health report (local stores)
+        run: |
+          npm run health:agent-runtime -- --json | tee /tmp/runtime-health.json
+          {
+            echo "## Agent runtime health"
+            echo '```json'
+            cat /tmp/runtime-health.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-runtime-health
+          path: /tmp/runtime-health.json
+          if-no-files-found: ignore
