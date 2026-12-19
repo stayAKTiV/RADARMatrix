@@ -68,70 +68,23 @@ import {
   TOOL_REGISTRY,
 } from "../apps/mcp-server/src/chatgpt-app-contract.ts";
 import { setMembershipState, TEST_REGISTRY } from "./server-authority.helper.mjs";
-
-const NOW = 1_000_000;
-const W = "w_prod";
-const ACTOR = "user_editor";
-const AGENT = "agent_specialist_1";
+import {
+  NOW,
+  W,
+  ACTOR,
+  AGENT,
+  trustedActor,
+  createBaseGrantInput,
+  baseCheck,
+} from "./delegation-test.helper.mjs";
+import { createTestSuite } from "./test-suite.helper.mjs";
 const SECRET = "m2-2-1-correction-suite-integrity-secret-0123456789";
 const INTEGRITY = createGrantIntegrityService(SECRET);
 assert.ok(INTEGRITY, "integrity service must construct");
 
-/**
- * Mints a trusted actor context through the SERVER-BOUND membership
- * provider (M2.2.2): the fixture state IS the test's server-side
- * membership data; the provider itself is never an argument.
- */
-function trustedActor(role, opts) {
-  const o = opts || {};
-  setMembershipState({
-    actor: o.actor || ACTOR,
-    workspace: o.workspace || W,
-    role,
-    rawRole: o.rawRole,
-    isMember: o.isMember,
-    getRole: o.getRole,
-  });
-  return createTrustedActorContext({
-    caller_id: o.actor || ACTOR,
-    workspace_id: o.workspace || W,
-  });
-}
-
-function baseGrantInput(overrides) {
-  return Object.assign(
-    {
-      grant_id: "grant_1",
-      agent_id: AGENT,
-      allowed_tools: ["radar.search"],
-      allowed_actions: ["read"],
-      ttl_seconds: 600,
-      max_uses: 1,
-      actor: trustedActor("editor"),
-    },
-    overrides || {},
-  );
-}
-
-function baseCheck(overrides) {
-  return Object.assign(
-    { agent_id: AGENT, workspace_id: W, tool: "radar.search", action: "read" },
-    overrides || {},
-  );
-}
-
-const tests = [];
-/**
- * Registers a test. `options.skip` carries a human-readable reason when
- * the test cannot be meaningfully executed in the current environment.
- * The harness reports such a test as SKIPPED (never as passed) and
- * prints the reason, so the coverage gap stays auditable instead of
- * being silently absorbed into a green run.
- */
-function test(name, fn, options) {
-  const opts = options || {};
-  tests.push({ name, fn, skip: opts.skip || null });
-}
+const baseGrantInput = createBaseGrantInput();
+const { test, runAllTests } = createTestSuite("M2.2.1 security correction tests", { includeSkipped: true });
+export { runAllTests };
 
 /**
  * True when this process runs as root (uid 0).
@@ -854,42 +807,6 @@ test("E: the concurrent multi-instance limitation is explicitly documented in th
   assert.ok(source.includes("NOT a transactional distributed membership"), "the single-instance boundary must be documented");
   assert.ok(source.includes("TORN writes") && source.includes("LOST writes"), "atomic rename must not be overclaimed");
 });
-
-// ---------------------------------------------------------------------------
-// Harness (M1a/M2 convention): failures propagate to the exit code.
-// The runner awaits this suite, so async denial tests are verified
-// exactly like sync ones.
-// ---------------------------------------------------------------------------
-export async function runAllTests() {
-  let failed = 0;
-  let passed = 0;
-  let skipped = 0;
-  for (const { name, fn, skip } of tests) {
-    if (skip) {
-      skipped += 1;
-      console.log("  ○ " + name + " — SKIPPED: " + skip);
-      continue;
-    }
-    try {
-      await fn();
-      passed += 1;
-      console.log("  ✓ " + name);
-    } catch (error) {
-      failed += 1;
-      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
-    }
-  }
-  console.log(
-    "\nM2.2.1 security correction tests: " +
-      passed +
-      " passed, " +
-      failed +
-      " failed, " +
-      skipped +
-      " skipped",
-  );
-  return { failed, passed, skipped };
-}
 
 if (import.meta.url === "file://" + process.argv[1]) {
   const { failed } = await runAllTests();

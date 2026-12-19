@@ -54,11 +54,15 @@ import {
   TEST_REGISTRY,
   testMembershipProvider,
 } from "./server-authority.helper.mjs";
-
-const NOW = 1_000_000;
-const W = "w_prod";
-const ACTOR = "user_editor";
-const AGENT = "agent_specialist_1";
+import {
+  NOW,
+  W,
+  ACTOR,
+  AGENT,
+  trustedActor,
+  createBaseGrantInput,
+} from "./delegation-test.helper.mjs";
+import { createTestSuite } from "./test-suite.helper.mjs";
 const SECRET = "m2-2-3-authority-hardening-suite-integrity-secret-0123456789";
 const INTEGRITY = createGrantIntegrityService(SECRET);
 assert.ok(INTEGRITY, "integrity service must construct");
@@ -77,39 +81,9 @@ function childScenario(scenario) {
   return JSON.parse(line.slice("RESULT:".length));
 }
 
-/** State-based trusted-actor mint (same convention as the M2.2.2 suite). */
-function trustedActor(role, opts) {
-  const o = opts || {};
-  setMembershipState({
-    actor: o.actor || ACTOR,
-    workspace: o.workspace || W,
-    role,
-    rawRole: o.rawRole,
-    isMember: o.isMember,
-    getRole: o.getRole,
-  });
-  return createTrustedActorContext({ caller_id: o.actor || ACTOR, workspace_id: o.workspace || W });
-}
-
-function baseGrantInput(overrides) {
-  return Object.assign(
-    {
-      grant_id: "grant_m223",
-      agent_id: AGENT,
-      allowed_tools: ["radar.search"],
-      allowed_actions: ["read"],
-      ttl_seconds: 600,
-      max_uses: 1,
-      actor: trustedActor("editor"),
-    },
-    overrides || {},
-  );
-}
-
-const tests = [];
-function test(name, fn) {
-  tests.push({ name, fn });
-}
+const baseGrantInput = createBaseGrantInput({ grantId: "grant_m223" });
+const { test, runAllTests } = createTestSuite("M2.2.3 authority-hardening tests");
+export { runAllTests };
 
 // ---------------------------------------------------------------------------
 // A — Initialization provenance.
@@ -434,26 +408,6 @@ test("C7: unknown tools remain denied", () => {
     null,
   );
 });
-
-// ---------------------------------------------------------------------------
-// Harness (M1a/M2 convention): failures propagate to the exit code.
-// ---------------------------------------------------------------------------
-export async function runAllTests() {
-  let failed = 0;
-  let passed = 0;
-  for (const { name, fn } of tests) {
-    try {
-      await fn();
-      passed += 1;
-      console.log("  ✓ " + name);
-    } catch (error) {
-      failed += 1;
-      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
-    }
-  }
-  console.log("\nM2.2.3 authority-hardening tests: " + passed + " passed, " + failed + " failed");
-  return { failed, passed };
-}
 
 if (import.meta.url === "file://" + process.argv[1]) {
   const { failed } = await runAllTests();

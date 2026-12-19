@@ -68,12 +68,16 @@ import {
 import {
   TOOL_REGISTRY,
 } from "../apps/mcp-server/src/chatgpt-app-contract.ts";
-import { setMembershipState } from "./server-authority.helper.mjs";
-
-const W = "w_prod";
-const ACTOR = "user_editor";
-const AGENT = "agent_specialist_1";
-const NOW = 1_000_000;
+import {
+  NOW,
+  W,
+  ACTOR,
+  AGENT,
+  trustedActor,
+  createBaseGrantInput,
+  baseCheck,
+} from "./delegation-test.helper.mjs";
+import { createTestSuite } from "./test-suite.helper.mjs";
 
 /** Server-held test secret (>= 32 chars per the entropy policy). */
 const INTEGRITY_SECRET =
@@ -101,54 +105,9 @@ function fabricatedProvider(role, opts) {
   };
 }
 
-/**
- * Mints a RUNTIME-BRANDED trusted actor context (the only legal way),
- * pointing the SERVER-BOUND trusted membership provider (the test's
- * own server-side fixture state) at the requested role/actor/workspace.
- * The provider itself is NEVER an argument (M2.2.2).
- */
-function trustedActor(role, opts) {
-  const o = opts || {};
-  setMembershipState({
-    actor: o.actor || ACTOR,
-    workspace: o.workspace || W,
-    role,
-    rawRole: o.rawRole,
-    isMember: o.isMember,
-    getRole: o.getRole,
-  });
-  return createTrustedActorContext({
-    caller_id: o.actor || ACTOR,
-    workspace_id: o.workspace || W,
-  });
-}
-
-function baseGrantInput(overrides) {
-  return Object.assign(
-    {
-      grant_id: "grant_1",
-      agent_id: AGENT,
-      allowed_tools: ["radar.search"],
-      allowed_actions: ["read"],
-      ttl_seconds: 600,
-      max_uses: 2,
-      actor: trustedActor("editor"),
-    },
-    overrides || {},
-  );
-}
-
-function baseCheck(overrides) {
-  return Object.assign(
-    { agent_id: AGENT, workspace_id: W, tool: "radar.search", action: "read" },
-    overrides || {},
-  );
-}
-
-const tests = [];
-function test(name, fn) {
-  tests.push({ name, fn });
-}
+const baseGrantInput = createBaseGrantInput({ maxUses: 2 });
+const { test, runAllTests } = createTestSuite("Delegation & approval tests");
+export { runAllTests };
 
 // ---------------------------------------------------------------------------
 // M2.2/M2.2.1/M2.2.2: derived actor authority — never caller-supplied,
@@ -639,27 +598,7 @@ test("M2.2: atomic redemption — claim() is a check-and-set, second claim loses
   assert.equal(red.size(), 1);
 });
 
-// ---------------------------------------------------------------------------
-// Harness (M1a/M2 convention): failures propagate to the exit code.
-// ---------------------------------------------------------------------------
-export function runAllTests() {
-  let failed = 0;
-  let passed = 0;
-  for (const { name, fn } of tests) {
-    try {
-      fn();
-      passed += 1;
-      console.log("  ✓ " + name);
-    } catch (error) {
-      failed += 1;
-      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
-    }
-  }
-  console.log("\nDelegation & approval tests: " + passed + " passed, " + failed + " failed");
-  return { failed, passed };
-}
-
 if (import.meta.url === "file://" + process.argv[1]) {
-  const { failed } = runAllTests();
+  const { failed } = await runAllTests();
   process.exit(failed > 0 ? 1 : 0);
 }

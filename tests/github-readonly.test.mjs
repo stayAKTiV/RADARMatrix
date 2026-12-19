@@ -48,6 +48,7 @@ import {
   generateEd25519KeyPair,
 } from "../apps/mcp-server/src/auth/token-service.ts";
 import { setMembershipState, TEST_REGISTRY } from "./server-authority.helper.mjs";
+import { createTestSuite } from "./test-suite.helper.mjs";
 
 const W = "w_prod";
 const AGENT = "agent_github_reader_1";
@@ -141,10 +142,8 @@ function okConfig(overrides) {
   return { config, transport };
 }
 
-const tests = [];
-function test(name, fn) {
-  tests.push({ name, fn });
-}
+const { test, runAllTests } = createTestSuite("GitHub read-only runtime adapter tests");
+export { runAllTests };
 
 test("all M3 operations are present in the server-bound test registry as read-only viewer tools", () => {
   for (const operation of RUNTIME_TOOLS) {
@@ -670,26 +669,6 @@ test("describe() lists the exact allowlisted capabilities", () => {
   assert.equal(d.status, "connected");
   assert.deepEqual(d.capabilities, Object.keys(GITHUB_READONLY_OPERATIONS).sort());
 });
-
-// ---------------------------------------------------------------------------
-// Harness (M1a/M2/M3 convention): failures propagate to the exit code.
-// ---------------------------------------------------------------------------
-export async function runAllTests() {
-  let failed = 0;
-  let passed = 0;
-  for (const { name, fn } of tests) {
-    try {
-      await fn();
-      passed += 1;
-      console.log("  ✓ " + name);
-    } catch (error) {
-      failed += 1;
-      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
-    }
-  }
-  console.log("\nGitHub read-only runtime adapter tests: " + passed + " passed, " + failed + " failed");
-  return { failed, passed };
-}
 
 if (import.meta.url === "file://" + process.argv[1]) {
   const { failed } = await runAllTests();
