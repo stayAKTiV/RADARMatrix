@@ -226,25 +226,27 @@ export async function runAllTests() {
     assert.equal(noProvider.code, 'NO_PROVIDER_AVAILABLE');
   });
 
-  // --- live keyless call (network) --------------------------------------
+  // --- live keyless call (network; explicit opt-in required) ------------
   // Proves the wiring reaches a real endpoint with no credential. If the
   // sandbox has no network the call is reported as skipped, not passed.
-  let live = 'skipped';
-  try {
-    const result = await chat({
-      providerId: 'ovhcloud-ai-endpoints',
-      model: 'Meta-Llama-3_3-70B-Instruct',
-      messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
-      maxTokens: 8,
-    });
-    assert.equal(result.keyless, true);
-    assert.ok(typeof result.content === 'string' && result.content.length > 0);
-    live = 'passed';
-  } catch (error) {
-    if (error && error.code === 'PROVIDER_HTTP_ERROR') {
-      live = `skipped (HTTP ${error.status})`;
-    } else {
-      live = `skipped (${error.code || error.message})`;
+  let live = 'skipped (set RADARMATRIX_LIVE_LLM_TEST=true to enable)';
+  if (process.env.RADARMATRIX_LIVE_LLM_TEST === 'true') {
+    try {
+      const result = await chat({
+        providerId: 'ovhcloud-ai-endpoints',
+        model: 'Meta-Llama-3_3-70B-Instruct',
+        messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+        maxTokens: 8,
+      });
+      assert.equal(result.keyless, true);
+      assert.ok(typeof result.content === 'string' && result.content.length > 0);
+      live = 'passed';
+    } catch (error) {
+      if (error && error.code === 'PROVIDER_HTTP_ERROR') {
+        live = `skipped (HTTP ${error.status})`;
+      } else {
+        live = `skipped (${error.code || error.message})`;
+      }
     }
   }
   console.log(`  live keyless call: ${live}`);

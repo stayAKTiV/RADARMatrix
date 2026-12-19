@@ -18,6 +18,13 @@ const { createModelReceiptLog } = require('../apps/mcp-server/src/runtime/model-
 
 const SECRET = 'sk-test-secret-value-1234567890';
 
+const gatewayEnv = {
+  RADARMATRIX_MODEL_GATEWAY_ENABLED: 'true',
+  RADARMATRIX_MODEL_GATEWAY_MODE: 'staging',
+  RADARMATRIX_MODEL_GATEWAY_ALLOW_EXTERNAL: 'true',
+  RADARMATRIX_MODEL_PROVIDER_ALLOWLIST: 'openai',
+};
+
 function fakeFetchOk() {
   return async () => ({
     ok: true,
@@ -67,7 +74,7 @@ export async function runAllTests() {
     const log = createModelReceiptLog({ filePath: join(dir, 'r3.jsonl') });
     const result = await modelProvider.invoke({
       messages: [{ role: 'user', content: 'hello' }],
-      env: { OPENAI_API_KEY: SECRET },
+      env: { ...gatewayEnv, OPENAI_API_KEY: SECRET },
       fetchImpl: fakeFetchOk(),
       receiptLog: log,
       taskId: 'task_1',
@@ -88,7 +95,7 @@ export async function runAllTests() {
     const failingFetch = async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => 'error' });
     const result = await modelProvider.invoke({
       messages: [{ role: 'user', content: 'hello' }],
-      env: { OPENAI_API_KEY: SECRET },
+      env: { ...gatewayEnv, OPENAI_API_KEY: SECRET },
       fetchImpl: failingFetch,
       receiptLog: log,
     });
