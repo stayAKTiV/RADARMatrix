@@ -2,9 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(process.cwd(), 'apps', 'matrix-console');
-const required = ['dist/index.html', 'dist/assets', 'public/manus-routes.json', 'src/App.tsx'];
+const required = ['dist/index.html', 'dist/assets', 'public/manus-routes.json', 'public/favicon.png', 'public/favicon.ico', 'src/App.tsx'];
 for (const relative of required) {
   if (!existsSync(join(root, relative))) throw new Error(`missing Matrix Console artifact: ${relative}`);
+}
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+for (const marker of ['/favicon.png', '/favicon.ico']) {
+  if (!html.includes(marker)) throw new Error(`missing favicon reference: ${marker}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
 for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'DEMO MODE', 'MODEL OFFLINE']) {
