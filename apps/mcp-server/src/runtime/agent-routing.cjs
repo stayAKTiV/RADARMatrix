@@ -1,9 +1,23 @@
 const { readFileSync } = require('node:fs');
 const { resolve, sep } = require('node:path');
 
-const REGISTRY_ROOT = resolve(__dirname, '../../../agent-skills');
-const REGISTRY_FILE = resolve(REGISTRY_ROOT, 'registry.json');
-const registry = JSON.parse(readFileSync(REGISTRY_FILE, 'utf8'));
+// Paths are computed lazily: __dirname does not exist in the Worker bundle,
+// and the Worker configures bundled registries instead of reading files.
+function registryRoot() {
+  return resolve(__dirname, '../../../agent-skills');
+}
+function registryFile() {
+  return resolve(registryRoot(), 'registry.json');
+}
+
+// Registry loading is LAZY and INJECTABLE: the module must be importable in
+// the Cloudflare Worker bundle, where node:fs cannot read host files. The
+// trusted composition root configures the registry via setRegistry() with
+// bundled data; Node defaults to reading REGISTRY_FILE on first use.
+let registry = null;
+let skillsById = null;
+let agentsById = null;
+let routesByCategory = null;
 
 class TaskRoutingError extends Error {
   constructor(code, message, status = 400) {
@@ -14,7 +28,7 @@ class TaskRoutingError extends Error {
   }
 }
 
-function assertRegistry() {
+function assertRegistry(registry) {
   if (registry.schemaVersion !== 1 || !Array.isArray(registry.agents) || !Array.isArray(registry.skills) || !Array.isArray(registry.routes)) {
     throw new Error('Agent registry schema is invalid');
   }
@@ -36,11 +50,34 @@ function assertRegistry() {
   if (registry.limits.executionMode !== 'plan_only' || registry.limits.maxSpecialists > 2) throw new Error('Unsafe routing limits');
 }
 
-assertRegistry();
+function getRegistry() {
+  if (!registry) {
+    registry = JSON.parse(readFileSync(registryFile(), 'utf8'));
+    assertRegistry(registry);
+  }
+  if (!agentsById) {
+    skillsById = new Map(registry.skills.map((skill) => [skill.id, skill]));
+    agentsById = new Map(registry.agents.map((agent) => [agent.id, agent]));
+    routesByCategory = new Map(registry.routes.map((route) => [route.category, route]));
+  }
+  return registry;
+}
 
-const skillsById = new Map(registry.skills.map((skill) => [skill.id, skill]));
-const agentsById = new Map(registry.agents.map((agent) => [agent.id, agent]));
-const routesByCategory = new Map(registry.routes.map((route) => [route.category, route]));
+/**
+ * Configure the routing registry (trusted composition root only — never from
+ * request data). Pass null to restore lazy file-backed loading (Node).
+ * The registry is validated with the same schema assertions as the file.
+ */
+function setRegistry(custom = null) {
+  registry = custom;
+  skillsById = null;
+  agentsById = null;
+  routesByCategory = null;
+  if (custom) {
+    assertRegistry(custom);
+    getRegistry();
+  }
+}
 
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
@@ -59,6 +96,7 @@ function matchingTerms(normalizedText, keywords) {
 }
 
 function validateCategory(category) {
+  getRegistry();
   if (category === undefined || category === null || category === '' || category === 'auto') return null;
   if (typeof category !== 'string' || !routesByCategory.has(category)) {
     throw new TaskRoutingError('INVALID_CATEGORY', 'Choose auto or one of the configured routing categories.');
@@ -67,6 +105,7 @@ function validateCategory(category) {
 }
 
 function validateGoal(goal) {
+  const registry = getRegistry();
   if (typeof goal !== 'string') throw new TaskRoutingError('INVALID_TASK', 'A task goal is required.');
   const trimmed = goal.trim();
   if (!trimmed) throw new TaskRoutingError('INVALID_TASK', 'A task goal is required.');
@@ -77,6 +116,7 @@ function validateGoal(goal) {
 }
 
 function publicSkill(skillId) {
+  getRegistry();
   const skill = skillsById.get(skillId);
   if (!skill) return null;
   return { id: skill.id, name: skill.name, sourcePath: skill.sourcePath };
@@ -101,6 +141,7 @@ function publicAgent(agent) {
 }
 
 function getAgentDirectory(category) {
+  const registry = getRegistry();
   const selectedCategory = validateCategory(category);
   const agents = registry.agents
     .filter((agent) => agent.coordinator || !selectedCategory || agent.categories.includes(selectedCategory))
@@ -118,6 +159,7 @@ function getAgentDirectory(category) {
 }
 
 function planTask(goal, category) {
+  const registry = getRegistry();
   const task = validateGoal(goal);
   const requestedCategory = validateCategory(category);
   const normalizedGoal = normalizeText(task);
@@ -193,17 +235,24 @@ function planTask(goal, category) {
 }
 
 function loadSkillText(skillId) {
+  getRegistry();
   const skill = skillsById.get(skillId);
   if (!skill) throw new TaskRoutingError('UNKNOWN_SKILL', 'Unknown skill id.', 404);
-  const file = resolve(REGISTRY_ROOT, skill.file);
-  if (!file.startsWith(`${REGISTRY_ROOT}${sep}`)) throw new Error('Skill path escaped the registry root');
+  const root = registryRoot();
+  const file = resolve(root, skill.file);
+  if (!file.startsWith(`${root}${sep}`)) throw new Error('Skill path escaped the registry root');
   return readFileSync(file, 'utf8');
 }
 
 module.exports = {
   TaskRoutingError,
+  getRegistry,
+  setRegistry,
   getAgentDirectory,
   planTask,
   loadSkillText,
-  getRegistrySummary: () => ({ version: registry.registryVersion, skillCount: registry.skills.length, agentCount: registry.agents.length }),
+  getRegistrySummary: () => {
+    const registry = getRegistry();
+    return { version: registry.registryVersion, skillCount: registry.skills.length, agentCount: registry.agents.length };
+  },
 };

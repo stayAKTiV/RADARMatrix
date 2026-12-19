@@ -1,0 +1,22 @@
+name = "radarmatrix-durable-execution-staging"
+main = "src/runtime/durable-execution/worker-entry.ts"
+compatibility_date = "2026-12-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[vars]
+# Keep consequential execution disabled until independent staging acceptance passes.
+DURABLE_EXECUTION_ENABLED = "false"
+
+[[d1_databases]]
+binding = "EXECUTION_DB"
+database_name = "radarmatrix-staging"
+database_id = "a1dfabc9-bc1e-4b5c-97c2-51b81d0582f4"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "ARTIFACTS"
+bucket_name = "radarmatrix-artifacts-staging"
+
+[observability]
+enabled = true

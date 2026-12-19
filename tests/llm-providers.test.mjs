@@ -46,7 +46,7 @@ export async function runAllTests() {
     assert.ok(names.includes('awesome-free-llm-apis'));
     assert.ok(names.includes('freellmapi'));
   });
-  check('catalog has 16 providers', () => assert.equal(catalog.providers.length, 16));
+  check('catalog has 36 providers', () => assert.equal(catalog.providers.length, 36));
 
   const providers = listProviders();
   check('every provider has an id, name and baseUrl', () => {

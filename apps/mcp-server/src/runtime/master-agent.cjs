@@ -56,6 +56,7 @@ function resolveCues(index, workspace) {
     if (cue.type === 'workspace-asset') { const live = assets.get(cue.assetId); resolved = Boolean(live); detail = live ? `workspace asset ${live.id} v${live.version} — ${live.name}` : `workspace asset ${cue.assetId} not present in this workspace`; }
     else if (cue.type === 'workspace-record') { resolved = readRecord(workspace, cue.recordPath) != null; detail = resolved ? `workspace record ${cue.recordPath} present` : `workspace record ${cue.recordPath} not present in this workspace`; }
     else if (cue.type === 'external-source') { resolved = typeof cue.url === 'string' && cue.url.startsWith('https://'); detail = resolved ? `cited from ${cue.url}` : 'external source has no https URL'; }
+    else if (cue.type === 'project-record') { try { const registry = readJson(REGISTRY_FILE); const project = (registry.projects || []).find((p) => p.id === cue.projectId); resolved = Boolean(project); detail = resolved ? `project record ${cue.projectId} present in registry (v${project.version}, ${project.status})` : `project record ${cue.projectId} missing from registry`; } catch (e) { detail = e.message; } }
     else if (cue.file) { try { resolved = existsSync(entryPath(cue)); detail = resolved ? `${cue.file} present` : `${cue.file} missing`; } catch (e) { detail = e.message; } }
     else if (typeof cue.summary === 'string' && cue.summary.trim()) { resolved = true; detail = 'inline knowledge'; }
     else detail = 'cue has no resolvable target';

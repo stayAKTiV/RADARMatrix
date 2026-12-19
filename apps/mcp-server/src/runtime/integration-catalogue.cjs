@@ -23,7 +23,11 @@
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
-const CATALOGUE_PATH = resolve(__dirname, '../../../agent-skills/integration-catalogue.json');
+// Lazy: __dirname does not exist in the Worker bundle; the Worker injects
+// the bundled integration catalogue instead of reading the file.
+function cataloguePath() {
+  return resolve(__dirname, '../../../agent-skills/integration-catalogue.json');
+}
 
 const REQUIRED_RECORD_FIELDS = [
   'id', 'provider', 'category', 'discoveryState', 'adapterImplemented', 'adapter',
@@ -44,7 +48,7 @@ class IntegrationCatalogueError extends Error {
   }
 }
 
-function loadCatalogue(path = CATALOGUE_PATH) {
+function loadCatalogue(path = cataloguePath()) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 

@@ -4,8 +4,8 @@ This directory holds the platform-neutral skill pack that RADARMatrix agents loa
 
 ## Layout
 
-- `registry.json` — profiles, skill IDs, routing categories, and bounded limits.
-- `skills/<skill-id>/SKILL.md` — the 12 complete upstream specialist packages, preserved byte-for-byte; `skills/radar-master-agent.md` remains the separate Matrix-specific profile.
+- `registry.json` — profiles, skill IDs, routing categories, bounded limits, and the canonical `projects` project registry (project records with classification, domain, skill links, related agents, implementation history and roadmap).
+- `skills/<skill-id>/SKILL.md` — the upstream specialist packages, preserved byte-for-byte, plus Matrix-local project specialist skills (for example `radar-sonic-engine`); `skills/radar-master-agent.md` remains the separate Matrix-specific profile.
 - `queues/` — the 15 workflow prompts (14 recipes plus the router), vendored so the master agent resolves them from the repository at load.
 - `knowledge-index.json` — the runtime-resolvable knowledge base, every entry versioned.
 - `source/radar-vibe-queue/` — namespaced upstream operating documents, references, and the handoff template.

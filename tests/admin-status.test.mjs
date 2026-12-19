@@ -54,7 +54,7 @@ export async function runAllTests() {
 
   // --- Honesty: PROPOSED agents not operational ---
   const proposed = status.agents.filter((a) => a.status === 'PROPOSED');
-  check('S6: PROPOSED agents are present and stay PROPOSED', proposed.length === 9);
+  check('S6: PROPOSED agents are present and stay PROPOSED', proposed.length === 11);
   check('S7: no agent is reported VERIFIED', status.agents.every((a) => a.status !== 'VERIFIED'));
 
   // --- Integrations: discovery separate from authorization, not operational by default ---

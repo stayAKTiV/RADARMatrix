@@ -29,7 +29,7 @@ function throwsCode(fn, code) {
 const PROPOSED = [
   'cza_of_rem', 'succubus_research_intelligence', 'rem_all_father', 'icarus_trend_intelligence',
   'irus_security_intelligence', 'radarforge_engineering_orchestrator', 'radar_animation_intelligence',
-  'radar_sonic_engine', 'radar_brand_growth_intelligence',
+  'radar_sonic_engine', 'radar_brand_growth_intelligence', 'radar_community_intelligence',
 ];
 
 export async function runAllTests() {
@@ -38,7 +38,7 @@ export async function runAllTests() {
 
   // --- Registration ---
   check('A1: an adapter exists for every agent in the registry', registry.agents.every((a) => reg.has(a.id)));
-  check('A2: all nine PROPOSED agents have adapters', PROPOSED.every((id) => reg.has(id)));
+  check('A2: all ten PROPOSED agents have adapters', PROPOSED.every((id) => reg.has(id)));
   check('A3: every adapter validates against the runtime contracts', registry.agents.every((a) => reg.get(a.id).validate().valid));
   check('A4: unknown agent adapter is rejected', throwsCode(() => reg.get('nope'), 'UNKNOWN_AGENT'));
 
