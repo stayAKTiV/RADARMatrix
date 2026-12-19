@@ -156,13 +156,20 @@ export async function runAllTests() {
 
     // ================= Live connection check =================
     const cat = catalogue.loadCatalogue();
-    const env = { GROQ_API_KEY: FAKE_KEY };
+    const gatewayEnv = {
+      RADARMATRIX_MODEL_GATEWAY_ENABLED: 'true',
+      RADARMATRIX_MODEL_GATEWAY_MODE: 'staging',
+      RADARMATRIX_MODEL_GATEWAY_ALLOW_EXTERNAL: 'true',
+      RADARMATRIX_MODEL_PROVIDER_ALLOWLIST: 'groq',
+    };
+    const env = { ...gatewayEnv, GROQ_API_KEY: FAKE_KEY };
+    const localEnv = { ...gatewayEnv, RADARMATRIX_MODEL_PROVIDER_ALLOWLIST: 'ollama' };
 
     const okCheck = await mp.checkConnection({ env, fetchImpl: okFetch, catalogueData: cat, preferredProviderId: 'groq' });
     check('C1: successful check reports AVAILABLE', okCheck.available === true && okCheck.state === 'AVAILABLE' && okCheck.providerId === 'groq');
     check('C2: successful check reports latency and timestamp', typeof okCheck.latencyMs === 'number' && typeof okCheck.checkedAt === 'string');
 
-    const noCreds = await mp.checkConnection({ env: {}, fetchImpl: okFetch, catalogueData: cat });
+    const noCreds = await mp.checkConnection({ env: localEnv, fetchImpl: okFetch, catalogueData: cat });
     check('C3: with no credentials the check uses a keyless provider and reports a real outcome', noCreds.available === true && noCreds.providerId !== null && noCreds.providerId !== 'groq');
     const noFetch = await mp.checkConnection({ env, fetchImpl: null, catalogueData: cat });
     check('C3b: a check that cannot run is never reported AVAILABLE', noFetch.available === false && noFetch.reason === 'NO_FETCH');

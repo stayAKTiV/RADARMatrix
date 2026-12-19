@@ -36,7 +36,13 @@ const failFetch = (status) => async () => ({ ok: false, status, text: async () =
 
 export async function runAllTests() {
   const cat = catalogue.loadCatalogue();
-  const env = { GROQ_API_KEY: FAKE_KEY };
+  const gatewayOnlyEnv = {
+    RADARMATRIX_MODEL_GATEWAY_ENABLED: 'true',
+    RADARMATRIX_MODEL_GATEWAY_MODE: 'staging',
+    RADARMATRIX_MODEL_GATEWAY_ALLOW_EXTERNAL: 'true',
+    RADARMATRIX_MODEL_PROVIDER_ALLOWLIST: 'groq',
+  };
+  const env = { ...gatewayOnlyEnv, GROQ_API_KEY: FAKE_KEY };
 
   // --- Authorization from the catalogue record ---
   const auth = mp.providerAuthorization({ catalogueData: cat });
@@ -53,7 +59,7 @@ export async function runAllTests() {
   check('M6: availableProviders never returns key values', !JSON.stringify(avail).includes(FAKE_KEY));
 
   // --- Unconfigured fallback ---
-  const none = await mp.invoke({ messages: [{ role: 'user', content: 'hi' }], env: {}, fetchImpl: okFetch('x'), catalogueData: cat, only: ['groq'] });
+  const none = await mp.invoke({ messages: [{ role: 'user', content: 'hi' }], env: gatewayOnlyEnv, fetchImpl: okFetch('x'), catalogueData: cat, only: ['groq'] });
   check('M7: no configured provider returns invoked:false', none.invoked === false && none.reason === 'NO_PROVIDER_CONFIGURED');
   const unauth = await mp.invoke({ messages: [{ role: 'user', content: 'hi' }], env, fetchImpl: okFetch('x'), catalogueData: denied });
   check('M8: unauthorized provider returns invoked:false', unauth.invoked === false && unauth.reason === 'NOT_AUTHORIZED');

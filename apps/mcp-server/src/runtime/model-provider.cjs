@@ -22,13 +22,15 @@
  *   4. Structured output: the caller may request a JSON object. Malformed
  *      output is reported as STRUCTURED_OUTPUT_INVALID and is not silently
  *      repaired or treated as verified fact.
- *   5. Fallback: providers are tried in the existing buildFallbackChain order.
- *      If every candidate fails, the bridge returns { invoked: false, ... }.
+ *   5. Fallback: providers are tried only after the secure staging gateway
+ *      allows the provider and exact requested model. If every candidate fails,
+ *      the bridge returns { invoked: false, ... }.
  */
 
 const llm = require('./llm-providers.cjs');
 const catalogue = require('./integration-catalogue.cjs');
 const { createModelReceiptLog } = require('./model-receipts.cjs');
+const secureGateway = require('./secure-model-gateway.cjs');
 
 const CATALOGUE_RECORD_ID = 'llm_openai_compatible_catalog';
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -61,6 +63,45 @@ function scrubDeep(value, secrets) {
     return out;
   }
   return value;
+}
+
+function recordInvocationResult({ receiptLog, auditLog, onAudit, result, taskId, agentId, secrets = [] }) {
+  const safe = (value) => typeof value === 'string' ? scrub(value, secrets) : value;
+  const attempts = (result.attempts || []).map((attempt) => ({
+    providerId: safe(attempt.providerId) || null,
+    model: safe(attempt.model) || null,
+    ok: attempt.ok === true,
+    code: safe(attempt.code) || null,
+    status: attempt.status ?? null,
+    latencyMs: typeof attempt.latencyMs === 'number' ? attempt.latencyMs : null,
+  }));
+  if (receiptLog) {
+    receiptLog.record({
+      providerId: safe(result.providerId) || null,
+      model: safe(result.model) || null,
+      invoked: result.invoked === true,
+      reason: safe(result.reason) || null,
+      latencyMs: result.latencyMs,
+      usage: result.usage,
+      attempts,
+      fellBack: result.fellBack,
+      taskId: safe(taskId) || null,
+      agentId: safe(agentId) || null,
+    });
+  }
+  const auditRecord = {
+    type: 'model.gateway.result',
+    invoked: result.invoked === true,
+    reason: safe(result.reason) || null,
+    providerId: safe(result.providerId) || null,
+    model: safe(result.model) || null,
+    latencyMs: typeof result.latencyMs === 'number' ? result.latencyMs : null,
+    attempts,
+    taskId: safe(taskId) || null,
+    agentId: safe(agentId) || null,
+  };
+  if (auditLog && typeof auditLog.record === 'function') auditLog.record(auditRecord);
+  else if (typeof onAudit === 'function') onAudit(auditRecord);
 }
 
 /**
@@ -192,45 +233,55 @@ async function invoke(opts = {}) {
     only = null,
     exclude = [],
     receiptLog = null,
+    auditLog = null,
+    onAudit = null,
     taskId = null,
     agentId = null,
   } = opts;
 
   const startedAt = Date.now();
+  const secrets = collectSecrets(env);
   const auth = providerAuthorization({ catalogueData });
   if (!auth.authorized) {
     const result = { invoked: false, reason: auth.reason, attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
-    if (receiptLog) receiptLog.record({ ...result, taskId, agentId });
-    return result;
+    recordInvocationResult({ receiptLog, auditLog, onAudit, result, taskId, agentId, secrets });
+    return scrubDeep(result, secrets);
   }
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new ModelProviderError('BAD_REQUEST', 'messages must be a non-empty array');
   }
   if (typeof fetchImpl !== 'function') {
-    return { invoked: false, reason: 'NO_FETCH', attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+    const result = { invoked: false, reason: 'NO_FETCH', attempts: [], latencyMs: 0, providerId: null, model: null, content: null, structured: null, usage: null };
+    recordInvocationResult({ receiptLog, auditLog, onAudit, result, taskId, agentId, secrets });
+    return scrubDeep(result, secrets);
   }
 
-  const secrets = collectSecrets(env);
-  const chain = llm.buildFallbackChain({ preferredProviderId, model, env, only, exclude });
+  const gateway = secureGateway.resolveChain({ preferredProviderId, model, env, only, exclude });
+  if (gateway.reason) {
+    const result = { invoked: false, reason: gateway.reason, attempts: [], latencyMs: Date.now() - startedAt, providerId: gateway.providerId || null, model, content: null, structured: null, usage: null };
+    recordInvocationResult({ receiptLog, auditLog, onAudit, result, taskId, agentId, secrets });
+    return scrubDeep(result, secrets);
+  }
+  const chain = gateway.chain;
   if (chain.length === 0) {
     const result = { invoked: false, reason: 'NO_PROVIDER_CONFIGURED', attempts: [], latencyMs: Date.now() - startedAt, providerId: null, model: null, content: null, structured: null, usage: null };
-    if (receiptLog) receiptLog.record({ ...result, taskId, agentId });
-    return result;
+    recordInvocationResult({ receiptLog, auditLog, onAudit, result, taskId, agentId, secrets });
+    return scrubDeep(result, secrets);
   }
 
   const attempts = [];
   for (const entry of chain) {
     const attemptStart = Date.now();
-    let timer = null;
     try {
-      const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new ModelProviderError('TIMEOUT', `Provider ${entry.providerId} timed out after ${timeoutMs}ms`)), timeoutMs);
+      const result = await secureGateway.chatWithTimeout({
+        providerId: entry.providerId,
+        model: entry.model,
+        messages,
+        maxTokens,
+        env,
+        fetchImpl,
+        timeoutMs,
       });
-      const result = await Promise.race([
-        llm.chat({ providerId: entry.providerId, model: entry.model, messages, maxTokens, env, fetchImpl }),
-        timeout,
-      ]);
-      clearTimeout(timer);
       const latencyMs = Date.now() - attemptStart;
       const content = scrub(result.content, secrets);
       let structuredValue = null;
@@ -256,10 +307,9 @@ async function invoke(opts = {}) {
         attempts,
         fellBack: attempts.length > 1,
       };
-      if (receiptLog) receiptLog.record({ ...success, taskId, agentId });
-      return success;
+      recordInvocationResult({ receiptLog, auditLog, onAudit, result: success, taskId, agentId, secrets });
+      return scrubDeep(success, secrets);
     } catch (error) {
-      clearTimeout(timer);
       attempts.push({
         providerId: entry.providerId,
         model: entry.model,
@@ -283,8 +333,8 @@ async function invoke(opts = {}) {
     structured: null,
     usage: null,
   };
-  if (receiptLog) receiptLog.record({ ...failed, taskId, agentId });
-  return failed;
+  recordInvocationResult({ receiptLog, auditLog, onAudit, result: failed, taskId, agentId, secrets });
+  return scrubDeep(failed, secrets);
 }
 
 /**
@@ -312,26 +362,30 @@ async function checkConnection({ env = process.env, fetchImpl = globalThis.fetch
   if (available.providers.length === 0) {
     return { available: false, state: 'UNAVAILABLE', reason: 'NOT_CONFIGURED', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
   }
+  const gateway = secureGateway.resolveChain({ preferredProviderId, env });
+  if (gateway.reason) {
+    return { available: false, state: 'UNAVAILABLE', reason: gateway.reason, providerId: gateway.providerId || null, model: null, latencyMs: 0, checkedAt, detail: null };
+  }
   if (typeof fetchImpl !== 'function') {
     return { available: false, state: 'UNAVAILABLE', reason: 'NO_FETCH', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
   }
   const secrets = collectSecrets(env);
-  const chain = llm.buildFallbackChain({ preferredProviderId, env });
+  const chain = gateway.chain;
   if (chain.length === 0) {
     return { available: false, state: 'UNAVAILABLE', reason: 'NOT_CONFIGURED', providerId: null, model: null, latencyMs: 0, checkedAt, detail: null };
   }
   const entry = chain[0];
   const startedAt = Date.now();
-  let timer = null;
   try {
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new ModelProviderError('TIMEOUT', `Provider ${entry.providerId} timed out after ${timeoutMs}ms`)), timeoutMs);
+    const result = await secureGateway.chatWithTimeout({
+      providerId: entry.providerId,
+      model: entry.model,
+      messages: [{ role: 'user', content: 'ping' }],
+      maxTokens: 1,
+      env,
+      fetchImpl,
+      timeoutMs,
     });
-    const result = await Promise.race([
-      llm.chat({ providerId: entry.providerId, model: entry.model, messages: [{ role: 'user', content: 'ping' }], maxTokens: 1, env, fetchImpl }),
-      timeout,
-    ]);
-    clearTimeout(timer);
     return {
       available: true,
       state: 'AVAILABLE',
@@ -343,7 +397,6 @@ async function checkConnection({ env = process.env, fetchImpl = globalThis.fetch
       detail: null,
     };
   } catch (error) {
-    clearTimeout(timer);
     const code = error?.code || 'UNKNOWN';
     const transport = ['TIMEOUT', 'NETWORK_ERROR', 'FETCH_FAILED', 'ECONNREFUSED', 'ENOTFOUND'].includes(code) || error?.status == null;
     return {
