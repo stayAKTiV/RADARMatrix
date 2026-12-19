@@ -56,12 +56,17 @@ jobs:
     name: Build, validate, and boot (real evidence)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      RADAR_OS_ARCH: ${{ inputs.arch }}
+      RADAR_OS_DISTRIBUTION: ${{ inputs.base }}
+      RADAR_OS_SNAPSHOT_TIMESTAMP: ${{ inputs.snapshot }}
+      RADAR_OS_OWNER_BASE_APPROVAL: ${{ inputs.owner_base_approval }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Owner gate
         run: |
-          if [ "${{ inputs.owner_base_approval }}" != "owner-has-approved" ]; then
+          if [ "$RADAR_OS_OWNER_BASE_APPROVAL" != "owner-has-approved" ]; then
             echo "BLOCKED: the Debian base decision has not been approved by the project owner."
             echo "No build was executed. See docs/os/DEBIAN-BASE-ASSESSMENT.md."
             exit 1
@@ -74,7 +79,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends \
             live-build live-tools xorriso file python3 binutils \
             qemu-system-x86 qemu-system-arm qemu-efi-aarch64 ovmf seabios
-          if [ "${{ inputs.arch }}" = "arm64" ]; then
+          if [ "$RADAR_OS_ARCH" = "arm64" ]; then
             sudo apt-get install -y -qq --no-install-recommends qemu-user-static binfmt-support
           fi
 
@@ -83,9 +88,9 @@ jobs:
           set -euo pipefail
           {
             echo "source_sha: $GITHUB_SHA"
-            echo "base: ${{ inputs.base }}"
-            echo "arch: ${{ inputs.arch }}"
-            echo "snapshot: ${{ inputs.snapshot }}"
+            echo "base: $RADAR_OS_DISTRIBUTION"
+            echo "arch: $RADAR_OS_ARCH"
+            echo "snapshot: $RADAR_OS_SNAPSHOT_TIMESTAMP"
             echo "live-build: $(lb --version 2>/dev/null | head -n1)"
             echo "xorriso: $(xorriso --version 2>&1 | head -n1)"
             echo "file: $(file --version | head -n1)"
@@ -104,10 +109,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo -E env \
-            RADAR_OS_ARCH="${{ inputs.arch }}" \
-            RADAR_OS_DISTRIBUTION="${{ inputs.base }}" \
+            RADAR_OS_ARCH="$RADAR_OS_ARCH" \
+            RADAR_OS_DISTRIBUTION="$RADAR_OS_DISTRIBUTION" \
             RADAR_OS_RUN_LB=1 \
-            RADAR_OS_SNAPSHOT_TIMESTAMP="${{ inputs.snapshot }}" \
+            RADAR_OS_SNAPSHOT_TIMESTAMP="$RADAR_OS_SNAPSHOT_TIMESTAMP" \
             RADAR_OS_OUT_DIR="$GITHUB_WORKSPACE/out" \
             bash os/radar-os/scripts/build-live.sh
           sudo chown -R "$(id -u):$(id -g)" out
@@ -118,7 +123,7 @@ jobs:
         id: firmware
         run: |
           set -euo pipefail
-          if [ "${{ inputs.arch }}" = "amd64" ]; then
+          if [ "$RADAR_OS_ARCH" = "amd64" ]; then
             test -f /usr/share/seabios/bios-256k.bin
             echo "path=/usr/share/seabios/bios-256k.bin" >> "$GITHUB_OUTPUT"
           else
@@ -133,7 +138,7 @@ jobs:
           test -n "$ISO" || { echo "no ISO produced" >&2; exit 1; }
           echo "booting ISO: $ISO"
           RADAR_OS_QEMU_TIMEOUT=600 \
-            bash "os/radar-os/scripts/boot-qemu-${{ inputs.arch }}.sh" \
+            bash "os/radar-os/scripts/boot-qemu-$RADAR_OS_ARCH.sh" \
             "$PWD/$ISO" "$PWD/out/serial.log" "${{ steps.firmware.outputs.path }}" "$PWD/out/qemu-boot-evidence.json"
           cat out/qemu-boot-evidence.json
 
@@ -160,12 +165,17 @@ jobs:
     if: ${{ inputs.run_reproducibility }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      RADAR_OS_ARCH: ${{ inputs.arch }}
+      RADAR_OS_DISTRIBUTION: ${{ inputs.base }}
+      RADAR_OS_SNAPSHOT_TIMESTAMP: ${{ inputs.snapshot }}
+      RADAR_OS_OWNER_BASE_APPROVAL: ${{ inputs.owner_base_approval }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Owner gate
         run: |
-          if [ "${{ inputs.owner_base_approval }}" != "owner-has-approved" ]; then
+          if [ "$RADAR_OS_OWNER_BASE_APPROVAL" != "owner-has-approved" ]; then
             echo "BLOCKED: owner approval missing; no builds executed."
             exit 1
           fi
@@ -181,10 +191,10 @@ jobs:
           set -euo pipefail
           for i in 1 2; do
             sudo -E env \
-              RADAR_OS_ARCH="${{ inputs.arch }}" \
-              RADAR_OS_DISTRIBUTION="${{ inputs.base }}" \
+              RADAR_OS_ARCH="$RADAR_OS_ARCH" \
+              RADAR_OS_DISTRIBUTION="$RADAR_OS_DISTRIBUTION" \
               RADAR_OS_RUN_LB=1 \
-              RADAR_OS_SNAPSHOT_TIMESTAMP="${{ inputs.snapshot }}" \
+              RADAR_OS_SNAPSHOT_TIMESTAMP="$RADAR_OS_SNAPSHOT_TIMESTAMP" \
               RADAR_OS_OUT_DIR="$GITHUB_WORKSPACE/out-$i" \
               bash os/radar-os/scripts/build-live.sh
             sudo chown -R "$(id -u):$(id -g)" "out-$i"
@@ -194,7 +204,7 @@ jobs:
           echo "build1_sha256=$A"
           echo "build2_sha256=$B"
           if [ "$A" = "$B" ]; then verdict=reproducible; else verdict=differs; fi
-          python3 - "$A" "$B" "$verdict" "${{ inputs.base }}" "${{ inputs.arch }}" "${{ inputs.snapshot }}" reproducibility.json <<'PY'
+          python3 - "$A" "$B" "$verdict" "$RADAR_OS_DISTRIBUTION" "$RADAR_OS_ARCH" "$RADAR_OS_SNAPSHOT_TIMESTAMP" reproducibility.json <<'PY'
           import json, sys, datetime, os
           a, b, verdict, base, arch, snapshot, out = sys.argv[1:8]
           data = {

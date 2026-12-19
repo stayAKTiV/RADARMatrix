@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BRIDGE_CAPABILITIES,
   BRIDGE_ERROR_CODES,
@@ -366,4 +367,6 @@ export async function runAllTests() {
   console.log('browser bridge contract tests passed: fail-closed resolution, bounded requests, sanitized results, readiness without auto-connect, cleanup, and no session material in storage or logs');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await runAllTests();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  test('browser bridge contract', runAllTests);
+}

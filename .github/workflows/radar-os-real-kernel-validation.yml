@@ -57,7 +57,7 @@ jobs:
           dl() {
             local dir="$1" pkg="$2"
             echo "downloading $pkg from snapshot $RADAR_OS_SNAPSHOT"
-            curl -fsSL --retry 3 --retry-delay 5 -o "kernels/$pkg" \
+            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 5 -o "kernels/$pkg" \
               "https://snapshot.debian.org/archive/debian/$RADAR_OS_SNAPSHOT/pool/main/l/$dir/$pkg"
           }
           dl linux-signed-amd64 linux-image-6.1.0-50-amd64_6.1.176-1_amd64.deb
