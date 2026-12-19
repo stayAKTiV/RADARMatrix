@@ -9,6 +9,22 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronRight,
+  FileCode2,
+  FilePlus2,
+  Folder,
+  FolderMinus,
+  GitBranch,
+  PanelLeft,
+  Power,
+  Save,
+  Search,
+  SquareTerminal,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { CodeEditor } from './CodeEditor';
 import { CommandPromptMark } from '../CommandPromptMark';
 import {
@@ -44,7 +60,7 @@ const BANNER: TerminalLine[] = [
 ];
 
 function FileIcon({ name, kind }: { name: string; kind: 'file' | 'dir' }) {
-  if (kind === 'dir') return <span className="ide-fi ide-fi-dir" aria-hidden="true">▸</span>;
+  if (kind === 'dir') return <span className="ide-fi ide-fi-dir" aria-hidden="true"><Folder size={13} /></span>;
   const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
   const tone =
     ext === 'tsx' || ext === 'ts' ? 'ts'
@@ -55,7 +71,7 @@ function FileIcon({ name, kind }: { name: string; kind: 'file' | 'dir' }) {
               : ext === 'html' ? 'html'
                 : ext === 'sh' ? 'sh'
                   : 'txt';
-  return <span className={`ide-fi ide-fi-${tone}`} aria-hidden="true">◆</span>;
+  return <span className={`ide-fi ide-fi-${tone}`} aria-hidden="true"><FileCode2 size={13} /></span>;
 }
 
 function TreeRow({
@@ -85,7 +101,7 @@ function TreeRow({
           onClick={() => onToggle(node.path)}
           aria-expanded={isOpen}
         >
-          <span className={`ide-caret ${isOpen ? 'open' : ''}`} aria-hidden="true">▸</span>
+          <span className={`ide-caret ${isOpen ? 'open' : ''}`} aria-hidden="true"><ChevronRight size={12} /></span>
           <FileIcon name={node.name} kind="dir" />
           <span className="ide-tree-label">{node.name}</span>
         </button>
@@ -319,12 +335,12 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
     <div className="ide-root" data-surface="matrix-ide">
       <div className="ide-activity" role="toolbar" aria-label="IDE activity bar">
         <div className="ide-activity-brand" aria-hidden="true"><CommandPromptMark size={20} /></div>
-        <button type="button" className="ide-activity-btn active" aria-label="Explorer" title="Explorer" onClick={() => setSidebarOpen(true)}>▤</button>
-        <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}>⌕</button>
-        <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}>▸_</button>
+        <button type="button" className="ide-activity-btn active" aria-label="Explorer" title="Explorer" onClick={() => setSidebarOpen(true)}><PanelLeft size={16} /></button>
+        <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}><Search size={16} /></button>
+        <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}><SquareTerminal size={16} /></button>
         <div className="ide-activity-spacer" />
         {onExit && (
-          <button type="button" className="ide-activity-btn" aria-label="Exit to console" title="Exit to console" onClick={onExit}>⏻</button>
+          <button type="button" className="ide-activity-btn" aria-label="Exit to console" title="Exit to console" onClick={onExit}><Power size={16} /></button>
         )}
       </div>
 
@@ -340,8 +356,8 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
                 workspace.write(path, '');
                 setTreeVersion((value) => value + 1);
                 openFile(path);
-              }}>＋</button>
-              <button type="button" title="Collapse folders" aria-label="Collapse folders" onClick={() => setExpanded(new Set(['/workspace']))}>⊟</button>
+              }}><FilePlus2 size={14} /></button>
+              <button type="button" title="Collapse folders" aria-label="Collapse folders" onClick={() => setExpanded(new Set(['/workspace']))}><FolderMinus size={14} /></button>
             </div>
           </div>
           <div className="ide-workspace-label">
@@ -393,12 +409,12 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
                   <span>{basename(tab.path)}</span>
                   {isDirty && <i className="ide-dirty" aria-label="unsaved changes" />}
                 </button>
-                <button type="button" className="ide-tab-close" aria-label={`Close ${basename(tab.path)}`} onClick={() => closeTab(tab.path)}>×</button>
+                <button type="button" className="ide-tab-close" aria-label={`Close ${basename(tab.path)}`} onClick={() => closeTab(tab.path)}><X size={13} /></button>
               </div>
             );
           })}
           <div className="ide-tabs-spacer" />
-          <button type="button" className="ide-tab-action" title="Save (Ctrl/Cmd+S)" aria-label="Save file" onClick={saveActive} disabled={!activeTab}>⌘S</button>
+          <button type="button" className="ide-tab-action" title="Save (Ctrl/Cmd+S)" aria-label="Save file" onClick={saveActive} disabled={!activeTab}><Save size={14} /></button>
         </div>
 
         <div className="ide-editor-area">
@@ -416,7 +432,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
             />
           ) : (
             <div className="ide-welcome">
-              <div className="ide-welcome-mark" aria-hidden="true">◈</div>
+              <div className="ide-welcome-mark" aria-hidden="true"><CommandPromptMark size={28} /></div>
               <h2>Matrix IDE</h2>
               <p>A VS Code-class workbench for RADARMatrix — editor, explorer and integrated terminal.</p>
               <div className="ide-welcome-keys">
@@ -440,8 +456,8 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
                 <span className="ide-terminal-tab">PROBLEMS <em>0</em></span>
               </div>
               <div className="ide-terminal-actions">
-                <button type="button" title="Clear terminal" aria-label="Clear terminal" onClick={() => setTerminalLines([])}>⌫</button>
-                <button type="button" title="Hide terminal" aria-label="Hide terminal" onClick={() => setTerminalOpen(false)}>▾</button>
+                <button type="button" title="Clear terminal" aria-label="Clear terminal" onClick={() => setTerminalLines([])}><Trash2 size={14} /></button>
+                <button type="button" title="Hide terminal" aria-label="Hide terminal" onClick={() => setTerminalOpen(false)}><ChevronDown size={14} /></button>
               </div>
             </div>
             <div className="ide-terminal-body" ref={terminalScroll} onClick={() => terminalInput.current?.focus()}>
@@ -495,7 +511,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
 
         <div className="ide-status">
           <div className="ide-status-left">
-            <span className="ide-status-branch">⑂ virtual-workspace</span>
+            <span className="ide-status-branch"><GitBranch size={13} /> virtual-workspace</span>
             <span className="ide-status-item">{dirty.length ? `${dirty.length} unsaved` : 'All changes saved'}</span>
             <span className="ide-status-item ide-status-warn">No remote · no process execution</span>
           </div>

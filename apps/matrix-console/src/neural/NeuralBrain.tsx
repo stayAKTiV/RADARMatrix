@@ -140,8 +140,8 @@ export function NeuralBrain({ go }: { go: (screen: NeuralScreen) => void }) {
               }}
             >
               <title>{item.label}</title>
-              <circle className="neural-action-aura" cx={point.x} cy={point.y} r="24" />
-              <circle className="neural-action-core" cx={point.x} cy={point.y} r="8" filter="url(#neural-glow)" />
+              <circle className="neural-action-aura" cx={point.x} cy={point.y} r="30" />
+              <circle className="neural-action-core" cx={point.x} cy={point.y} r="10" filter="url(#neural-glow)" />
             </g>
           );
         })}
