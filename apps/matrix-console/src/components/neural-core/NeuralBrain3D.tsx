@@ -143,7 +143,7 @@ export default function NeuralBrain3D({
       new THREE.LineBasicMaterial({
         color: new THREE.Color('#d8e1ee'),
         transparent: true,
-        opacity: Math.max(0.08, Math.min(0.9, lineBrightness * 0.72)),
+        opacity: Math.max(0.08, Math.min(0.9, lineBrightness * edgeGlow * 0.9)),
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -277,13 +277,14 @@ export default function NeuralBrain3D({
 
     const render = () => {
       frame = requestAnimationFrame(render);
-      const elapsed = clock.getElapsedTime();
+      const delta = clock.getDelta();
+      const elapsed = clock.elapsedTime;
       if (!pointer.down && autoRotation && !reducedMotion) {
-        pointer.yaw += autoRotationSpeed * 0.18 * clock.getDelta();
+        pointer.yaw += autoRotationSpeed * 0.18 * delta;
       }
       root.rotation.y = pointer.yaw;
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
-      fibres.material.opacity = Math.max(0.08, Math.min(0.9, lineBrightness * (0.68 + Math.sin(elapsed * 0.8) * 0.04)));
+      fibres.material.opacity = Math.max(0.08, Math.min(0.9, lineBrightness * edgeGlow * (0.72 + Math.sin(elapsed * 0.8) * 0.04)));
       surface.material.opacity = 0.23 + Math.sin(elapsed * 0.42) * 0.025;
       if (pulseCount > 0 && !reducedMotion) {
         pulseData.forEach((pulse, index) => {
