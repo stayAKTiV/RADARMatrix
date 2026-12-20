@@ -25,10 +25,11 @@
  */
 
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createTotpAuthenticator } from './totp-auth.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -88,7 +89,7 @@ async function invokeVerifiedModel(messages, maxTokens = 700) {
 const port = Number(process.env.PORT || 4180);
 const host = process.env.HOST || '0.0.0.0';
 const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
-const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 function readJsonFile(path) {
@@ -123,6 +124,9 @@ try {
 
 const liveChecks = {};
 const approvalLedger = adminStatus.createApprovalLedger();
+const authenticator = createTotpAuthenticator({ secret: process.env.RADARMATRIX_TOTP_SECRET, sessionSecret: process.env.RADARMATRIX_SESSION_SECRET, setupToken: process.env.RADARMATRIX_SETUP_TOKEN });
+const loginAttempts = new Map();
+const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
   const origin = request.headers.origin || '';
@@ -231,8 +235,80 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === '/api/auth/status' && request.method === 'GET') {
+    sendJson(request, response, 200, { success: true, data: { configured: authenticator.configured, authenticated: authenticator.authenticate(request) } });
+    return;
+  }
+
+  if (url.pathname === '/api/auth/enrollment' && request.method === 'GET') {
+    const enrollment = authenticator.enrollment(request);
+    if (!enrollment) {
+      sendJson(request, response, 403, { success: false, error: { code: 'ENROLLMENT_LOCKED', message: 'Enrollment is unavailable or the setup token is invalid.' } });
+      return;
+    }
+    sendJson(request, response, 200, { success: true, data: enrollment });
+    return;
+  }
+
+  if (url.pathname === '/api/auth/login' && request.method === 'POST') {
+    const ip = request.headers['x-forwarded-for']?.split(',')[0]?.trim() || request.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const prior = loginAttempts.get(ip) || { count: 0, until: now + 60000 };
+    if (now > prior.until) { prior.count = 0; prior.until = now + 60000; }
+    if (prior.count >= 6) {
+      sendJson(request, response, 429, { success: false, error: { code: 'LOGIN_RATE_LIMIT', message: 'Too many attempts. Wait one minute and try again.' } });
+      return;
+    }
+    prior.count += 1; loginAttempts.set(ip, prior);
+    const body = await readJson(request);
+    const token = authenticator.createSession(body.code);
+    if (!token) {
+      sendJson(request, response, authenticator.configured ? 401 : 503, { success: false, error: { code: authenticator.configured ? 'INVALID_TOTP' : 'AUTH_NOT_CONFIGURED', message: authenticator.configured ? 'The authenticator code is incorrect or expired.' : 'Administrator TOTP and session secrets must be configured on the server.' } });
+      return;
+    }
+    loginAttempts.delete(ip);
+    response.setHeader('set-cookie', authenticator.cookie(token));
+    sendJson(request, response, 200, { success: true, data: { authenticated: true, expiresIn: 28800 } });
+    return;
+  }
+
+  if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+    response.setHeader('set-cookie', authenticator.clearCookie());
+    sendJson(request, response, 200, { success: true, data: { authenticated: false } });
+    return;
+  }
+
   if (!url.pathname.startsWith('/api/')) {
-    sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'Matrix API: use /api/*' } });
+    const requested = decodeURIComponent(url.pathname);
+    let filePath = resolve(consoleDist, `.${requested}`);
+    if (!filePath.startsWith(`${consoleDist}/`) && filePath !== consoleDist) {
+      response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+      response.end('Forbidden');
+      return;
+    }
+    if (existsSync(filePath) && statSync(filePath).isDirectory()) filePath = resolve(filePath, 'index.html');
+    if (!existsSync(filePath) || !statSync(filePath).isFile()) {
+      if (extname(requested)) {
+        response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+        response.end('Not found');
+        return;
+      }
+      filePath = resolve(consoleDist, 'index.html');
+    }
+    if (!existsSync(filePath)) {
+      response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+      response.end('RADARMatrix Console build is missing. Run the Matrix Console build before starting the API service.');
+      return;
+    }
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.woff2': 'font/woff2' };
+    const type = types[extname(filePath)] || 'application/octet-stream';
+    response.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': extname(filePath) === '.html' ? 'no-store' : 'public, max-age=3600' });
+    response.end(readFileSync(filePath));
+    return;
+  }
+
+  if (!authenticator.authenticate(request)) {
+    sendJson(request, response, authenticator.configured ? 401 : 503, { success: false, error: { code: authenticator.configured ? 'AUTH_REQUIRED' : 'AUTH_NOT_CONFIGURED', message: authenticator.configured ? 'Enter your RADARMatrix authenticator code to continue.' : 'Administrator TOTP and session secrets must be configured on the server.' } });
     return;
   }
 
