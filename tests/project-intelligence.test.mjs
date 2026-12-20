@@ -225,11 +225,42 @@ export async function runAllTests() {
   });
 
   // --- integrity issues ------------------------------------------------------
-  check('duplicate repository bindings are detected', () => {
+  check('shared primary, extension and skill-home repository bindings are not false-positive duplicates', () => {
     const issues = pi.detectIssues();
-    const dup = issues.issues.find((i) => i.kind === 'DUPLICATE_REPOSITORY_BINDING' && i.repository === 'stayAKTiV/RADARMatrix');
-    assert.ok(dup, 'expected duplicate binding for stayAKTiV/RADARMatrix');
-    assert.ok(dup.projects.includes('radarmatrix'));
+    assert.equal(
+      issues.issues.some((i) => i.kind === 'DUPLICATE_REPOSITORY_BINDING' && i.repository === 'stayAKTiV/RADARMatrix'),
+      false,
+    );
+  });
+
+  check('two primary project bindings to one repository are detected', () => {
+    const fakeRegistry = {
+      ...registry,
+      projects: [
+        { ...catalogueProjects[0], id: 'primary_one', relatedRepositories: [{ repository: 'org/shared', role: 'primary_source' }] },
+        { ...catalogueProjects[1], id: 'primary_two', relatedRepositories: [{ repository: 'org/shared', role: 'primary_source' }] },
+      ],
+    };
+    const issues = pi.detectIssues({ registry: fakeRegistry });
+    const dup = issues.issues.find((i) => i.kind === 'DUPLICATE_REPOSITORY_BINDING' && i.repository === 'org/shared');
+    assert.ok(dup);
+    assert.deepEqual(dup.projects, ['primary_one', 'primary_two']);
+  });
+
+  check('integration readiness distinguishes missing adapters from missing authorization', () => {
+    const integrationCatalogue = require('../apps/mcp-server/src/runtime/integration-catalogue.cjs');
+    const records = integrationCatalogue.loadCatalogue();
+    const resolved = pi.resolveRelations({ permittedIntegrations: ['github_readonly', 'audio_processing'] }, {
+      agentRegistry: { agents: [] },
+      routingRegistry: { skills: [] },
+      catalogueData: records,
+      workforceMap: { agentProfiles: {} },
+    });
+    const github = resolved.integrations.find((i) => i.id === 'github_readonly');
+    assert.equal(github.status, 'AUTHORIZATION_REQUIRED');
+    assert.equal(github.connectionState, 'UNKNOWN');
+    const audio = resolved.integrations.find((i) => i.id === 'audio_processing');
+    assert.equal(audio.status, 'ADAPTER_NOT_IMPLEMENTED');
   });
 
   check('unverified repositories are reported as issues', () => {
