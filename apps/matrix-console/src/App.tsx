@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import NeuralBrain from './components/neural-core/NeuralBrainCore';
+import { CommandPromptMark } from './CommandPromptMark';
 import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
 import { neuralNodeLayout } from './components/neural-core/NeuralNodeRegistry';
 import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry';
@@ -168,7 +169,7 @@ function App() {
     </div>
 
     <header className="neural-topbar">
-      <div className="brand-lockup"><div className="radar-mark"><i /><i /><i /><i /></div><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
+      <div className="brand-lockup"><CommandPromptMark size={30} /><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
       <span className="quiet-status"><i /> {live.loading ? 'Connecting…' : connected ? 'Live · Matrix API' : 'API offline'}</span>
     </header>
 
