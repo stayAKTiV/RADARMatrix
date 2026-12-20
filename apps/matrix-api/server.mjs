@@ -41,6 +41,49 @@ const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
 const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
 const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
+const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
+
+// Explicit (provider, model) pairs that were verified to answer. The catalog's
+// default first-model pick returns HTTP 400 on some free providers, so the
+// chat route tries these known-good pairs in order before falling back to the
+// generic model-provider chain.
+const VERIFIED_MODEL_PAIRS = [
+  { providerId: 'kilo-code', model: 'openrouter/free' },
+  { providerId: 'kilo-code', model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free' },
+  { providerId: 'ovhcloud-ai-endpoints', model: 'gpt-oss-20b' },
+  { providerId: 'llm7-io', model: 'gpt-oss:20b' },
+];
+
+async function invokeVerifiedModel(messages, maxTokens = 700) {
+  const attempts = [];
+  const startedAt = Date.now();
+  for (const pair of VERIFIED_MODEL_PAIRS) {
+    const attemptStart = Date.now();
+    try {
+      const result = await Promise.race([
+        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 30000)),
+      ]);
+      const content = typeof result.content === 'string' ? result.content.trim() : '';
+      if (!content) {
+        attempts.push({ ...pair, ok: false, code: 'EMPTY_CONTENT', latencyMs: Date.now() - attemptStart });
+        continue;
+      }
+      attempts.push({ ...pair, ok: true, latencyMs: Date.now() - attemptStart });
+      return {
+        invoked: true,
+        providerId: pair.providerId,
+        model: result.model || pair.model,
+        content,
+        latencyMs: Date.now() - startedAt,
+        attempts,
+      };
+    } catch (error) {
+      attempts.push({ ...pair, ok: false, code: error?.code || 'ERROR', message: error?.message || String(error), latencyMs: Date.now() - attemptStart });
+    }
+  }
+  return { invoked: false, reason: 'ALL_PROVIDERS_FAILED', attempts, latencyMs: Date.now() - startedAt };
+}
 
 const port = Number(process.env.PORT || 4180);
 const host = process.env.HOST || '0.0.0.0';
@@ -128,6 +171,12 @@ function buildGroundingContext() {
   return [
     'You are RADARMatrix, the operating intelligence of Royal Empire Management (REM) and RADARCharts by REM.',
     'You answer using the repository knowledge below. If something is not in the knowledge, say so plainly.',
+    '',
+    '## ORGANISATION',
+    '- Royal Empire Management (REM): the parent artist management organisation — artist management, representation, development, entertainment operations, commercial relationships.',
+    '- RADARCharts by REM: REM\'s flagship music discovery, visibility, editorial and promotional infrastructure. Mission: empower emerging artists with the visibility, tools and infrastructure they need to break through. Primary market: Abuja and Northern Nigeria, with a global outlook.',
+    '- Ecosystem: RADARSite (web/editorial), RADARMe (Artist Success OS), RADARKit (promotional toolkit), The Motherland (female artists community), REMXCAPE (creative ecosystem), dUMb (video podcast), RADARMatrix (AI operating environment).',
+    '- Manifesto: PROTECT THE MUSIC. PROTECT THE ARTISTS. PROTECT THE FANS. #stayAKTiV',
     '',
     '## KNOWLEDGE CUES',
     cues,
@@ -314,10 +363,10 @@ const server = createServer(async (request, response) => {
       // Free keyless providers rate-limit aggressively (HTTP 429). Retry the
       // whole fallback chain a couple of times with a short backoff before
       // reporting the model as unavailable.
-      let result = await modelProvider.invoke({ messages, maxTokens: 700, timeoutMs: 30000 });
+      let result = await invokeVerifiedModel(messages, 700);
       for (let attempt = 0; !result.invoked && attempt < 2; attempt += 1) {
         await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
-        result = await modelProvider.invoke({ messages, maxTokens: 700, timeoutMs: 30000 });
+        result = await invokeVerifiedModel(messages, 700);
       }
       if (!result.invoked) {
         sendJson(request, response, 502, {
