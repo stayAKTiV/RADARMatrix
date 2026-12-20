@@ -11,7 +11,7 @@ for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledg
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
 const neural3d = readFileSync(join(root, 'src', 'components', 'neural-core', 'NeuralBrain3D.tsx'), 'utf8');
-for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'pulseInterval', 'connectionDensity']) {
+for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'triggerImpulse', 'adjacency', 'pulseInterval', 'connectionDensity', 'pointJitter', 'Raycaster']) {
   if (!neural3d.includes(marker)) throw new Error(`missing 3D neural renderer feature: ${marker}`);
 }
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
