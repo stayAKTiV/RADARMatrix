@@ -90,7 +90,7 @@ export function verifySessionToken(token, secret, timestamp = Date.now()) {
 }
 
 export function sessionCookie(token, { secure = true, maxAge = 12 * 60 * 60 } = {}) {
-  return `radarmatrix_session=${token}; HttpOnly; Secure${secure ? '' : ''}; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+  return `radarmatrix_session=${token}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 }
 
 export function clearSessionCookie({ secure = true } = {}) {
