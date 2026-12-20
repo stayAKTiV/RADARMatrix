@@ -757,3 +757,14 @@
 @media (prefers-reduced-motion: reduce) {
   .ide-boot-mark { animation: none; }
 }
+
+
+/* IDE keeps its full workbench, with the shared NeuralBrain renderer visible
+   as a low-contrast environmental layer behind the work surfaces. */
+.matrix-ide-stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.matrix-ide-brain{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72}
+.matrix-ide-brain canvas{display:block;width:100%;height:100%}
+.ide-root{z-index:1;background:rgba(0,0,0,.76)!important}
+.ide-main{background:rgba(0,0,0,.66)!important}
+.ide-sidebar{background:rgba(5,5,5,.88)!important}
+@media(prefers-reduced-motion:reduce){.matrix-ide-brain{opacity:.5}}
