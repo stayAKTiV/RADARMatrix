@@ -81,3 +81,19 @@ The automated tests cover:
 - primary repository collision detection.
 
 Passing tests does not constitute production authentication, upstream evidence verification, live GitHub integration, merge approval or deployment approval.
+
+
+## Delegated GitHub project health
+
+`GET /api/projects/github-health` exposes the read-only repository inspector used by Project Explorer.
+
+The inspector:
+- accepts only repository references in `owner/name` form;
+- calls the existing allowlisted `github.read.branches` and, where a verified commit is recorded, `github.read.commit` operations;
+- obtains a delegated read grant separately for each project/repository binding through the trusted `githubAuthorityFor` composition callback;
+- never accepts a grant, agent identity or workspace from the HTTP request;
+- reports unavailable/denied states honestly and never infers that a repository is healthy from catalogue presence.
+
+The adapter and authority resolver are optional composition dependencies. They are not created from user-supplied environment data by the Brand Studio HTTP handler. Without a connected adapter the endpoint reports `ADAPTER_UNAVAILABLE`; without a trusted grant resolver it reports `DELEGATED_AUTHORITY_NOT_CONFIGURED`. This is expected until the existing GitHub adapter, its server-held grant-integrity service and an approved read-only delegated grant are bound by the trusted composition root.
+
+The Project Explorer displays this result separately from static catalogue metadata. Mock-adapter tests prove request shape and fail-closed behavior only; they do not prove a live GitHub connection.
