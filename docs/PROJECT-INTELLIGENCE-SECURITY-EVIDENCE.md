@@ -97,3 +97,18 @@ The inspector:
 The adapter and authority resolver are optional composition dependencies. They are not created from user-supplied environment data by the Brand Studio HTTP handler. Without a connected adapter the endpoint reports `ADAPTER_UNAVAILABLE`; without a trusted grant resolver it reports `DELEGATED_AUTHORITY_NOT_CONFIGURED`. This is expected until the existing GitHub adapter, its server-held grant-integrity service and an approved read-only delegated grant are bound by the trusted composition root.
 
 The Project Explorer displays this result separately from static catalogue metadata. Mock-adapter tests prove request shape and fail-closed behavior only; they do not prove a live GitHub connection.
+
+## Cloudflare Access authentication
+
+The Brand Studio project API can use Cloudflare Access as its trusted identity provider through `createConfiguredCloudflareProjectAuthenticator`.
+
+Production configuration (set in the hosting environment; do not commit values):
+- `RADARMATRIX_ACCESS_TEAM_DOMAIN`: the exact HTTPS team issuer, for example `https://<team-name>.cloudflareaccess.com`.
+- `RADARMATRIX_ACCESS_AUD`: the Access application's exact AUD tag.
+- `RADARMATRIX_ACCESS_ALLOWED_EMAILS`: comma-separated, explicit email allowlist for `projects:read`.
+
+The verifier reads only `Cf-Access-Jwt-Assertion`; validates the RS256 signature against the team's published JWKS; pins the issuer and application audience; checks expiry and not-before; and refreshes the JWKS once when a token references an unknown key. It does not trust the unsigned convenience email header, caller-supplied workspace headers, or authorization claims embedded in the JWT.
+
+The initial authorization resolver is intentionally single-workspace and read-only: an allowlisted email receives `projects:read` for the configured `RADARMATRIX_WORKSPACE_ID`; other authenticated users receive no project permission. Replace this resolver with the trusted membership/role service before enabling multiple workspaces or broader Control Centre permissions.
+
+The Cloudflare Access application and its default-deny Allow policy must still be created and scoped to the intended Control Centre hostname in Cloudflare Zero Trust. This code does not create or modify Cloudflare resources. Until the team domain, AUD tag and allowlist are configured, production project routes remain unavailable (fail closed). The broader Control Centre API routes retain their existing authentication boundary and are not silently upgraded by this project-only adapter.
