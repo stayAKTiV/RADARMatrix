@@ -92,10 +92,9 @@ export async function runAllTests() {
     // is a no-op whenever the signature already ends in that character).
     const original = makeToken();
     const parts = original.split('.');
-    const sig = parts[2];
-    const index = Math.floor(sig.length / 2);
-    const replacement = sig[index] === 'A' ? 'B' : 'A';
-    parts[2] = sig.slice(0, index) + replacement + sig.slice(index + 1);
+    const signatureBytes = Buffer.from(parts[2], 'base64url');
+    signatureBytes[Math.floor(signatureBytes.length / 2)] ^= 0x01;
+    parts[2] = signatureBytes.toString('base64url');
     const token = parts.join('.');
     assert.notEqual(token, original);
     await assert.rejects(() => authenticate(makeRequest(token)), /ACCESS_SIGNATURE_INVALID/);
