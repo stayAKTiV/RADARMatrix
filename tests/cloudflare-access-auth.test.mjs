@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign as signBytes } from 'node:crypto';
-import { runAllTests as runProjectIntelligenceTests } from './project-intelligence.test.mjs';
+import { createCloudflareAccessAuthenticator } from '../apps/brand-studio/cloudflare-access-auth.mjs';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'radar-access-key-1', use: 'sig', alg: 'RS256' };
