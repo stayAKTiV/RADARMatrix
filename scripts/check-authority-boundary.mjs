@@ -14,7 +14,10 @@ function walk(dir) {
   if (!fs.existsSync(dir)) return [];
   const result = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    // Generated bundles are not trusted source modules. The import policy
+    // must scan authored source, not minified Vite output containing bundler
+    // runtime dynamic imports.
+    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist" || entry.name === "build" || entry.name === ".vite") continue;
     const absolute = path.join(dir, entry.name);
     if (entry.isDirectory()) result.push(...walk(absolute));
     else if (sourceExtensions.has(path.extname(entry.name))) result.push(absolute);
