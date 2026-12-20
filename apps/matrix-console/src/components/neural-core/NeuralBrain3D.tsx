@@ -138,9 +138,12 @@ export default function NeuralBrain3D({
     root.scale.setScalar(brainScale);
     scene.add(root);
 
+    // Use the once-subdivided network mesh for the physical surface too:
+    // 3,599 vertices / 7,200 faces instead of the coarse 908 / 1,800 haze mesh.
+    // This keeps the pink volume smooth while the same topology drives the fibres.
     const surfaceGeometry = toGeometry(
-      brainMeshVertices as unknown as Point3[],
-      brainMeshFaces as unknown as Face3[],
+      brainWireVertices as unknown as Point3[],
+      brainWireFaces as unknown as Face3[],
     );
     const surfaceMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(meshColor),
