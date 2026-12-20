@@ -11,7 +11,8 @@ import { ArrowRight, Box, Database, Info, Search } from 'lucide-react';
 
 type DeliveryState =
   | 'DEMO' | 'LOCAL' | 'PLANNED' | 'IMPLEMENTED' | 'TESTED' | 'CONNECTED'
-  | 'AUTHORIZED' | 'DEPLOYED' | 'VERIFIED' | 'BLOCKED' | 'UNKNOWN';
+  | 'AUTHORIZED' | 'DEPLOYED' | 'VERIFIED' | 'BLOCKED' | 'UNKNOWN'
+  | 'PARTIAL_REPORTED' | 'DOCUMENTATION_ONLY';
 
 type Repo = {
   repository: string | null;
@@ -37,7 +38,11 @@ type Project = {
   repositories: Repo[];
   relatedAgents: { id: string; resolved: boolean; name: string | null; status: string | null; departmentId: string | null }[];
   relatedSkills: { id: string; resolved: boolean; name: string | null }[];
-  relatedIntegrations: { id: string; resolved: boolean; provider: string | null; operational: boolean }[];
+  relatedIntegrations: {
+    id: string; resolved: boolean; provider: string | null; operational: boolean;
+    status: string; discoveryState: string; adapterImplemented: boolean;
+    authorizationState: string; connectionState: string; availabilityReasons: string[];
+  }[];
   unresolvedReferences: { agents: string[]; skills: string[]; integrations: string[] };
   provenance: Record<string, unknown> | null;
   knownGaps: string[];
@@ -45,6 +50,7 @@ type Project = {
   dependencies: string[];
   implementationHistory: { version?: string; date?: string; event?: string }[];
   evidence: { kind?: string; ref?: string }[];
+  evidenceValidation: { kind: string | null; ref: string | null; valid: boolean; reason: string | null }[];
 };
 
 type Overview = {
@@ -63,6 +69,7 @@ const STATE_TONE: Record<string, string> = {
   DEMO: 'red', LOCAL: 'neutral', PLANNED: 'gold', IMPLEMENTED: 'blue',
   TESTED: 'blue', CONNECTED: 'green', AUTHORIZED: 'violet', DEPLOYED: 'green',
   VERIFIED: 'green', BLOCKED: 'red', UNKNOWN: 'neutral',
+  PARTIAL_REPORTED: 'gold', DOCUMENTATION_ONLY: 'blue',
 };
 
 function StateBadge({ state }: { state: string }) {
@@ -225,7 +232,8 @@ function ProjectDetail({ project, issues, onClose }: { project: Project; issues:
         {project.relatedIntegrations.map((i) => <div className="module-row" key={i.id}>
           <span className="module-icon gold"><Box size={15} /></span>
           <div><strong>{i.id}</strong><small>{i.provider || 'unknown provider'}</small></div>
-          <span className={`badge ${i.operational ? 'green' : 'gold'}`}>{i.operational ? 'OPERATIONAL' : 'NOT CONNECTED'}</span>
+          <span className={`badge ${i.operational ? 'green' : i.status === 'ACCESS_DENIED' ? 'red' : 'gold'}`}>{i.status}</span>
+          <small>{i.discoveryState} · {i.authorizationState} · {i.connectionState}</small>
         </div>)}
       </Panel>
 
@@ -238,7 +246,13 @@ function ProjectDetail({ project, issues, onClose }: { project: Project; issues:
     <div className="overview-grid">
       <Panel title="Verification evidence" kicker="EVIDENCE">
         {project.evidence.length === 0 && <p className="caption">No verification evidence recorded. Gated states are not claimed.</p>}
-        {project.evidence.map((e, i) => <div className="activity" key={i}><span>EV</span><div><strong>{e.kind}</strong><small>{e.ref}</small></div></div>)}
+        {project.evidence.map((e, i) => {
+          const validation = project.evidenceValidation?.[i];
+          return <div className="activity" key={i}>
+            <span>{validation ? (validation.valid ? 'OK' : 'REJ') : 'EV'}</span>
+            <div><strong>{e.kind}</strong><small>{e.ref}{validation?.reason ? ` · ${validation.reason}` : ''}</small></div>
+          </div>;
+        })}
       </Panel>
 
       <Panel title="Known blockers & gaps" kicker="HONEST GAPS">
