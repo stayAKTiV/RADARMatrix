@@ -1648,7 +1648,7 @@ export const agentRegistry = {
 // routing + skill registry (agent-routing.cjs / agent-ecosystem.cjs SKILL_REGISTRY_PATH): apps/agent-skills/registry.json
 export const routingRegistry = {
   "schemaVersion": 1,
-  "registryVersion": "0.8.0",
+  "registryVersion": "0.7.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
