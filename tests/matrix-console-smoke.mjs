@@ -10,7 +10,7 @@ const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
 for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE', 'NeuralRegionFocus', 'focusedScreen === item.id', 'neural-panel-immersive', 'Return to the Matrix brain overview']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
-if (!source.includes('MatrixIDEWorkspace')) throw new Error('Matrix IDE must use the shared NeuralBrain environment');
+if (!source.includes('function MatrixIDEWorkspace')) throw new Error('Matrix IDE must use the shared NeuralBrain environment');
 const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
 for (const endpoint of ['/api/health', '/api/agents', '/api/skills', '/api/knowledge', '/api/connections', '/api/chat']) {
   if (!apiSource.includes(endpoint)) throw new Error(`missing API client endpoint: ${endpoint}`);
