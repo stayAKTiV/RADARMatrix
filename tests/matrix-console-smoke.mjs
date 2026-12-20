@@ -11,7 +11,7 @@ for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledg
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
 const neural3d = readFileSync(join(root, 'src', 'components', 'neural-core', 'NeuralBrain3D.tsx'), 'utf8');
-for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera']) {
+for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'pulseInterval', 'connectionDensity']) {
   if (!neural3d.includes(marker)) throw new Error(`missing 3D neural renderer feature: ${marker}`);
 }
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -21,4 +21,4 @@ const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
 for (const endpoint of ['/api/health', '/api/agents', '/api/skills', '/api/knowledge', '/api/connections', '/api/chat']) {
   if (!apiSource.includes(endpoint)) throw new Error(`missing API client endpoint: ${endpoint}`);
 }
-console.log('matrix console smoke passed: build artifacts, routes, screens, live API client and truthfulness markers present');
+console.log('matrix console smoke passed: build artifacts, routes, screens, live API, 3D neural fibres and electrical lightning markers present');
