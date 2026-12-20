@@ -141,10 +141,39 @@ export async function runAllTests() {
     assert.match(result.reason, /without supporting evidence/);
   });
 
-  check('a gated delivery state with matching evidence is retained', () => {
+  check('a matching evidence label without a successful CI result is rejected', () => {
     const result = pi.evidenceGatedState({ deliveryState: 'TESTED', evidence: [{ kind: 'test', ref: 'ci/123' }] });
+    assert.equal(result.state, 'UNKNOWN');
+    assert.equal(result.gated, true);
+    assert.match(result.reason, /without valid supporting evidence/);
+    assert.equal(result.evidenceValidation[0].valid, false);
+  });
+
+  check('a successful CI result tied to an exact commit can support TESTED', () => {
+    const result = pi.evidenceGatedState({
+      deliveryState: 'TESTED',
+      evidence: [{
+        kind: 'ci_run', ref: 'https://github.com/example/repo/actions/runs/123',
+        runId: '123', conclusion: 'success',
+        commitSha: 'a'.repeat(40), completedAt: '2026-12-20T10:00:00.000Z',
+      }],
+    });
     assert.equal(result.state, 'TESTED');
     assert.equal(result.gated, true);
+    assert.equal(result.evidenceValidation[0].valid, true);
+  });
+
+  check('VERIFIED requires independent verification, not a commit or CI label', () => {
+    const weak = pi.evidenceGatedState({
+      deliveryState: 'VERIFIED',
+      evidence: [{ kind: 'ci_run', runId: '123', conclusion: 'success', commitSha: 'a'.repeat(40), completedAt: '2026-12-20T10:00:00Z' }],
+    });
+    assert.equal(weak.state, 'UNKNOWN');
+    const strong = pi.evidenceGatedState({
+      deliveryState: 'VERIFIED',
+      evidence: [{ kind: 'verification', independent: true, checksPassed: true, verifier: 'independent-reviewer', verifiedAt: '2026-12-20T10:00:00Z' }],
+    });
+    assert.equal(strong.state, 'VERIFIED');
   });
 
   check('non-gated states are reported as declared', () => {
@@ -270,9 +299,43 @@ export async function runAllTests() {
     }
   });
 
-  await checkAsync('cross-workspace project data cannot leak', async () => {
+  await checkAsync('trusted authentication identity overrides caller-supplied identity headers', async () => {
+    const trustedHandler = createRequestHandler(runtime, {
+      authenticateRequest: async () => ({ caller_id: 'trusted_user', workspace_id: 'w_dev', permissions: ['projects:read'] }),
+    });
     const res = makeResponse();
-    await handler(makeRequest('GET', '/api/projects', null, { 'x-radarmatrix-workspace-id': 'w_other' }), res);
+    await trustedHandler(makeRequest('GET', '/api/projects', null, {
+      'x-radarmatrix-caller-id': 'attacker',
+      'x-radarmatrix-workspace-id': 'w_other',
+    }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).data.workspaceId, 'w_dev');
+  });
+
+  await checkAsync('project API rejects missing authenticated identity', async () => {
+    const unauthenticatedHandler = createRequestHandler(runtime, { authenticateRequest: async () => null });
+    const res = makeResponse();
+    await unauthenticatedHandler(makeRequest('GET', '/api/projects'), res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(JSON.parse(res.body).error.code, 'AUTHENTICATION_REQUIRED');
+  });
+
+  await checkAsync('project API enforces explicit read permission', async () => {
+    const forbiddenHandler = createRequestHandler(runtime, {
+      authenticateRequest: async () => ({ caller_id: 'trusted_user', workspace_id: 'w_dev', permissions: [] }),
+    });
+    const res = makeResponse();
+    await forbiddenHandler(makeRequest('GET', '/api/projects'), res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(JSON.parse(res.body).error.code, 'PROJECT_READ_FORBIDDEN');
+  });
+
+  await checkAsync('cross-workspace project data cannot leak', async () => {
+    const otherWorkspaceHandler = createRequestHandler(runtime, {
+      authenticateRequest: async () => ({ caller_id: 'trusted_user', workspace_id: 'w_other', permissions: ['projects:read'] }),
+    });
+    const res = makeResponse();
+    await otherWorkspaceHandler(makeRequest('GET', '/api/projects'), res);
     assert.equal(res.statusCode, 403);
     assert.equal(JSON.parse(res.body).error.code, 'WORKSPACE_MISMATCH');
   });
