@@ -1,9 +1,9 @@
 {
-  "id": "/?screen=halo",
+  "id": "/halo",
   "name": "Halo OS — RADARMatrix",
   "short_name": "Halo OS",
-  "description": "A mobile-first Halo workspace surface inside RADARMatrix.",
-  "start_url": "/?screen=halo",
+  "description": "The Halo OS environment powered by RADARMatrix.",
+  "start_url": "/halo",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
