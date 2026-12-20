@@ -43,6 +43,7 @@ const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cj
 const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
 const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
 const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
+const repoKnowledge = require('../mcp-server/src/runtime/repo-knowledge.cjs');
 
 // Explicit (provider, model) pairs that were verified to answer. The catalog's
 // default first-model pick returns HTTP 400 on some free providers, so the
@@ -186,6 +187,9 @@ function buildGroundingContext() {
     return `- ${id}${mod?.triggers?.length ? ` (triggers: ${mod.triggers.join(', ')})` : ''}`;
   }).join('\n');
 
+  const repoDocuments = repoKnowledge.loadRepoKnowledgeDocuments(knowledge, { repoRoot });
+  const repositoryKnowledge = repoDocuments.map((doc) => `### ${doc.id}${doc.summary ? ` — ${doc.summary}` : ''}\n${doc.content}`).join('\n\n');
+
   const skillDescriptions = (skillRegistry.skills || []).map((s) => {
     const filePath = resolve(skillsRoot, s.file);
     if (!existsSync(filePath)) return `- ${s.id}: ${s.name}`;
@@ -207,6 +211,9 @@ function buildGroundingContext() {
     '',
     '## KNOWLEDGE CUES',
     cues,
+    '',
+    '## FOUNDER-AUTHORED REPOSITORY KNOWLEDGE',
+    repositoryKnowledge || 'No indexed founder-authored repository documents are currently available.',
     '',
     '## AGENTS',
     agents,
