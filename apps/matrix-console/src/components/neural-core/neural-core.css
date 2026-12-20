@@ -574,3 +574,11 @@
 }
 
 @media(max-width:760px){.neural-node{width:52px;height:52px}.neural-node span{font-size:8px}.neural-home-metrics span{padding:0 10px}.neural-home-metrics strong{font-size:16px}}\n
+/* Brain-integrated navigation: invisible hit areas sit on the neural structure. */
+.neural-nodes .neural-node{display:grid;place-items:center;width:clamp(48px,5.5vw,76px);height:clamp(48px,5.5vw,76px);min-width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:transparent}
+.neural-nodes .neural-node b{display:none!important}
+.neural-nodes .neural-node span{position:absolute;top:calc(100% + 2px);padding:4px 7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.88);color:#fff;font-size:9px;letter-spacing:.04em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 140ms ease}
+.neural-nodes .neural-node:hover,.neural-nodes .neural-node:focus-visible,.neural-nodes .neural-node.active{outline:1px solid rgba(255,255,255,.35);outline-offset:-7px;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 72%);box-shadow:0 0 26px rgba(255,255,255,.15),inset 0 0 22px rgba(255,255,255,.12)}
+.neural-nodes .neural-node:hover span,.neural-nodes .neural-node:focus-visible span,.neural-nodes .neural-node.active span{opacity:1}
+.neural-brain-field:has(~ .neural-nodes .neural-node:hover),.neural-brain-field:has(~ .neural-nodes .neural-node:focus-visible),.neural-brain-field:has(~ .neural-nodes .neural-node.active){filter:brightness(1.16) drop-shadow(0 0 24px rgba(255,255,255,.18));transition:filter 220ms ease}
+@media(max-width:760px){.neural-nodes .neural-node{width:52px;height:52px}.neural-nodes .neural-node span{font-size:8px}.neural-home-metrics span{padding:0 10px}.neural-home-metrics strong{font-size:16px}}
