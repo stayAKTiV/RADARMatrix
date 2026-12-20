@@ -7,7 +7,7 @@ for (const relative of required) {
   if (!existsSync(join(root, relative))) throw new Error(`missing Matrix Console artifact: ${relative}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
-for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE']) {
+for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE', 'NeuralRegionFocus', 'focusedScreen === item.id', 'neural-panel-immersive', 'Return to the Matrix brain overview']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
 const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
