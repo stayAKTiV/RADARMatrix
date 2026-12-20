@@ -115,9 +115,9 @@ export async function runAllTests() {
   });
 
   await check('missing trusted authorization resolver fails closed', async () => {
-    await assert.rejects(() => createCloudflareAccessAuthenticator({
+    assert.throws(() => createCloudflareAccessAuthenticator({
       teamDomain: TEAM_DOMAIN, audience: AUDIENCE,
-    })(makeRequest(makeToken())), /ACCESS_AUTHORIZATION_RESOLVER_REQUIRED/);
+    }), /ACCESS_AUTHORIZATION_RESOLVER_REQUIRED/);
   });
 
   return { passed, failed };
