@@ -25,7 +25,7 @@ export async function runAllTests() {
     check('repo document path must remain inside the repository root', () => {
       assert.equal(isInsideRoot(root, 'docs/founder.md'), true);
       assert.equal(isInsideRoot(root, '../outside.md'), false);
-      assert.equal(isInsideRoot(root, join(root, 'outside.md')), false);
+      assert.equal(isInsideRoot(root, join(root, '..', 'outside.md')), false);
     });
 
     check('indexed repository Markdown document is loaded', () => {
@@ -59,7 +59,7 @@ export async function runAllTests() {
       const docs = loadRepoKnowledgeDocuments({ cues: [
         { id: 'one', type: 'repo-doc', root: 'repo', file: 'docs/founder.md' },
         { id: 'two', type: 'repo-doc', root: 'repo', file: 'docs/founder.md' },
-      ] }, { repoRoot: root, maxTotalBytes: 40 });
+      ] }, { repoRoot: root, maxTotalBytes: 50 });
       assert.equal(docs.length, 1);
     });
   } finally {
