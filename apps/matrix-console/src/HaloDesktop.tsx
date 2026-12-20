@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, SVGProps, ReactNode } from 'react';
 import './halo-os.css';
+import NeuralBrain from './components/neural-core/NeuralBrainCore';
+import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
 import LgComboChart from './vendor/icons8-liquid-glass-icons/combo-chart';
 import LgFolderInvoices from './vendor/icons8-liquid-glass-icons/folder-invoices';
 import LgHome from './vendor/icons8-liquid-glass-icons/home';
@@ -209,6 +211,7 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
   return (
     <main ref={shellRef} className={`halo-shell ${settings.reduceMotion ? 'halo-reduce-motion' : ''}`} aria-label="Halo OS desktop">
       <div className={`halo-wallpaper ${settings.wallpaper === 'lime-portrait' || settings.wallpaper === 'portrait' ? 'is-portrait' : ''} ${settings.wallpaper === 'stadium' || settings.wallpaper === 'portrait' ? 'is-stadium' : ''}`} />
+      <div className="halo-brain-backdrop" aria-hidden="true"><NeuralBrain {...neuralBrainConfig} brainScale={1.12} nodeBrightness={0.58} lineBrightness={0.3} edgeGlow={0.42} pulseInterval={7.2} pulseBrightness={0.58} backgroundParticleCount={58} /></div>
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
         <div className="halo-top-brand"><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
