@@ -138,7 +138,7 @@ export async function runAllTests() {
     const result = pi.evidenceGatedState({ deliveryState: 'DEPLOYED', evidence: [] });
     assert.equal(result.state, 'UNKNOWN');
     assert.equal(result.gated, true);
-    assert.match(result.reason, /without supporting evidence/);
+    assert.match(result.reason, /without valid supporting evidence/);
   });
 
   check('a matching evidence label without a successful CI result is rejected', () => {
