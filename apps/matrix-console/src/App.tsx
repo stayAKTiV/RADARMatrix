@@ -173,7 +173,7 @@ function App() {
         case 'tasks':
           return <Tasks filter={taskFilter} setFilter={setTaskFilter} />;
         case 'ide':
-          return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDE onExit={() => navigate('chat')} /></Suspense>;
+          return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDEWorkspace onExit={() => navigate('chat')} /></Suspense>;
         default:
           return <FutureScreen {...(future[screen] || { title: screen, description: 'This Halo application is not registered yet.', status: 'Planned' as Status })} />;
       }
@@ -183,7 +183,7 @@ function App() {
   if (activeScreen === 'ide') {
     return (
       <Suspense fallback={<div className="ide-boot" role="status" aria-live="polite"><span className="ide-boot-mark"><IconSpark size={22} /></span><p>Loading Matrix IDE…</p></div>}>
-        <MatrixIDE onExit={closePanel} />
+        <MatrixIDEWorkspace onExit={closePanel} />
       </Suspense>
     );
   }
