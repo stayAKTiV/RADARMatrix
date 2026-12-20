@@ -156,6 +156,7 @@ export async function runAllTests() {
         kind: 'ci_run', ref: 'https://github.com/example/repo/actions/runs/123',
         runId: '123', conclusion: 'success',
         commitSha: 'a'.repeat(40), completedAt: '2026-12-20T10:00:00.000Z',
+        sourceVerified: true, verifiedBy: 'github-readonly-verifier', verifiedAt: '2026-12-20T10:01:00.000Z',
       }],
     });
     assert.equal(result.state, 'TESTED');
@@ -171,7 +172,7 @@ export async function runAllTests() {
     assert.equal(weak.state, 'UNKNOWN');
     const strong = pi.evidenceGatedState({
       deliveryState: 'VERIFIED',
-      evidence: [{ kind: 'verification', independent: true, checksPassed: true, verifier: 'independent-reviewer', verifiedAt: '2026-12-20T10:00:00Z' }],
+      evidence: [{ kind: 'verification', independent: true, checksPassed: true, verifier: 'independent-reviewer', verifiedAt: '2026-12-20T10:00:00Z', sourceVerified: true, verifiedBy: 'verification-adapter' }],
     });
     assert.equal(strong.state, 'VERIFIED');
   });
