@@ -16,7 +16,7 @@ Original default values retained from the source: brain scale 1.15; node brightn
 - Neural fibre network: `brainWireVertices` + `brainWireFaces`.
 - The source geometry is generated from Brain.glb (Poly by Google, CC-BY 3.0); attribution is retained in `LICENSES.md`.
 - The Matrix mesh has 908 surface vertices / 1,800 faces and a subdivided neural network of 3,599 vertices / 7,200 faces.
-- The renderer builds indexed BufferGeometry for the surface and deduplicated connected LineSegments for the neural network.
+- The renderer builds indexed BufferGeometry for the once-subdivided 3,599-vertex surface and deduplicated connected LineSegments for the neural network. The fibre and node layers receive subtle additive halos, and the fibres stay synchronized with organic node jitter.
 
 ## Required visual language
 
@@ -27,7 +27,7 @@ Original default values retained from the source: brain scale 1.15; node brightn
 - Branching lightning must follow connected graph paths and briefly illuminate nearby fibres.
 - Preserve the original particle field, slow automatic rotation, pulse timing, mesh haze and radial lighting atmosphere.
 - Surface breathing, node illumination and moving signals.
-- Pointer drag, inertial movement, snap-back, responsive camera framing and reduced-motion support.
+- Pointer drag, inertial movement, snap-back, 3D raycast-based node hover illumination, responsive camera framing and reduced-motion support.
 
 ## Electrical model
 
