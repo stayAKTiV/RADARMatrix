@@ -13,3 +13,7 @@
 .voice-status.is-unsupported { color: var(--red); }
 @keyframes neural-mesh-breathe { 0%, 100% { opacity: .42; } 50% { opacity: .78; } }
 @media (prefers-reduced-motion: reduce) { .neural-brain.is-voice-active .neural-edges { animation: none; } }
+
+/* Stable application viewport and no focus-triggered iOS input zoom. */
+html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+@media(max-width:760px){input,select,textarea,button{touch-action:manipulation}input,select,textarea{font-size:16px!important}.neural-panel{left:8px;right:8px;top:72px;bottom:58px;width:auto;max-height:none;overflow:auto;overscroll-behavior:contain}.neural-panel-head{position:sticky;top:0;z-index:3}.neural-truth{padding:8px 10px}.neural-truth p{font-size:9px}}
