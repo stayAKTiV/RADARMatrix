@@ -27,7 +27,7 @@ resource "oci_core_internet_gateway" "matrix" {
 resource "oci_core_route_table" "matrix" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.matrix.id
-  display_name   = "radarmatrix-private-route-table"
+  display_name   = "radarmatrix-outbound-route-table"
 
   route_rules {
     destination       = "0.0.0.0/0"
@@ -53,7 +53,7 @@ resource "oci_core_security_list" "matrix" {
 resource "oci_core_subnet" "matrix" {
   compartment_id             = var.compartment_ocid
   vcn_id                     = oci_core_vcn.matrix.id
-  display_name               = "radarmatrix-private-subnet"
+  display_name               = "radarmatrix-outbound-only-subnet"
   cidr_block                 = var.subnet_cidr
   route_table_id             = oci_core_route_table.matrix.id
   security_list_ids          = [oci_core_security_list.matrix.id]
