@@ -67,6 +67,8 @@ interface LiveState {
 
 function App() {
   const [activeScreen, setActiveScreen] = useState<Screen | null>(screenFromLocation);
+  const [focusedScreen, setFocusedScreen] = useState<Screen | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string; meta?: string }[]>([]);
@@ -109,6 +111,8 @@ function App() {
 
   function go(next: Screen | null) {
     setActiveScreen(next);
+    setFocusedScreen(null);
+    setProfileOpen(false);
     window.history.replaceState({}, '', next ? `/${next}` : '/');
   }
 
@@ -152,7 +156,7 @@ function App() {
   }
 
   if (activeScreen === 'halo') {
-    return <HaloDesktop renderRoute={(screen, navigate) => {
+    return <HaloDesktop onExit={() => go(null)} renderRoute={(screen, navigate) => {
       switch (screen as Screen) {
         case 'chat':
           return <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />;
@@ -187,13 +191,23 @@ function App() {
   const connected = Boolean(live.health?.ok);
 
   return <div className="neural-console">
-    <div className="neural-brain-field">
+    <div className={`neural-brain-field${activeScreen ? ' is-immersed' : ''}`}>
       <NeuralBrain {...neuralBrainConfig} />
     </div>
 
     <header className="neural-topbar">
       <div className="brand-lockup"><CommandPromptMark size={30} /><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
       <span className="quiet-status"><i /> {live.loading ? 'Connecting…' : connected ? 'Live · Matrix API' : 'API offline'}</span>
+      <div className="neural-profile-wrap">
+        <button className="neural-profile-trigger" type="button" aria-label="Open account, settings and integrations" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}><IconOperator size={16} /></button>
+        {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="Founder controls">
+          <small>FOUNDER WORKSPACE</small>
+          <button role="menuitem" onClick={() => go('connections')}>Integrations & connections</button>
+          <button role="menuitem" onClick={() => go('halo')}>Halo OS settings</button>
+          <button role="menuitem" onClick={() => go('ide')}>Open Matrix IDE</button>
+          <p>Account permissions are enforced by the Matrix API.</p>
+        </div>}
+      </div>
     </header>
 
     <nav className="neural-nodes" aria-label="Matrix modules">
@@ -205,9 +219,12 @@ function App() {
           id={`neural-node-${item.id}`}
           className={`neural-node ${layout.availability}${active ? ' active' : ''}`}
           style={{ left: `${layout.x}%`, top: `${layout.y}%` }}
-          onClick={() => go(active ? null : item.id)}
-          aria-pressed={active}
-          aria-label={`${item.label} — ${layout.description}`}
+          onClick={() => {
+            if (focusedScreen === item.id) go(item.id);
+            else { setFocusedScreen(item.id); setProfileOpen(false); }
+          }}
+          aria-pressed={focusedScreen === item.id || active}
+          aria-label={`${item.label}. ${layout.description}. ${focusedScreen === item.id ? 'Activate again to enter this region.' : 'Select once to inspect this region.'}`}
         >
           <b aria-hidden="true" />
           <span>{item.label}</span>
@@ -218,10 +235,13 @@ function App() {
 
     {activeScreen === null && <NeuralHomeStatus live={live} />}
 
+    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} onEnter={() => go(focusedScreen)} />}
+
     {current && <NeuralModulePanel
       title={current.label}
       side={neuralNodeLayout[current.id].x > 50 ? 'left' : 'right'}
       onClose={closePanel}
+      immersive
     >
       {activeScreen === 'overview' && <Overview go={go} live={live} />}
       {activeScreen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />}
@@ -239,6 +259,27 @@ function App() {
         ? `Connected to Matrix API · ${live.agents.length} agents · ${live.skills.length} skills · ${live.cues.length} knowledge cues · memory ${live.health?.memory}.`
         : live.loading ? 'Connecting to Matrix API…' : `Matrix API unreachable${live.error ? ` (${live.error})` : ''}.`}</p>
     </footer>
+  </div>;
+}
+
+
+/** A restrained local contour label and region description shown after the first tap.
+ *  A second activation enters the region; labels stay local to the selected node. */
+function NeuralRegionFocus({ screen, onEnter }: { screen: Screen; onEnter: () => void }) {
+  const item = nav.find((entry) => entry.id === screen)!;
+  const layout = neuralNodeLayout[screen];
+  const x = layout.x;
+  const y = layout.y;
+  return <div className="neural-region-focus" style={{ left: `${x}%`, top: `${y}%` }}>
+    <svg className="neural-region-contour" viewBox="0 0 220 94" aria-hidden="true">
+      <defs><path id="neural-region-label-arc" d="M 24 68 Q 110 4 196 68" /></defs>
+      <text><textPath href="#neural-region-label-arc" startOffset="50%" textAnchor="middle">{item.label.toUpperCase()}</textPath></text>
+    </svg>
+    <div className="neural-region-tooltip">
+      <strong>{item.label}</strong>
+      <p>{layout.description}</p>
+      <button type="button" onClick={onEnter}>ENTER REGION <span>↗</span></button>
+    </div>
   </div>;
 }
 
