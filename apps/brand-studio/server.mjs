@@ -84,18 +84,29 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-function contextFor(request) {
+function contextFor(request, authenticatedContext = null) {
+  if (authenticatedContext) {
+    return {
+      caller_id: authenticatedContext.caller_id,
+      workspace_id: authenticatedContext.workspace_id,
+      request_id: authenticatedContext.request_id || `ui_${Date.now()}`,
+    };
+  }
   const requestCaller = runtimeMode === 'development' ? (request.headers['x-radarmatrix-caller-id'] || callerId) : callerId;
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null }) {
+export function createRequestHandler(
+  { gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null },
+  { authenticateRequest = null } = {},
+) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
     if (url.pathname.startsWith('/api/')) {
       try {
-        if (runtimeMode !== 'development' && !callerId) {
+        if (runtimeMode !== 'development' && !callerId
+          && !(url.pathname.startsWith('/api/projects') && typeof authenticateRequest === 'function')) {
           sendJson(response, 503, { success: false, error: { code: 'AUTH_CONFIGURATION_REQUIRED', message: 'Production authentication is not configured', status: 503 } });
           return;
         }
@@ -387,8 +398,32 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
         // read-only: any mutation attempt is rejected. Cross-workspace access
         // is refused when a caller declares a different workspace.
         if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
-          const declaredWorkspace = request.headers['x-radarmatrix-workspace-id'];
-          if (declaredWorkspace && declaredWorkspace !== workspaceId) {
+          let projectContext = null;
+          if (typeof authenticateRequest === 'function') {
+            try {
+              projectContext = await authenticateRequest(request);
+            } catch {
+              sendJson(response, 401, { success: false, error: { code: 'AUTHENTICATION_FAILED', message: 'Project access requires a valid authenticated session', status: 401 } });
+              return;
+            }
+            if (!projectContext || typeof projectContext.caller_id !== 'string' || !projectContext.caller_id.trim()
+              || typeof projectContext.workspace_id !== 'string' || !projectContext.workspace_id.trim()) {
+              sendJson(response, 401, { success: false, error: { code: 'AUTHENTICATION_REQUIRED', message: 'Project access requires a verified caller and workspace identity', status: 401 } });
+              return;
+            }
+            const permissions = Array.isArray(projectContext.permissions) ? projectContext.permissions : [];
+            if (!permissions.includes('projects:read') && !permissions.includes('*')) {
+              sendJson(response, 403, { success: false, error: { code: 'PROJECT_READ_FORBIDDEN', message: 'The authenticated caller does not have projects:read permission', status: 403 } });
+              return;
+            }
+          } else if (runtimeMode !== 'development') {
+            sendJson(response, 503, { success: false, error: { code: 'PROJECT_AUTHENTICATOR_UNAVAILABLE', message: 'Production project access is disabled until a trusted authentication adapter is configured', status: 503 } });
+            return;
+          } else {
+            // Development-only identity shim. Never enabled in production.
+            projectContext = contextFor(request);
+          }
+          if (projectContext.workspace_id !== workspaceId) {
             sendJson(response, 403, { success: false, error: { code: 'WORKSPACE_MISMATCH', message: 'Project data is scoped to the authenticated workspace', status: 403 } });
             return;
           }
