@@ -77,7 +77,7 @@ function isStandaloneDisplay() {
   return window.matchMedia('(display-mode: standalone)').matches || safariNavigator.standalone === true;
 }
 
-export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, navigate: (screen: string) => void) => ReactNode }) {
+export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: string, navigate: (screen: string) => void) => ReactNode; onExit?: () => void }) {
   const [time, setTime] = useState(getTime);
   const [date, setDate] = useState(getDate);
   const [windowState, setWindowState] = useState<WindowState>(loadWindowState);
@@ -214,7 +214,7 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
       <div className="halo-brain-backdrop" aria-hidden="true"><NeuralBrain {...neuralBrainConfig} brainScale={1.12} nodeBrightness={0.58} lineBrightness={0.3} edgeGlow={0.42} pulseInterval={7.2} pulseBrightness={0.58} backgroundParticleCount={58} /></div>
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
-        <div className="halo-top-brand"><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
+        <div className="halo-top-brand"><button type="button" className="halo-matrix-home" onClick={onExit} aria-label="Return to RADARMatrix brain overview" title="Matrix home">⌂</button><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
         <div className="halo-top-center"><span className="halo-live-dot" /> RADAR ECOSYSTEM <b>/</b> DESKTOP</div>
         <div className="halo-top-right">
           <span className="halo-top-date">{date}</span>
