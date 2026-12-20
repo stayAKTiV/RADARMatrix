@@ -11,6 +11,7 @@ import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
 import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
+import './components/neural-core/neural-brain-3d.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
 // code-split: the console shell must not pay for the editor on first paint.
