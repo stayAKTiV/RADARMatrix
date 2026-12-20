@@ -49,6 +49,17 @@ jobs:
       - name: Type-check (tsc --noEmit)
         run: npm run typecheck
 
+      # Matrix Console is a separate TypeScript/Vite package; verify its
+      # dependency lock, React types, production bundle and source smoke tests.
+      - name: Install Matrix Console dependencies
+        run: npm --prefix apps/matrix-console ci --no-audit --no-fund
+
+      - name: Type-check and build Matrix Console
+        run: npm run typecheck:matrix-console && npm run build:matrix-console
+
+      - name: Matrix Console source smoke tests
+        run: npm run test:matrix-console
+
       # M2.2.4: approved import graph for the composition root and
       # authority-state module. This is source-architecture enforcement,
       # not runtime isolation against arbitrary same-process code.
