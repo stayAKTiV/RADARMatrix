@@ -17,6 +17,7 @@ type NeuralBrain3DProps = {
   meshColor?: string;
   pulseColor?: string;
   nodeBrightness?: number;
+  nodeSize?: number;
   lineBrightness?: number;
   lineWidth?: number;
   meshOpacity?: number;
@@ -30,6 +31,9 @@ type NeuralBrain3DProps = {
   pulseSpeed?: number;
   pulseInterval?: number;
   pulseBrightness?: number;
+  dragSensitivity?: number;
+  dragInertia?: number;
+  snapBackEnabled?: boolean;
   backgroundParticleCount?: number;
   className?: string;
 };
@@ -74,26 +78,30 @@ function seeded(seed: number) {
 
 /** Shared RADARMatrix 3D brain: rose surface, woven neural fibres and live electrical discharges. */
 export default function NeuralBrain3D({
-  brainScale = 1.35,
+  brainScale = 1.15,
   backgroundColor = '#000000',
   particleColor = '#D9DEE8',
   meshColor = '#D8A8B0',
   pulseColor = '#FFFFFF',
-  nodeBrightness = 0.9,
-  lineBrightness = 0.46,
-  lineWidth = 0.56,
+  nodeBrightness = 1.08,
+  nodeSize = 0.55,
+  lineBrightness = 0.55,
+  lineWidth = 0.6,
   meshOpacity = 0.045,
-  edgeGlow = 0.68,
+  edgeGlow = 0.8,
   connectionDensity = 0.82,
-  dissolveAmount = 0.48,
-  densifyAmount = 0.28,
+  dissolveAmount = 0.6,
+  densifyAmount = 0.5,
   autoRotation = true,
-  autoRotationSpeed = 0.018,
+  autoRotationSpeed = 0.03,
   pulseEnabled = true,
   pulseSpeed = 1,
-  pulseInterval = 5.8,
-  pulseBrightness = 0.72,
-  backgroundParticleCount = 88,
+  pulseInterval = 4.4,
+  pulseBrightness = 1,
+  dragSensitivity = 0.012,
+  dragInertia = 0.87,
+  snapBackEnabled = true,
+  backgroundParticleCount = 44,
   className = '',
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -136,15 +144,15 @@ export default function NeuralBrain3D({
     );
     const surfaceMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(meshColor),
-      metalness: 0.22,
-      roughness: 0.44,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.24,
+      metalness: 0.08,
+      roughness: 0.72,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.48,
       transparent: true,
-      opacity: Math.max(0.018, meshOpacity * 2.4),
+      opacity: Math.max(0.055, meshOpacity * 3.2),
       side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
     const surface = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
     root.add(surface);
@@ -152,6 +160,8 @@ export default function NeuralBrain3D({
     const wireVertices = brainWireVertices as unknown as Point3[];
     const wireFaces = brainWireFaces as unknown as Face3[];
     const allEdges = uniqueEdges(wireFaces);
+    const adjacency = Array.from({ length: wireVertices.length }, () => [] as number[]);
+    allEdges.forEach(([a, b]) => { adjacency[a].push(b); adjacency[b].push(a); });
     const edges = allEdges.filter((_, index) => {
       const keepEvery = Math.max(1, Math.round(1 / Math.max(0.12, Math.min(1, connectionDensity))));
       return index % keepEvery === 0;
@@ -200,7 +210,7 @@ export default function NeuralBrain3D({
       nodeGeometry,
       new THREE.PointsMaterial({
         color: new THREE.Color(particleColor),
-        size: 0.0042 * Math.max(0.35, nodeBrightness),
+        size: 0.008 * nodeSize * Math.max(0.35, nodeBrightness),
         sizeAttenuation: true,
         transparent: true,
         opacity: Math.max(0.1, Math.min(1, nodeBrightness * 0.72)),
@@ -210,14 +220,19 @@ export default function NeuralBrain3D({
     );
     root.add(nodes);
 
-    const ambient = new THREE.AmbientLight('#d4c8d2', 0.82);
+    const ambient = new THREE.AmbientLight('#d4c8d2', 0.62);
+    const hemisphere = new THREE.HemisphereLight('#f6e5eb', '#17131a', 1.05);
+    const keyLight = new THREE.DirectionalLight('#f3cbd4', 1.45);
+    keyLight.position.set(1.4, 1.2, 2.8);
+    const rimLight = new THREE.DirectionalLight('#d9e4f5', 1.8);
+    rimLight.position.set(-2.0, 0.8, -2.5);
     const roseKey = new THREE.PointLight(meshColor, 2.6, 8);
     roseKey.position.set(1.3, 1.0, 2.1);
     const silverRim = new THREE.PointLight(particleColor, 2.4, 7);
     silverRim.position.set(-1.7, -0.8, -1.8);
     const lowerGlow = new THREE.PointLight('#d8a8b0', 1.25, 5);
     lowerGlow.position.set(0, -1.6, 1.4);
-    scene.add(ambient, roseKey, silverRim, lowerGlow);
+    scene.add(ambient, hemisphere, keyLight, rimLight, roseKey, silverRim, lowerGlow);
 
     const particleCount = Math.max(0, Math.min(120, Math.floor(backgroundParticleCount)));
     const starPositions = new Float32Array(particleCount * 3);
@@ -234,80 +249,100 @@ export default function NeuralBrain3D({
     }));
     scene.add(stars);
 
-    // White electrical impulses travel along the actual fibre graph.
-    const pulseCount = pulseEnabled ? Math.min(64, Math.max(16, Math.floor(edges.length / 140))) : 0;
-    const pulseData = Array.from({ length: pulseCount }, (_, index) => ({
-      edge: edges[Math.floor((index / Math.max(1, pulseCount)) * edges.length)],
-      phase: (index / Math.max(1, pulseCount)) * 0.94,
-      speed: (0.24 + (index % 7) * 0.026) * Math.max(0.25, pulseSpeed),
+    // Electrical activity propagates over graph adjacency, as in the original canvas.
+    const pulseCount = pulseEnabled ? wireVertices.length : 0;
+    const nodeDelay = new Float32Array(wireVertices.length);
+    const nodePulse = new Float32Array(wireVertices.length);
+    const queue = new Int32Array(wireVertices.length);
+    const pulseEdgePositions = new Float32Array(allEdges.length * 6);
+    const pulseEdgeColors = new Float32Array(allEdges.length * 6);
+    const pulseEdgeGeometry = new THREE.BufferGeometry();
+    pulseEdgeGeometry.setAttribute('position', new THREE.BufferAttribute(pulseEdgePositions, 3).setUsage(THREE.DynamicDrawUsage));
+    pulseEdgeGeometry.setAttribute('color', new THREE.BufferAttribute(pulseEdgeColors, 3).setUsage(THREE.DynamicDrawUsage));
+    const pulseEdges = new THREE.LineSegments(pulseEdgeGeometry, new THREE.LineBasicMaterial({
+      color: '#ffffff', vertexColors: true, transparent: true,
+      opacity: Math.max(0.42, pulseBrightness), blending: THREE.AdditiveBlending, depthWrite: false,
     }));
+    root.add(pulseEdges);
     const pulsePositions = new Float32Array(pulseCount * 3);
     const pulseGeometry = new THREE.BufferGeometry();
-    pulseGeometry.setAttribute('position', new THREE.BufferAttribute(pulsePositions, 3));
+    pulseGeometry.setAttribute('position', new THREE.BufferAttribute(pulsePositions, 3).setUsage(THREE.DynamicDrawUsage));
     const pulses = new THREE.Points(pulseGeometry, new THREE.PointsMaterial({
-      color: pulseColor, size: 0.014, sizeAttenuation: true, transparent: true,
+      color: pulseColor, size: 0.018, sizeAttenuation: true, transparent: true,
       opacity: Math.max(0.35, pulseBrightness), blending: THREE.AdditiveBlending, depthWrite: false,
     }));
     root.add(pulses);
+    let impulseStart = -Infinity;
+    let lastImpulseLaunch = -Infinity;
+    const triggerImpulse = (startNode: number, now: number) => {
+      nodeDelay.fill(Infinity);
+      let head = 0, tail = 0, maxHop = 0;
+      queue[tail++] = startNode;
+      nodeDelay[startNode] = 0;
+      while (head < tail) {
+        const node = queue[head++];
+        for (const neighbour of adjacency[node]) {
+          if (nodeDelay[neighbour] === Infinity) {
+            nodeDelay[neighbour] = nodeDelay[node] + 1;
+            maxHop = Math.max(maxHop, nodeDelay[neighbour]);
+            queue[tail++] = neighbour;
+          }
+        }
+      }
+      const hopMs = (1050 / Math.max(0.2, pulseSpeed)) / Math.max(1, maxHop);
+      for (let i = 0; i < nodeDelay.length; i += 1) if (nodeDelay[i] !== Infinity) nodeDelay[i] *= hopMs;
+      impulseStart = now;
+      lastImpulseLaunch = now;
+    };
 
-    // Branching lightning filaments: short, irregular discharges between nearby
-    // neural connections. Geometry is regenerated only when a flash cycle fires.
+    // Lightning bolts are connected walks across adjacent neural fibres, with
+    // side branches rooted in the same path instead of unrelated random lines.
     const boltCount = pulseEnabled ? 7 : 0;
     const boltGeometries: any[] = [];
     const boltMaterials: any[] = [];
-    const bolts: any[] = [];
     for (let i = 0; i < boltCount; i += 1) {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
         color: pulseColor, transparent: true, opacity: 0,
         blending: THREE.AdditiveBlending, depthWrite: false,
       });
-      const bolt = new THREE.LineSegments(geometry, material);
-      root.add(bolt);
+      root.add(new THREE.LineSegments(geometry, material));
       boltGeometries.push(geometry);
       boltMaterials.push(material);
-      bolts.push(bolt);
     }
     let lastBoltCycle = -1;
     const rebuildLightning = (cycle: number) => {
       const rand = seeded(9011 + cycle * 97);
-      bolts.forEach((bolt, index) => {
-        const edge = edges[Math.floor(rand() * edges.length)];
-        if (!edge) return;
-        const a = wireVertices[edge[0]];
-        const b = wireVertices[edge[1]];
+      boltGeometries.forEach((geometry) => {
         const points: number[] = [];
-        const segments = 7 + Math.floor(rand() * 5);
-        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-        const length = Math.hypot(dx, dy, dz) || 1;
-        const nx = -dy / length, ny = dx / length, nz = (dx - dy) / length * 0.45;
-        let previous: Point3 = [a[0], a[1], a[2]];
-        for (let step = 1; step <= segments; step += 1) {
-          const t = step / segments;
-          const spread = (rand() - 0.5) * 0.035 * (1 - t * 0.35);
-          const next: Point3 = [
-            a[0] + dx * t + nx * spread,
-            a[1] + dy * t + ny * spread,
-            a[2] + dz * t + nz * spread,
-          ];
-          points.push(...previous, ...next);
-          previous = next;
+        let current = Math.floor(rand() * wireVertices.length);
+        let previous = -1;
+        const path = [current];
+        const visited = new Set<number>(path);
+        const steps = 12 + Math.floor(rand() * 15);
+        for (let step = 0; step < steps; step += 1) {
+          const options = adjacency[current].filter((candidate: number) => candidate !== previous && !visited.has(candidate));
+          if (!options.length) break;
+          previous = current;
+          current = options[Math.floor(rand() * options.length)];
+          visited.add(current);
+          path.push(current);
         }
-        // Small side branches split off the main electrical discharge.
-        for (let branch = 0; branch < 2; branch += 1) {
-          const t = 0.28 + rand() * 0.5;
-          const origin: Point3 = [a[0] + dx * t, a[1] + dy * t, a[2] + dz * t];
-          const tip: Point3 = [origin[0] + (rand() - 0.5) * 0.07, origin[1] + (rand() - 0.5) * 0.07, origin[2] + (rand() - 0.5) * 0.07];
-          points.push(...origin, ...tip);
+        for (let step = 1; step < path.length; step += 1) {
+          const a = wireVertices[path[step - 1]], b = wireVertices[path[step]];
+          points.push(...a, ...b);
+          if (step > 2 && step % 3 === 0) {
+            const options = adjacency[path[step]].filter((candidate: number) => !visited.has(candidate));
+            if (options.length) points.push(...b, ...wireVertices[options[Math.floor(rand() * options.length)]]);
+          }
         }
-        const geometry = boltGeometries[index];
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
         geometry.computeBoundingSphere();
       });
     };
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pointer = { down: false, yaw: 0, pitch: 0, lastX: 0, lastY: 0 };
+    const pointer = { down: false, yaw: 0, pitch: 0, velocityYaw: 0, velocityPitch: 0, lastX: 0, lastY: 0, lastInteraction: 0 };
     const clock = new THREE.Clock();
     let frame = 0;
     const resize = () => {
@@ -325,16 +360,22 @@ export default function NeuralBrain3D({
 
     const onPointerDown = (event: PointerEvent) => {
       pointer.down = true;
+      pointer.lastInteraction = performance.now();
       pointer.lastX = event.clientX;
       pointer.lastY = event.clientY;
       renderer.domElement.setPointerCapture?.(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!pointer.down) return;
-      pointer.yaw += (event.clientX - pointer.lastX) * 0.006;
-      pointer.pitch = THREE.MathUtils.clamp(pointer.pitch + (event.clientY - pointer.lastY) * 0.004, -0.72, 0.72);
+      const dx = event.clientX - pointer.lastX;
+      const dy = event.clientY - pointer.lastY;
+      pointer.velocityYaw = dx * dragSensitivity;
+      pointer.velocityPitch = dy * dragSensitivity * 0.72;
+      pointer.yaw += pointer.velocityYaw;
+      pointer.pitch = THREE.MathUtils.clamp(pointer.pitch + pointer.velocityPitch, -1.13, 1.13);
       pointer.lastX = event.clientX;
       pointer.lastY = event.clientY;
+      pointer.lastInteraction = performance.now();
     };
     const onPointerUp = () => { pointer.down = false; };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -346,34 +387,73 @@ export default function NeuralBrain3D({
       frame = requestAnimationFrame(render);
       const delta = clock.getDelta();
       const elapsed = clock.elapsedTime;
-      if (!pointer.down && autoRotation && !reducedMotion) pointer.yaw += autoRotationSpeed * 0.18 * delta * 60;
+      if (!pointer.down) {
+        pointer.yaw += pointer.velocityYaw;
+        pointer.pitch = THREE.MathUtils.clamp(pointer.pitch + pointer.velocityPitch, -1.13, 1.13);
+        pointer.velocityYaw *= dragInertia;
+        pointer.velocityPitch *= dragInertia;
+        if (Math.abs(pointer.velocityYaw) < 0.00001) pointer.velocityYaw = 0;
+        if (Math.abs(pointer.velocityPitch) < 0.00001) pointer.velocityPitch = 0;
+        if (snapBackEnabled && performance.now() - pointer.lastInteraction > 850 && Math.abs(pointer.yaw) + Math.abs(pointer.pitch) > 0.01) {
+          pointer.yaw += (0 - pointer.yaw) * Math.min(1, delta * 0.45);
+          pointer.pitch += (0 - pointer.pitch) * Math.min(1, delta * 0.45);
+        }
+        if (autoRotation && performance.now() - pointer.lastInteraction > 850 && !reducedMotion) pointer.yaw += autoRotationSpeed * 0.0018 * delta * 60;
+      }
       root.rotation.y = pointer.yaw;
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
 
       const breathing = Math.sin(elapsed * 0.72);
-      fibres.material.opacity = Math.max(0.06, Math.min(0.9, lineBrightness * edgeGlow * (1.32 + breathing * 0.14)));
+      fibres.material.opacity = Math.max(0.06, Math.min(0.9, lineBrightness * (1 + edgeGlow * 0.42) * (1.08 + breathing * 0.12)));
       nodes.material.opacity = Math.max(0.1, Math.min(1, nodeBrightness * (0.66 + Math.max(0, breathing) * 0.2)));
-      surface.material.opacity = Math.max(0.012, meshOpacity * (2.1 + breathing * (0.42 + dissolveAmount * 0.5)));
+      surface.material.opacity = Math.max(0.055, meshOpacity * (3.0 + breathing * (0.32 + dissolveAmount * 0.35)));
       if (pulseCount > 0 && !reducedMotion) {
-        pulseData.forEach((pulse, index) => {
-          const [aIndex, bIndex] = pulse.edge;
-          const a = wireVertices[aIndex], b = wireVertices[bIndex];
-          const t = (pulse.phase + elapsed * pulse.speed * 0.18) % 1;
-          pulsePositions[index * 3] = a[0] + (b[0] - a[0]) * t;
-          pulsePositions[index * 3 + 1] = a[1] + (b[1] - a[1]) * t;
-          pulsePositions[index * 3 + 2] = a[2] + (b[2] - a[2]) * t;
-        });
+        const now = elapsed * 1000;
+        if (now - lastImpulseLaunch >= pulseInterval * 1000) {
+          triggerImpulse(Math.floor(seeded(Math.floor(now / 117) + 991)() * wireVertices.length), now);
+        }
+        nodePulse.fill(0);
+        let visiblePulseCount = 0;
+        for (let i = 0; i < wireVertices.length; i += 1) {
+          const delay = nodeDelay[i];
+          if (delay === Infinity) continue;
+          const dt = now - impulseStart - delay;
+          if (dt > -110 && dt < 260) {
+            const leader = Math.exp(-Math.abs(dt) / 80);
+            const trail = dt > 0 ? Math.exp(-dt / 140) * 0.75 : 0;
+            nodePulse[i] = Math.min(2.5, (leader + trail) * pulseBrightness);
+            const point = wireVertices[i];
+            pulsePositions[visiblePulseCount * 3] = point[0];
+            pulsePositions[visiblePulseCount * 3 + 1] = point[1];
+            pulsePositions[visiblePulseCount * 3 + 2] = point[2];
+            visiblePulseCount += 1;
+          }
+        }
+        pulseGeometry.setDrawRange(0, visiblePulseCount);
         pulseGeometry.attributes.position.needsUpdate = true;
+        let activeEdges = 0;
+        const pulseTint = new THREE.Color(pulseColor);
+        for (const [aIndex, bIndex] of allEdges) {
+          const intensity = Math.max(nodePulse[aIndex], nodePulse[bIndex]);
+          if (intensity < 0.045) continue;
+          const offset = activeEdges * 6;
+          pulseEdgePositions.set([...wireVertices[aIndex], ...wireVertices[bIndex]], offset);
+          const c = Math.min(1, intensity * 0.72);
+          pulseEdgeColors.set([pulseTint.r*c,pulseTint.g*c,pulseTint.b*c,pulseTint.r*c,pulseTint.g*c,pulseTint.b*c], offset);
+          activeEdges += 1;
+        }
+        pulseEdgeGeometry.setDrawRange(0, activeEdges);
+        pulseEdgeGeometry.attributes.position.needsUpdate = true;
+        pulseEdgeGeometry.attributes.color.needsUpdate = true;
         const cycle = Math.floor(elapsed / Math.max(0.8, pulseInterval));
         if (cycle !== lastBoltCycle) {
           rebuildLightning(cycle);
           lastBoltCycle = cycle;
         }
         const flashPhase = (elapsed % Math.max(0.8, pulseInterval)) / Math.max(0.8, pulseInterval);
-        const flash = Math.max(0, 1 - flashPhase * 5.5);
+        const flash = Math.max(0, 1 - flashPhase * 3.2);
         boltMaterials.forEach((material, index) => {
-          const offset = (index % 3) * 0.035;
-          material.opacity = Math.max(0, flash - offset) * (0.42 + pulseBrightness * 0.58);
+          material.opacity = Math.max(0, flash - (index % 3) * 0.045) * (0.55 + pulseBrightness * 0.45);
         });
       }
       stars.rotation.y = elapsed * 0.008;
@@ -388,8 +468,8 @@ export default function NeuralBrain3D({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
-      [surfaceGeometry, fibreGeometry, nodeGeometry, starGeometry, pulseGeometry, ...boltGeometries].forEach((geometry) => geometry.dispose());
-      [surfaceMaterial, fibres.material, nodes.material, stars.material, pulses.material, ...boltMaterials].forEach((material) => material.dispose());
+      [surfaceGeometry, fibreGeometry, nodeGeometry, starGeometry, pulseGeometry, pulseEdgeGeometry, ...boltGeometries].forEach((geometry) => geometry.dispose());
+      [surfaceMaterial, fibres.material, nodes.material, stars.material, pulses.material, pulseEdges.material, ...boltMaterials].forEach((material) => material.dispose());
       renderer.dispose();
       renderer.domElement.remove();
     };
@@ -397,7 +477,7 @@ export default function NeuralBrain3D({
     brainScale, backgroundColor, particleColor, meshColor, pulseColor, nodeBrightness,
     lineBrightness, lineWidth, meshOpacity, edgeGlow, connectionDensity, dissolveAmount,
     densifyAmount, autoRotation, autoRotationSpeed, pulseEnabled, pulseSpeed, pulseInterval,
-    pulseBrightness, backgroundParticleCount,
+    pulseBrightness, dragSensitivity, dragInertia, snapBackEnabled, nodeSize, backgroundParticleCount,
   ]);
 
   return <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs" />;
