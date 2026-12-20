@@ -1,6 +1,6 @@
 /* Halo PWA service worker. Bump CACHE_VERSION when the shell/cache contract changes. */
 const CACHE_PREFIX = 'radarmatrix-halo-';
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const ROOT_URL = `${self.location.origin}/`;
 const REQUIRED_FILES = [
