@@ -203,6 +203,17 @@ export default function NeuralBrain3D({
         depthWrite: false,
       }),
     );
+    const fibreHalo = new THREE.LineSegments(
+      fibreGeometry,
+      new THREE.LineBasicMaterial({
+        color: new THREE.Color(meshColor),
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    root.add(fibreHalo);
     root.add(fibres);
 
     const nodePositions = new Float32Array(wireVertices.length * 3);
@@ -227,6 +238,19 @@ export default function NeuralBrain3D({
         depthWrite: false,
       }),
     );
+    const nodeHalo = new THREE.Points(
+      nodeGeometry,
+      new THREE.PointsMaterial({
+        color: particleColor,
+        size: 0.022,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.12,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    root.add(nodeHalo);
     root.add(nodes);
 
     const jitterPhase = new Float32Array(wireVertices.length);
@@ -472,6 +496,8 @@ export default function NeuralBrain3D({
       });
       fibreGeometry.attributes.position.needsUpdate = true;
       fibres.material.opacity = Math.max(0.06, Math.min(0.9, lineBrightness * (1 + edgeGlow * 0.42) * (1.08 + breathing * 0.12)));
+      fibreHalo.material.opacity = Math.max(0.06, edgeGlow * (0.14 + Math.max(0, breathing) * 0.035));
+      nodeHalo.material.opacity = Math.max(0.06, edgeGlow * (0.12 + Math.max(0, breathing) * 0.04));
       nodes.material.opacity = Math.max(0.1, Math.min(1, nodeBrightness * (0.66 + Math.max(0, breathing) * 0.2)));
       surface.material.opacity = Math.max(0.055, meshOpacity * (3.0 + breathing * (0.32 + dissolveAmount * 0.35)));
       if (pulseCount > 0 && !reducedMotion) {
@@ -536,7 +562,7 @@ export default function NeuralBrain3D({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
       [surfaceGeometry, fibreGeometry, nodeGeometry, starGeometry, pulseGeometry, pulseEdgeGeometry, ...boltGeometries].forEach((geometry) => geometry.dispose());
-      [surfaceMaterial, fibres.material, nodes.material, stars.material, pulses.material, pulseEdges.material, ...boltMaterials].forEach((material) => material.dispose());
+      [surfaceMaterial, fibres.material, fibreHalo.material, nodes.material, nodeHalo.material, stars.material, pulses.material, pulseEdges.material, ...boltMaterials].forEach((material) => material.dispose());
       renderer.dispose();
       renderer.domElement.remove();
     };
