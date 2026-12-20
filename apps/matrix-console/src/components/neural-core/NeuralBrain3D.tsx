@@ -108,8 +108,8 @@ export default function NeuralBrain3D({
     scene.add(root);
 
     const surfaceGeometry = toGeometry(
-      brainMeshVertices as Point3[],
-      brainMeshFaces as Face3[],
+      brainMeshVertices as unknown as Point3[],
+      brainMeshFaces as unknown as Face3[],
     );
     const surface = new THREE.Mesh(
       surfaceGeometry,
@@ -127,8 +127,8 @@ export default function NeuralBrain3D({
     );
     root.add(surface);
 
-    const wireVertices = brainWireVertices as Point3[];
-    const wireFaces = brainWireFaces as Face3[];
+    const wireVertices = brainWireVertices as unknown as Point3[];
+    const wireFaces = brainWireFaces as unknown as Face3[];
     const edges = uniqueEdges(wireFaces);
     const linePositions = new Float32Array(edges.length * 6);
     edges.forEach(([a, b], index) => {
