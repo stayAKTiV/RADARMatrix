@@ -12,6 +12,7 @@ const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cj
 const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
 const projectIntelligence = require('../mcp-server/src/runtime/project-intelligence.cjs');
+import { inspectProjectsWithGitHub } from '../mcp-server/src/runtime/github-project-health.mjs';
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
@@ -98,7 +99,7 @@ function contextFor(request, authenticatedContext = null) {
 
 export function createRequestHandler(
   { gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null },
-  { authenticateRequest = null, requireTrustedProjectAuth = runtimeMode !== 'development' } = {},
+  { authenticateRequest = null, requireTrustedProjectAuth = runtimeMode !== 'development', githubReadonlyAdapter = null, githubAuthorityFor = null } = {},
 ) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
@@ -457,6 +458,15 @@ export function createRequestHandler(
             }
             if (url.pathname === '/api/projects/health') {
               sendJson(response, 200, { success: true, data: { workspaceId, ...projectIntelligence.projectHealthReport() } });
+              return;
+            }
+            if (url.pathname === '/api/projects/github-health') {
+              const report = await inspectProjectsWithGitHub({
+                projects: projectIntelligence.listProjects(),
+                adapter: githubReadonlyAdapter,
+                authorityFor: githubAuthorityFor,
+              });
+              sendJson(response, 200, { success: true, data: { workspaceId, ...report } });
               return;
             }
             if (url.pathname === '/api/projects/assignments') {
