@@ -8,7 +8,8 @@ import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { api } from './api';
 import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
-import { matrixIcons, IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
+import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
+import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
@@ -46,6 +47,8 @@ function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: str
  *  `/` is the neural console home (brain only); `/<screen>` opens that
  *  module's floating panel directly. */
 function screenFromLocation(): Screen | null {
+  const queryScreen = new URLSearchParams(window.location.search).get('screen');
+  if (queryScreen === 'halo') return 'halo';
   const segment = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
   return (nav.some((item) => item.id === segment) ? segment : null) as Screen | null;
 }
@@ -149,7 +152,28 @@ function App() {
   }
 
   if (activeScreen === 'halo') {
-    return <HaloDesktop onExit={closePanel} onNavigate={(next) => go(next as Screen)} />;
+    return <HaloDesktop renderRoute={(screen, navigate) => {
+      switch (screen as Screen) {
+        case 'chat':
+          return <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />;
+        case 'agents':
+          return <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Live agent registry from the Matrix API." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} />)} />;
+        case 'skills':
+          return <><QueuePack queue={live.queue} /><Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Registered skills and manifest integrity." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} /></>;
+        case 'knowledge':
+          return <Knowledge cues={live.cues} />;
+        case 'connections':
+          return <Connections records={live.connections} health={live.health} liveChecks={live.liveChecks} />;
+        case 'overview':
+          return <Overview go={(next) => navigate(next)} live={live} />;
+        case 'tasks':
+          return <Tasks filter={taskFilter} setFilter={setTaskFilter} />;
+        case 'ide':
+          return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDE onExit={() => navigate('chat')} /></Suspense>;
+        default:
+          return <FutureScreen {...(future[screen] || { title: screen, description: 'This Halo application is not registered yet.', status: 'Planned' as Status })} />;
+      }
+    }} />;
   }
 
   if (activeScreen === 'ide') {
@@ -168,7 +192,7 @@ function App() {
     </div>
 
     <header className="neural-topbar">
-      <div className="brand-lockup"><div className="radar-mark"><i /><i /><i /><i /></div><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
+      <div className="brand-lockup"><CommandPromptMark size={30} /><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
       <span className="quiet-status"><i /> {live.loading ? 'Connecting…' : connected ? 'Live · Matrix API' : 'API offline'}</span>
     </header>
 
@@ -185,7 +209,7 @@ function App() {
           aria-pressed={active}
           aria-label={`${item.label} — ${layout.description}`}
         >
-          <b>{(() => { const Icon = matrixIcons[item.id]; return <Icon size={18} />; })()}</b>
+          <b aria-hidden="true" />
           <span>{item.label}</span>
           {layout.availability !== 'implemented' && <em>{layout.availability}</em>}
         </button>;
