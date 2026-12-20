@@ -1,0 +1,37 @@
+services:
+  cloud-desktop-gui:
+    image: lscr.io/linuxserver/webtop:ubuntu-xfce
+    container_name: radarmatrix-cloud-desktop-gui
+    restart: unless-stopped
+    shm_size: "1gb"
+    ports:
+      # Loopback only. Do not publish this port directly to the Internet.
+      # Remote access must pass through the Matrix-authenticated gateway
+      # or an SSH/Tailscale private tunnel until that gateway is verified.
+      - "127.0.0.1:${CLOUD_DESKTOP_GUI_PORT:-3001}:3001"
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Africa/Lagos}
+      TITLE: RADARMatrix Cloud Desktop
+    volumes:
+      # Linux desktop home, browser profile, settings and installed user apps.
+      - cloud-desktop-gui-home:/config
+      # Shared project workspace used by the existing code-server service.
+      - radarmatrix-cloud-desktop-workspace:/workspace
+    networks:
+      - radarmatrix-internal
+    # Deliberately no privileged mode, host filesystem mount, Docker socket,
+    # host device passthrough or public bind address.
+
+volumes:
+  cloud-desktop-gui-home:
+    name: radarmatrix-cloud-desktop-gui-home
+  radarmatrix-cloud-desktop-workspace:
+    external: true
+    name: radarmatrix-cloud-desktop-workspace
+
+networks:
+  radarmatrix-internal:
+    external: true
+    name: radarmatrix-internal
