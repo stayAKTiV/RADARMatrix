@@ -98,7 +98,7 @@ function contextFor(request, authenticatedContext = null) {
 
 export function createRequestHandler(
   { gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null },
-  { authenticateRequest = null } = {},
+  { authenticateRequest = null, requireTrustedProjectAuth = runtimeMode !== 'development' } = {},
 ) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
@@ -416,7 +416,7 @@ export function createRequestHandler(
               sendJson(response, 403, { success: false, error: { code: 'PROJECT_READ_FORBIDDEN', message: 'The authenticated caller does not have projects:read permission', status: 403 } });
               return;
             }
-          } else if (runtimeMode !== 'development') {
+          } else if (requireTrustedProjectAuth) {
             sendJson(response, 503, { success: false, error: { code: 'PROJECT_AUTHENTICATOR_UNAVAILABLE', message: 'Production project access is disabled until a trusted authentication adapter is configured', status: 503 } });
             return;
           } else {
