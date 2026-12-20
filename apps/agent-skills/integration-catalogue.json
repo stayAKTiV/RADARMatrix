@@ -3,23 +3,71 @@
   "catalogueVersion": "1.0.0",
   "description": "RADARMatrix integration catalogue and adapter registry. Every record is seeded from repository evidence (file paths, exported operation names, environment-variable NAMES). No credential values are stored here. Discovery is separate from authorization and connection: a record existing in this catalogue does not prove the provider is authorized or reachable. connectionState defaults to UNKNOWN and authorizationState defaults to UNAUTHORIZED_UNVERIFIED.",
   "statusVocabulary": {
-    "discoveryState": ["DISCOVERED", "DISCOVERED_ONLY", "NOT_IMPLEMENTED"],
-    "authorizationState": ["UNAUTHORIZED_UNVERIFIED", "AUTHORIZED_VERIFIED", "DENIED"],
-    "connectionState": ["UNKNOWN", "AVAILABLE", "UNAVAILABLE"]
+    "discoveryState": [
+      "DISCOVERED",
+      "DISCOVERED_ONLY",
+      "NOT_IMPLEMENTED"
+    ],
+    "authorizationState": [
+      "UNAUTHORIZED_UNVERIFIED",
+      "AUTHORIZED_VERIFIED",
+      "DENIED"
+    ],
+    "connectionState": [
+      "UNKNOWN",
+      "AVAILABLE",
+      "UNAVAILABLE"
+    ]
   },
   "categories": [
-    { "id": "github_repository", "label": "GitHub and repository management" },
-    { "id": "cloudflare_infrastructure", "label": "Cloudflare and infrastructure" },
-    { "id": "database_storage", "label": "Database and storage" },
-    { "id": "llm_model_providers", "label": "LLM and model providers" },
-    { "id": "mcp_tools", "label": "MCP tools" },
-    { "id": "research_web", "label": "Research and web access" },
-    { "id": "audio_processing", "label": "Audio processing" },
-    { "id": "image_animation", "label": "Image and animation generation" },
-    { "id": "communication_collaboration", "label": "Communication and collaboration" },
-    { "id": "project_management", "label": "Project management" },
-    { "id": "analytics_reporting", "label": "Analytics and reporting" },
-    { "id": "music_media", "label": "Music and media services" }
+    {
+      "id": "github_repository",
+      "label": "GitHub and repository management"
+    },
+    {
+      "id": "cloudflare_infrastructure",
+      "label": "Cloudflare and infrastructure"
+    },
+    {
+      "id": "database_storage",
+      "label": "Database and storage"
+    },
+    {
+      "id": "llm_model_providers",
+      "label": "LLM and model providers"
+    },
+    {
+      "id": "mcp_tools",
+      "label": "MCP tools"
+    },
+    {
+      "id": "research_web",
+      "label": "Research and web access"
+    },
+    {
+      "id": "audio_processing",
+      "label": "Audio processing"
+    },
+    {
+      "id": "image_animation",
+      "label": "Image and animation generation"
+    },
+    {
+      "id": "communication_collaboration",
+      "label": "Communication and collaboration"
+    },
+    {
+      "id": "project_management",
+      "label": "Project management"
+    },
+    {
+      "id": "analytics_reporting",
+      "label": "Analytics and reporting"
+    },
+    {
+      "id": "music_media",
+      "label": "Music and media services"
+    }
   ],
   "records": [
     {
@@ -39,19 +87,44 @@
       ],
       "inputSchema": {
         "type": "object",
-        "required": ["command", "arguments"],
+        "required": [
+          "command",
+          "arguments"
+        ],
         "properties": {
-          "command": { "type": "string", "enum": ["github.read.file", "github.read.directory", "github.read.branches", "github.read.branch", "github.read.pull_request", "github.read.commit"] },
-          "arguments": { "type": "object", "description": "owner, repo and per-operation parameters (path, ref, branch, pull_number, sha)" },
-          "approvalToken": { "type": "string", "description": "single-use token for approval-gated operations" }
+          "command": {
+            "type": "string",
+            "enum": [
+              "github.read.file",
+              "github.read.directory",
+              "github.read.branches",
+              "github.read.branch",
+              "github.read.pull_request",
+              "github.read.commit"
+            ]
+          },
+          "arguments": {
+            "type": "object",
+            "description": "owner, repo and per-operation parameters (path, ref, branch, pull_number, sha)"
+          },
+          "approvalToken": {
+            "type": "string",
+            "description": "single-use token for approval-gated operations"
+          }
         }
       },
       "outputSchema": {
         "type": "object",
         "properties": {
-          "status": { "type": "string" },
-          "data": { "type": "object" },
-          "notes": { "type": "string" }
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "notes": {
+            "type": "string"
+          }
         }
       },
       "auth": {
@@ -70,10 +143,17 @@
       "connectionState": "UNKNOWN",
       "errorHandling": {
         "strategy": "Deny-by-default; returns explicit failure codes (no_token_configured, no_transport_available, invalid_api_base_url, path/argument validation failures).",
-        "errors": ["no_token_configured", "no_transport_available", "invalid_api_base_url"]
+        "errors": [
+          "no_token_configured",
+          "no_transport_available",
+          "invalid_api_base_url"
+        ]
       },
       "rateLimits": null,
-      "testCoverage": ["tests/github-readonly.test.mjs", "tests/github-readonly-path-boundary.test.mjs"]
+      "testCoverage": [
+        "tests/github-readonly.test.mjs",
+        "tests/github-readonly-path-boundary.test.mjs"
+      ]
     },
     {
       "id": "cloudflare_workers_deploy",
@@ -82,19 +162,56 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "scripts/deploy-matrix-console-wrangler.sh",
-      "supportedActions": ["deploy_matrix_console_worker"],
-      "inputSchema": { "type": "object", "properties": { "workerName": { "type": "string" }, "accountId": { "type": "string" } } },
-      "outputSchema": { "type": "object", "properties": { "exitCode": { "type": "integer" } } },
+      "supportedActions": [
+        "deploy_matrix_console_worker"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workerName": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "exitCode": {
+            "type": "integer"
+          }
+        }
+      },
       "auth": {
         "type": "api_token",
-        "envVars": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKER_NAME", "CLOUDFLARE_COMPATIBILITY_DATE", "WRANGLER_VERSION"],
+        "envVars": [
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID",
+          "CLOUDFLARE_WORKER_NAME",
+          "CLOUDFLARE_COMPATIBILITY_DATE",
+          "WRANGLER_VERSION"
+        ],
         "credentialStorage": "environment",
         "note": "Deployment script fails closed when CLOUDFLARE_API_TOKEN is unset. Deployment is an EXECUTE-class action requiring owner authorization."
       },
-      "permissionScope": { "mode": "write", "roles": ["owner"], "approvalRequired": true },
+      "permissionScope": {
+        "mode": "write",
+        "roles": [
+          "owner"
+        ],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Shell script exits non-zero with an explicit message on missing token or invalid account id.", "errors": ["CLOUDFLARE_API_TOKEN is not set", "account id format"] },
+      "errorHandling": {
+        "strategy": "Shell script exits non-zero with an explicit message on missing token or invalid account id.",
+        "errors": [
+          "CLOUDFLARE_API_TOKEN is not set",
+          "account id format"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -105,21 +222,63 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/runtime/durable-execution/d1-runtime.ts",
-      "supportedActions": ["durable_execution_store", "grant_reservation", "approval_claim"],
-      "inputSchema": { "type": "object", "properties": { "execution_id": { "type": "string" }, "state": { "type": "string" } } },
-      "outputSchema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "execution": { "type": "object" } } },
+      "supportedActions": [
+        "durable_execution_store",
+        "grant_reservation",
+        "approval_claim"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "execution_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "execution": {
+            "type": "object"
+          }
+        }
+      },
       "auth": {
         "type": "worker_binding",
-        "envVars": ["DURABLE_EXECUTION_ENABLED", "EXECUTION_DB", "GRANT_INTEGRITY_SECRET"],
+        "envVars": [
+          "DURABLE_EXECUTION_ENABLED",
+          "EXECUTION_DB",
+          "GRANT_INTEGRITY_SECRET"
+        ],
         "credentialStorage": "worker_environment",
         "note": "Worker environment bindings. Disabled unless DURABLE_EXECUTION_ENABLED === 'true' and EXECUTION_DB is bound."
       },
-      "permissionScope": { "mode": "write", "roles": ["system"], "approvalRequired": true },
+      "permissionScope": {
+        "mode": "write",
+        "roles": [
+          "system"
+        ],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Fail-closed: returns null runtime when bindings are absent; operations reject when uninitialized.", "errors": ["runtime_unavailable", "grant_validation_failed"] },
+      "errorHandling": {
+        "strategy": "Fail-closed: returns null runtime when bindings are absent; operations reject when uninitialized.",
+        "errors": [
+          "runtime_unavailable",
+          "grant_validation_failed"
+        ]
+      },
       "rateLimits": null,
-      "testCoverage": ["tests/d1-worker-local.test.mjs"]
+      "testCoverage": [
+        "tests/d1-worker-local.test.mjs"
+      ]
     },
     {
       "id": "supabase_workspace_store",
@@ -128,19 +287,56 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/runtime/supabase-store.mjs",
-      "supportedActions": ["getWorkspace", "addAsset", "createContent", "pauseMutations", "appendAudit"],
-      "inputSchema": { "type": "object", "properties": { "workspaceId": { "type": "string" } } },
-      "outputSchema": { "type": "object", "properties": { "workspace": { "type": "object" } } },
+      "supportedActions": [
+        "getWorkspace",
+        "addAsset",
+        "createContent",
+        "pauseMutations",
+        "appendAudit"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "object"
+          }
+        }
+      },
       "auth": {
         "type": "service_role_key",
-        "envVars": ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RADARMATRIX_WORKSPACE_ID"],
+        "envVars": [
+          "SUPABASE_URL",
+          "SUPABASE_SERVICE_ROLE_KEY",
+          "RADARMATRIX_WORKSPACE_ID"
+        ],
         "credentialStorage": "environment",
         "note": "Throws SUPABASE_SERVER_CREDENTIALS_REQUIRED when url or service role key is missing."
       },
-      "permissionScope": { "mode": "read_write", "roles": ["system"], "approvalRequired": true },
+      "permissionScope": {
+        "mode": "read_write",
+        "roles": [
+          "system"
+        ],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Explicit error codes on missing credentials, missing workspace and uninitialized store.", "errors": ["SUPABASE_SERVER_CREDENTIALS_REQUIRED", "WORKSPACE_NOT_FOUND", "SUPABASE_STORE_NOT_INITIALIZED"] },
+      "errorHandling": {
+        "strategy": "Explicit error codes on missing credentials, missing workspace and uninitialized store.",
+        "errors": [
+          "SUPABASE_SERVER_CREDENTIALS_REQUIRED",
+          "WORKSPACE_NOT_FOUND",
+          "SUPABASE_STORE_NOT_INITIALIZED"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -151,21 +347,52 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/runtime/workspace-store.mjs",
-      "supportedActions": ["getWorkspace", "appendAudit", "appendActivity", "persist"],
-      "inputSchema": { "type": "object", "properties": { "filePath": { "type": "string" } } },
-      "outputSchema": { "type": "object", "properties": { "workspace": { "type": "object" } } },
+      "supportedActions": [
+        "getWorkspace",
+        "appendAudit",
+        "appendActivity",
+        "persist"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "object"
+          }
+        }
+      },
       "auth": {
         "type": "none",
         "envVars": [],
         "credentialStorage": "none",
         "note": "File-system backed development store; no credential."
       },
-      "permissionScope": { "mode": "read_write", "roles": ["system", "development"], "approvalRequired": false },
+      "permissionScope": {
+        "mode": "read_write",
+        "roles": [
+          "system",
+          "development"
+        ],
+        "approvalRequired": false
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Atomic write via temporary file + rename.", "errors": [] },
+      "errorHandling": {
+        "strategy": "Atomic write via temporary file + rename.",
+        "errors": []
+      },
       "rateLimits": null,
-      "testCoverage": ["tests/master-agent.test.mjs"]
+      "testCoverage": [
+        "tests/master-agent.test.mjs"
+      ]
     },
     {
       "id": "llm_openai_compatible_catalog",
@@ -174,27 +401,88 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/runtime/llm-providers.cjs",
-      "supportedActions": ["listProviders", "getProvider", "resolveCredential", "listModels", "findModel", "chatCompletion"],
-      "inputSchema": { "type": "object", "required": ["providerId", "model"], "properties": { "providerId": { "type": "string" }, "model": { "type": "string" }, "messages": { "type": "array" } } },
-      "outputSchema": { "type": "object", "properties": { "providerId": { "type": "string" }, "text": { "type": "string" } } },
+      "supportedActions": [
+        "listProviders",
+        "getProvider",
+        "resolveCredential",
+        "listModels",
+        "findModel",
+        "chatCompletion"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "providerId",
+          "model"
+        ],
+        "properties": {
+          "providerId": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "auth": {
         "type": "per_provider_api_key",
         "envVars": [
-          "AION_API_KEY", "COHERE_API_KEY", "GEMINI_API_KEY", "ZAI_API_KEY", "AXFORGE_API_KEY",
-          "CLOUDFLARE_API_TOKEN", "GONKA_API_KEY", "GROQ_API_KEY", "KILO_API_KEY", "LLM7_API_KEY",
-          "MODELSCOPE_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY", "OVH_API_KEY",
-          "RUNCRATE_API_KEY", "SILICONFLOW_API_KEY"
+          "AION_API_KEY",
+          "COHERE_API_KEY",
+          "GEMINI_API_KEY",
+          "ZAI_API_KEY",
+          "AXFORGE_API_KEY",
+          "CLOUDFLARE_API_TOKEN",
+          "GONKA_API_KEY",
+          "GROQ_API_KEY",
+          "KILO_API_KEY",
+          "LLM7_API_KEY",
+          "MODELSCOPE_API_KEY",
+          "NVIDIA_API_KEY",
+          "OPENROUTER_API_KEY",
+          "OVH_API_KEY",
+          "RUNCRATE_API_KEY",
+          "SILICONFLOW_API_KEY"
         ],
         "credentialStorage": "environment",
         "note": "Credential env-var names come from packages/llm-catalog/catalog.json. Keyless providers (Kilo, OVHcloud, LLM7, AI Horde) need no key. A provider requiring a key fails resolution when its env var is unset."
       },
-      "permissionScope": { "mode": "read_only_generation", "roles": ["system"], "approvalRequired": false },
+      "permissionScope": {
+        "mode": "read_only_generation",
+        "roles": [
+          "system"
+        ],
+        "approvalRequired": false
+      },
       "authorizationState": "AUTHORIZED_VERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Typed LLMProviderError with codes; unset credential env vars reported explicitly, never defaulted.", "errors": ["UNKNOWN_PROVIDER", "CREDENTIAL_MISSING", "BAD_REQUEST"] },
+      "errorHandling": {
+        "strategy": "Typed LLMProviderError with codes; unset credential env vars reported explicitly, never defaulted.",
+        "errors": [
+          "UNKNOWN_PROVIDER",
+          "CREDENTIAL_MISSING",
+          "BAD_REQUEST"
+        ]
+      },
       "rateLimits": null,
       "rateLimitNote": "Per-provider limits are recorded in packages/llm-catalog/catalog.json notes; not asserted here.",
-      "testCoverage": ["tests/llm-providers.test.mjs"]
+      "testCoverage": [
+        "tests/llm-providers.test.mjs"
+      ]
     },
     {
       "id": "radar_mcp_tools",
@@ -203,16 +491,66 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/chatgpt-app-contract.ts",
-      "supportedActions": ["radar.search", "radar.recall", "radar.get_context", "radar.get_project", "radar.get_entity", "radar.list_agents", "radar.plan_task", "radar.remember", "radar.record_decision"],
-      "inputSchema": { "type": "object", "properties": { "tool_name": { "type": "string" }, "arguments": { "type": "object" } } },
-      "outputSchema": { "type": "object", "properties": { "result": { "type": "object" } } },
-      "auth": { "type": "session_role", "envVars": [], "credentialStorage": "session", "note": "Role-gated per tool (viewer, contributor, editor, admin); gateway authentication applies." },
-      "permissionScope": { "mode": "mixed", "roles": ["viewer", "contributor", "editor", "admin"], "approvalRequired": false },
+      "supportedActions": [
+        "radar.search",
+        "radar.recall",
+        "radar.get_context",
+        "radar.get_project",
+        "radar.get_entity",
+        "radar.list_agents",
+        "radar.plan_task",
+        "radar.remember",
+        "radar.record_decision"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool_name": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "object"
+          }
+        }
+      },
+      "auth": {
+        "type": "session_role",
+        "envVars": [],
+        "credentialStorage": "session",
+        "note": "Role-gated per tool (viewer, contributor, editor, admin); gateway authentication applies."
+      },
+      "permissionScope": {
+        "mode": "mixed",
+        "roles": [
+          "viewer",
+          "contributor",
+          "editor",
+          "admin"
+        ],
+        "approvalRequired": false
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNKNOWN",
-      "errorHandling": { "strategy": "Tool not found / role not permitted rejections from the MCP gateway.", "errors": ["tool_not_found", "role_not_permitted"] },
+      "errorHandling": {
+        "strategy": "Tool not found / role not permitted rejections from the MCP gateway.",
+        "errors": [
+          "tool_not_found",
+          "role_not_permitted"
+        ]
+      },
       "rateLimits": null,
-      "testCoverage": ["tests/v0.8-chatgpt-contract.test.mjs", "tests/v0.7-gateway.test.mjs"]
+      "testCoverage": [
+        "tests/v0.8-chatgpt-contract.test.mjs",
+        "tests/v0.7-gateway.test.mjs"
+      ]
     },
     {
       "id": "web_research",
@@ -222,13 +560,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No research integration adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No research integration adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -240,13 +598,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No audio-processing adapter exists in the repository; no DSP tool is integrated." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No audio-processing adapter exists in the repository; no DSP tool is integrated."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -258,13 +636,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No image or animation generation adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No image or animation generation adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -276,13 +674,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No messaging or collaboration adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No messaging or collaboration adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -294,13 +712,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No project-management adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No project-management adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -312,13 +750,33 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No analytics or reporting adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No analytics or reporting adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
     },
@@ -330,15 +788,103 @@
       "adapterImplemented": false,
       "adapter": null,
       "supportedActions": [],
-      "inputSchema": { "type": "object", "properties": {} },
-      "outputSchema": { "type": "object", "properties": {} },
-      "auth": { "type": "UNKNOWN", "envVars": [], "credentialStorage": "none", "note": "No music or media service adapter exists in the repository." },
-      "permissionScope": { "mode": "none", "roles": [], "approvalRequired": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "auth": {
+        "type": "UNKNOWN",
+        "envVars": [],
+        "credentialStorage": "none",
+        "note": "No music or media service adapter exists in the repository."
+      },
+      "permissionScope": {
+        "mode": "none",
+        "roles": [],
+        "approvalRequired": true
+      },
       "authorizationState": "UNAUTHORIZED_UNVERIFIED",
       "connectionState": "UNAVAILABLE",
-      "errorHandling": { "strategy": "Not available: callers must report the capability as unavailable.", "errors": ["integration_not_implemented"] },
+      "errorHandling": {
+        "strategy": "Not available: callers must report the capability as unavailable.",
+        "errors": [
+          "integration_not_implemented"
+        ]
+      },
       "rateLimits": null,
       "testCoverage": []
+    },
+    {
+      "id": "windsor_ai",
+      "provider": "Windsor.ai MCP / API",
+      "category": "communication_collaboration",
+      "discoveryState": "DISCOVERED_ONLY",
+      "adapterImplemented": false,
+      "adapter": null,
+      "supportedActions": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Only commands defined by the implemented Matrix Windsor adapter are accepted."
+          },
+          "arguments": {
+            "type": "object"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "auth": {
+        "type": "bearer_token",
+        "envVars": [
+          "WINDSOR_API_KEY"
+        ],
+        "credentialStorage": "server_secret_store",
+        "note": "The ChatGPT Windsor.ai connector is connected separately. RADARMatrix requires its own server-side Windsor.ai API/MCP credential. Store the credential in server-side secret storage; never commit or expose it."
+      },
+      "permissionScope": {
+        "mode": "approval_gated",
+        "roles": [
+          "founder"
+        ],
+        "approvalRequired": true,
+        "note": "Deny by default until the Matrix adapter, provider authorization, and action-specific policy are implemented and verified. Instagram publishing is Stories-only; feed and Reels actions must be denied."
+      },
+      "authorizationState": "UNAUTHORIZED_UNVERIFIED",
+      "connectionState": "UNKNOWN",
+      "errorHandling": {
+        "strategy": "Fail closed. Discovery of Windsor.ai in the catalogue or connection in ChatGPT does not imply that the RADARMatrix server is authorized or reachable.",
+        "errors": [
+          "adapter_not_implemented",
+          "no_server_credential",
+          "provider_authorization_unverified",
+          "connection_unknown",
+          "action_not_allowlisted",
+          "founder_approval_required"
+        ]
+      },
+      "rateLimits": null,
+      "testCoverage": [
+        "tests/windsor-action-policy.test.mjs"
+      ]
     }
   ]
 }
