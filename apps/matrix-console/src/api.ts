@@ -9,7 +9,9 @@
  * console falls back to same-origin `/api` (useful behind a reverse proxy).
  */
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') || '';
+// The console and API are served by the same Render process. Keeping this
+// same-origin prevents auth cookies from being silently omitted on API calls.
+const API_BASE = '';
 
 export interface ApiResult<T> {
   ok: boolean;
@@ -21,6 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       ...init,
+      credentials: 'same-origin',
       headers: { 'content-type': 'application/json', ...(init?.headers || {}) },
     });
     const payload = await response.json().catch(() => null);
