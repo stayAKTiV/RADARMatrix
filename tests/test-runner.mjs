@@ -107,6 +107,9 @@ import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.tes
 import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
 import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
 import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
+import { runAllTests as runLocalOllamaAgentTests } from "./local-ollama-agent.test.mjs";
+import { runAllTests as runLocalOllamaIntegrationTests } from "./local-ollama-agent.integration.test.mjs";
+import { runAllTests as runLocalRagTests } from "./local-rag.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -146,6 +149,9 @@ const suites = [
   { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
   { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
   { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
+  { name: "▶ Local Ollama Agent Tests (local runtime, tool sandbox, approval gate)", run: runLocalOllamaAgentTests },
+  { name: "▶ Local Ollama HTTP Integration Tests (Docker-free mocked endpoint)", run: runLocalOllamaIntegrationTests },
+  { name: "▶ Local RAG Source and Retrieval Tests (sandboxed connectors, chunks, citations)", run: runLocalRagTests },
 ];
 
 const results = [];
