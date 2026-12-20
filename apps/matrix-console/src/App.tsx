@@ -3,7 +3,6 @@ import type { FormEvent, ReactNode } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  Bell,
   BookOpen,
   Box,
   Cable,
