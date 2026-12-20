@@ -251,6 +251,12 @@ function ControlCentre() {
       <Metric label="PROJECTS" value={String(overview.projects.total)} detail={`${overview.projects.registered} registered`} tone="gold" />
       <Metric label="TASKS" value={String(tasks.summary?.total ?? 0)} detail={tasks.available ? `${taskCounts.QUEUED || 0} queued · ${taskCounts.RUNNING || 0} running` : 'queue not configured'} tone={tasks.available ? 'green' : 'red'} />
     </section>
+    <section className="metric-grid">
+      <Metric label="SKILLS" value={String(overview.skills.total)} detail="registered in canonical catalogue" tone="violet" />
+      <Metric label="INTEGRATIONS" value={String(overview.integrations.total)} detail={`${overview.integrations.operational} operationally verified`} tone={overview.integrations.operational > 0 ? 'green' : 'red'} />
+      <Metric label="TASK QUEUE" value={tasks.available ? 'READY' : 'OFF'} detail={tasks.available ? 'persistent queue available' : 'queue not configured'} tone={tasks.available ? 'green' : 'red'} />
+      <Metric label="EXTENSIONS" value={String(extensions.extensions.length)} detail="lifecycle registry records" tone="blue" />
+    </section>
     <div className="overview-grid">
       <section className="panel"><PanelHeading title="Task observatory" kicker="REAL QUEUE STATE" />
         {!tasks.available && <div className="empty-state"><b><Database size={26} /></b><strong>Task queue not configured</strong><p>Set RADARMATRIX_TASK_QUEUE_PATH on the server to enable the durable queue observatory.</p></div>}
@@ -260,9 +266,28 @@ function ControlCentre() {
       </section>
       <section className="panel"><PanelHeading title="Extension registry" kicker="CONTROLLED LIFECYCLE" /><div className="module-list">{extensions.extensions.map((ext) => <div className="module-row" key={ext.id}><span className="module-icon gold"><Box size={15} /></span><div><strong>{ext.name}</strong><small>{ext.note}</small></div><Badge tone={ext.lifecycle === 'INSTALLED' ? 'green' : 'gold'}>{ext.lifecycle}</Badge></div>)}</div></section>
     </div>
-    <section className="panel architecture-panel"><PanelHeading title="Truthfulness" kicker="NO FABRICATION" /><p className="caption">This screen renders live responses from /api/admin/overview, /api/admin/tasks and /api/admin/extensions. Agent, project, department and task numbers come from the canonical registries and the durable task queue — not from local demonstration data.</p></section>
+    <MailIdentityPanel />
+    <section className="panel architecture-panel"><PanelHeading title="Truthfulness" kicker="NO FABRICATION" /><p className="caption">This screen renders live responses from /api/admin/overview, /api/admin/tasks and /api/admin/extensions. Agent, project, department, skills, integration and task counts come from canonical registries and the durable task queue — not from local demonstration data. The email identity panel reports verified Cloudflare routing separately from mailbox and outbound-send capability.</p></section>
   </>;
 }
+function MailIdentityPanel() {
+  return <section className="panel architecture-panel">
+    <PanelHeading title="Founder communications" kicker="CLOUDFLARE EMAIL ROUTING" />
+    <div className="module-row">
+      <span className="module-icon green"><Bell size={15} /></span>
+      <div><strong>matrix@radarcharts.net</strong><small>Assigned to RADARMatrix Control Centre · inbound forwarding rule enabled</small></div>
+      <Badge tone="green">ROUTE ACTIVE</Badge>
+    </div>
+    <div className="context-lines">
+      <p><span>Forwarding destination</span><strong>mailradarcharts@gmail.com</strong></p>
+      <p><span>Delivery test</span><strong>Not yet confirmed</strong></p>
+      <p><span>Standalone mailbox</span><strong>Not provisioned</strong></p>
+      <p><span>Outbound sending</span><strong>Not configured</strong></p>
+    </div>
+    <p className="caption">Cloudflare has an active inbound route to the account's verified destination. This address is an alias, not a hosted mailbox. Outbound mail must be configured and authenticated separately before the system can send as matrix@radarcharts.net.</p>
+  </section>;
+}
+
 function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) { return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol"><Orbit size={38} /></div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>; }
 function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: string }) { return <div className="metric"><span>{label}</span><strong>{value}</strong><small>{detail}</small><i className={tone} /></div>; }
 function PanelHeading({ title, kicker }: { title: string; kicker: string }) { return <div className="panel-heading"><h2>{title}</h2><span>{kicker}</span></div>; }
