@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType, SVGProps } from 'react';
+import type { ComponentType, SVGProps, ReactNode } from 'react';
 import './halo-os.css';
 import LgComboChart from './vendor/icons8-liquid-glass-icons/combo-chart';
 import LgFolderInvoices from './vendor/icons8-liquid-glass-icons/folder-invoices';
@@ -75,7 +75,7 @@ function isStandaloneDisplay() {
   return window.matchMedia('(display-mode: standalone)').matches || safariNavigator.standalone === true;
 }
 
-export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNavigate?: (screen: string) => void }) {
+export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, navigate: (screen: string) => void) => ReactNode }) {
   const [time, setTime] = useState(getTime);
   const [date, setDate] = useState(getDate);
   const [windowState, setWindowState] = useState<WindowState>(loadWindowState);
@@ -148,10 +148,6 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
     if (!app) return;
     setStartOpen(false);
     setQuickOpen(false);
-    if (app.destination.kind === 'route' && onNavigate) {
-      onNavigate(app.destination.screen);
-      return;
-    }
     setWindowState((current) => openWindow(current, id));
   }
 
@@ -167,7 +163,7 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
         else if (quickOpen) setQuickOpen(false);
         else if (startOpen) setStartOpen(false);
         else if (activeAppId) closeWindow();
-        else onExit?.();
+        else setStartOpen(false);
         return;
       }
       if (event.key === 'Backspace' && (event.altKey || event.metaKey) && activeAppId) {
@@ -194,7 +190,7 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
     };
     window.addEventListener('keydown', handleKeyboard);
     return () => window.removeEventListener('keydown', handleKeyboard);
-  }, [activeAppId, installHelpOpen, onExit, quickOpen, startOpen]);
+  }, [activeAppId, installHelpOpen, quickOpen, startOpen]);
 
   const filteredApps = useMemo(
     () => HALO_APPS.filter((app) => `${app.label} ${app.description}`.toLowerCase().includes(search.toLowerCase())),
@@ -222,7 +218,7 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
           <button className="halo-top-icon halo-install-check" onClick={() => { setInstallHelpOpen((v) => !v); setQuickOpen(false); setStartOpen(false); }} aria-label="Show PWA installability checks and iPhone instructions" aria-controls="halo-install-panel" aria-expanded={installHelpOpen}>＋</button>
           <button className="halo-top-icon" onClick={() => { setQuickOpen((v) => !v); setStartOpen(false); setInstallHelpOpen(false); }} aria-label="Open quick settings" aria-controls="halo-quick-panel" aria-expanded={quickOpen}>⌁</button>
           {fullscreenAvailable && <button className="halo-top-icon halo-fullscreen" onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? 'Exit full screen presentation' : 'Enter full screen presentation'} title="Full screen presentation">⛶</button>}
-          {onExit && <button className="halo-exit" onClick={onExit}>Exit desktop <span>↗</span></button>}
+
         </div>
       </header>
 
@@ -282,6 +278,10 @@ export function HaloDesktop({ onExit, onNavigate }: { onExit?: () => void; onNav
               <span className="halo-window-eyebrow">HALO APPLICATION</span>
               <h2 id="halo-window-title">{selected.label}</h2>
               <p>{selected.description}</p>
+              {selected.destination.kind === 'route' && renderRoute?.(selected.destination.screen, (screen) => {
+                const destination = HALO_APPS.find((item) => item.destination.kind === 'route' && item.destination.screen === screen);
+                if (destination) setWindowState((current) => openWindow(current, destination.id));
+              })}
               {selected.destination.kind === 'surface' && selected.destination.surface === 'gallery' && (
                 <div className="halo-gallery">
                   <figure><img src="/assets/halo-lime-wallpaper.webp" alt="Lime-on-black terminal sphere wallpaper, landscape" loading="lazy" /><figcaption>Lime terminal · landscape</figcaption></figure>
