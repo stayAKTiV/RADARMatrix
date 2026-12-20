@@ -1648,7 +1648,7 @@ export const agentRegistry = {
 // routing + skill registry (agent-routing.cjs / agent-ecosystem.cjs SKILL_REGISTRY_PATH): apps/agent-skills/registry.json
 export const routingRegistry = {
   "schemaVersion": 1,
-  "registryVersion": "0.7.0",
+  "registryVersion": "0.8.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
@@ -2345,6 +2345,294 @@ export const routingRegistry = {
         "knowledgeHome": "apps/agent-skills/registry.json -> projects",
         "skillVersion": "1.0.0"
       }
+    },
+    {
+      "id": "radarsite",
+      "name": "RADARSite",
+      "classification": "RADARCHARTS_PLATFORM",
+      "domain": "WEBSITE_EDITORIAL_CHARTS_AND_SERVICES",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "The RADARCharts public website and digital publishing/service platform: editorial, charts, archives, artist services, submissions, discovery and audience experience.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PARTIAL_REPORTED",
+      "relatedRepositories": [
+        {
+          "repository": "remRADAR/RADARSite",
+          "role": "primary_source",
+          "verificationState": "USER_REPORTED_UNVERIFIED",
+          "note": "Repository identity and current default branch require live GitHub verification."
+        }
+      ],
+      "relatedDomains": [
+        {
+          "domain": "radarcharts.net",
+          "role": "production_website",
+          "verificationState": "USER_REPORTED_UNVERIFIED"
+        }
+      ],
+      "knownGaps": [
+        "Verify repository identity, default branch, current deployment and production ownership.",
+        "Complete full CMS/admin and service-request operations.",
+        "Keep RADARSite production isolated from RADARMatrix deployment."
+      ],
+      "roadmap": [
+        "Inventory routes, content types, assets and integrations.",
+        "Connect read-only GitHub and website diagnostics.",
+        "Build approval-gated content and service operations."
+      ],
+      "provenance": {
+        "source": "Founder-provided project context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "PARTIAL"
+      }
+    },
+    {
+      "id": "radarmatrix",
+      "name": "RADARMatrix",
+      "classification": "INTERNAL_OPERATING_PLATFORM",
+      "domain": "ORGANISATIONAL_INTELLIGENCE_AND_AGENT_OPERATIONS",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Private intelligence, engineering, memory, agent orchestration, integration and governed execution operating environment for REM and RADARCharts.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PARTIAL_REPORTED",
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "primary_source",
+          "verificationState": "VERIFIED",
+          "verifiedRef": "feat/instagram-remradar-readonly-pilot",
+          "verifiedCommit": "154c2f89b6083e56236ada9396145a5001b1af2c"
+        }
+      ],
+      "knownGaps": [
+        "Complete canonical project and repository graph.",
+        "Replace demo-only control-centre data with authenticated live APIs.",
+        "Verify staging infrastructure, identity, persistence, provider authorization and end-to-end acceptance."
+      ],
+      "roadmap": [
+        "Build project registry and provenance checks.",
+        "Complete secure control plane and live Control Centre.",
+        "Connect approved workflows in phased order."
+      ],
+      "provenance": {
+        "source": "GitHub repository inspection",
+        "registeredAt": "2026-12-20",
+        "verificationState": "VERIFIED"
+      }
+    },
+    {
+      "id": "radarme",
+      "name": "RADARMe",
+      "classification": "ARTIST_SUCCESS_PLATFORM",
+      "domain": "ARTIST_PORTFOLIOS_EPK_RELEASES_AND_SERVICES",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Artist Success Operating System for artist-owned portfolios, EPKs, release information, development workflows, assets and service requests.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PARTIAL_REPORTED",
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/RADARMe",
+          "role": "primary_source",
+          "verificationState": "USER_REPORTED_UNVERIFIED",
+          "note": "Earlier project context also referenced remRADAR/RADARMe; resolve canonical repository before binding."
+        }
+      ],
+      "knownGaps": [
+        "Resolve canonical repository identity and current project state.",
+        "Connect artist-owned portfolio, EPK generation, release metadata and service workflows."
+      ],
+      "roadmap": [
+        "Verify repository and baseline.",
+        "Define artist, release, asset and EPK data models.",
+        "Build portfolio and approval-gated publishing."
+      ],
+      "provenance": {
+        "source": "Founder-provided project context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "PARTIAL"
+      }
+    },
+    {
+      "id": "dumb",
+      "name": "dUMb Podcast OS",
+      "classification": "MEDIA_PRODUCTION_PLATFORM",
+      "domain": "PODCAST_BROADCAST_MULTITRACK_EDITING_AND_DISTRIBUTION",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Podcast production operating system covering studio capture, OBS, multitrack audio, editing, clips, mastering, RSS and authorised distribution.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PARTIAL_REPORTED",
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/dUMb",
+          "role": "primary_source",
+          "verificationState": "USER_REPORTED_UNVERIFIED"
+        }
+      ],
+      "knownGaps": [
+        "Verify current repository, PR chain and build status.",
+        "Complete multitrack capture, edit/clip/mastering pipeline and RSS/distribution acceptance."
+      ],
+      "roadmap": [
+        "Audit current branch and PR chain.",
+        "Implement studio ingest and production pipeline.",
+        "Validate mastering, episode packaging and authorised distribution."
+      ],
+      "provenance": {
+        "source": "Founder-provided project context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "PARTIAL"
+      }
+    },
+    {
+      "id": "halo-os",
+      "name": "Halo OS",
+      "classification": "DEVICE_AND_INTERFACE_PLATFORM",
+      "domain": "PORTABLE_BIG_SCREEN_OS_AND_IMMERSIVE_INTERFACE",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Portable, big-screen-first RADAR operating environment with a central interactive intelligence console, device-aware navigation and approved RADAR visual language.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PLANNED",
+      "relatedRepositories": [],
+      "knownGaps": [
+        "Hardware target and compatibility matrix require formal validation.",
+        "Reuse the approved Radar Matrix neural-brain visual component and tokens after source verification.",
+        "Secure device pairing and trusted remote control are not implemented."
+      ],
+      "roadmap": [
+        "Define hardware and runtime targets.",
+        "Prototype TV/USB-HDMI experience.",
+        "Build secure device pairing and operator surfaces."
+      ],
+      "provenance": {
+        "source": "Founder-provided product brief",
+        "registeredAt": "2026-12-20",
+        "verificationState": "DOCUMENTED"
+      }
+    },
+    {
+      "id": "radar-everywhere",
+      "name": "RADAR Everywhere",
+      "classification": "BROWSER_AND_OPERATOR_EXTENSION",
+      "domain": "BROWSER_CONTEXT_AND_APPROVED_CROSS_APP_WORKFLOWS",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Browser extension and operator surface that brings approved RADARMatrix intelligence into user-selected web workflows with clear permissions and auditable actions.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PARTIAL_REPORTED",
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "extension_scaffold",
+          "verificationState": "VERIFIED",
+          "verifiedRef": "feat/instagram-remradar-readonly-pilot"
+        }
+      ],
+      "knownGaps": [
+        "Verify current extension build, permissions and browser compatibility.",
+        "No privileged remote control without consent, session binding and audit."
+      ],
+      "roadmap": [
+        "Audit extension scaffold and manifest.",
+        "Connect to authenticated Matrix APIs.",
+        "Add user-controlled context capture and permission review."
+      ],
+      "provenance": {
+        "source": "Existing RADARMatrix repository and founder brief",
+        "registeredAt": "2026-12-20",
+        "verificationState": "PARTIAL"
+      }
+    },
+    {
+      "id": "radarkit",
+      "name": "RADARKit",
+      "classification": "ARTIST_AND_CREATOR_SERVICE_PRODUCT",
+      "domain": "ARTIST_SERVICES_AND_PREMIUM_TOOLING",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts artist-service toolkit and premium service capabilities, including RADARKit access tiers and service delivery workflows.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PLANNED",
+      "relatedRepositories": [],
+      "knownGaps": [
+        "Confirm product boundary, feature inventory, pricing and access model.",
+        "Integrate with RADARMe and the service catalogue without inventing prices."
+      ],
+      "roadmap": [
+        "Define service and entitlement model.",
+        "Connect request, fulfilment and billing records.",
+        "Implement permissioned premium access."
+      ],
+      "provenance": {
+        "source": "Founder-provided product context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "DOCUMENTED"
+      }
+    },
+    {
+      "id": "radarmusic",
+      "name": "RADARMusic",
+      "classification": "MUSIC_DISCOVERY_AND_CURATION_PRODUCT",
+      "domain": "PLAYLISTS_MUSIC_DISCOVERY_AND_AUDIO_CONTENT",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts music discovery and curation environment for playlist themes, sequencing, releases and podcast/music listening experiences.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PLANNED",
+      "relatedRepositories": [],
+      "knownGaps": [
+        "Verify existing product implementation and canonical repository.",
+        "Connect official music provider APIs with read-only-first permissions."
+      ],
+      "roadmap": [
+        "Inventory current product surfaces and content.",
+        "Build music metadata and curation workflows.",
+        "Add authorised playlist management where supported."
+      ],
+      "provenance": {
+        "source": "Founder-provided product context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "DOCUMENTED"
+      }
+    },
+    {
+      "id": "motherland-rdr",
+      "name": "The Motherland RDR",
+      "classification": "CREATOR_AND_COMMUNITY_PLATFORM",
+      "domain": "WOMEN_CREATORS_AND_COMMUNITY",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts ecosystem initiative and platform concept supporting women creators, discovery, storytelling and community.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "deliveryState": "PLANNED",
+      "relatedRepositories": [],
+      "knownGaps": [
+        "Confirm current site, account, ownership and product implementation.",
+        "Define safeguarding, consent and community moderation requirements."
+      ],
+      "roadmap": [
+        "Inventory existing assets and channels.",
+        "Define creator and community workflows.",
+        "Connect approved community operations."
+      ],
+      "provenance": {
+        "source": "Founder-provided product context",
+        "registeredAt": "2026-12-20",
+        "verificationState": "DOCUMENTED"
+      }
     }
   ],
   "departments": [
@@ -2837,7 +3125,26 @@ export const routingRegistry = {
       "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
       "leadReason": "No registered agent domain matches this department yet"
     }
-  ]
+  ],
+  "projectCatalogueVersion": "1.0.0",
+  "projectCataloguePolicy": {
+    "note": "A project record establishes organisational knowledge only. It does not prove implementation, repository ownership, account authorization, deployment or runtime availability.",
+    "deliveryStates": [
+      "PLANNED",
+      "DOCUMENTATION_ONLY",
+      "PARTIAL_REPORTED",
+      "IMPLEMENTED_UNVERIFIED",
+      "TESTED",
+      "DEPLOYED",
+      "VERIFIED"
+    ],
+    "repositoryVerificationStates": [
+      "VERIFIED",
+      "USER_REPORTED_UNVERIFIED",
+      "DISCOVERED_UNVERIFIED"
+    ],
+    "requireEvidenceForVerified": true
+  }
 };
 
 // integration catalogue (integration-catalogue.cjs): apps/agent-skills/integration-catalogue.json
