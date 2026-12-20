@@ -63,6 +63,21 @@ type Overview = {
   statusVocabulary: string[];
 };
 
+type GithubHealth = {
+  available: boolean;
+  status: string;
+  reason?: string;
+  repositoryCount?: number;
+  availableCount?: number;
+  repositories: {
+    projectId: string; projectName?: string; repository: string; status: string;
+    reason?: string; branchCount?: number; branches?: string[];
+    verifiedRef?: string | null; verifiedRefExists?: boolean | null;
+    verifiedRefHeadSha?: string | null;
+    pinnedCommit?: { status: string; shaMatches: boolean; reason?: string | null } | null;
+  }[];
+};
+
 type Issue = { kind: string; severity: string; projectId?: string; message: string };
 
 const STATE_TONE: Record<string, string> = {
@@ -84,6 +99,7 @@ export function ProjectExplorer() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [githubHealth, setGithubHealth] = useState<GithubHealth | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -92,16 +108,18 @@ export function ProjectExplorer() {
     let cancelled = false;
     async function load() {
       try {
-        const [list, ov, iss] = await Promise.all([
+        const [list, ov, iss, gh] = await Promise.all([
           fetch('/api/projects').then((r) => r.json()),
           fetch('/api/projects/overview').then((r) => r.json()),
           fetch('/api/projects/issues').then((r) => r.json()),
+          fetch('/api/projects/github-health').then((r) => r.json()),
         ]);
         if (cancelled) return;
         if (!list.success || !ov.success || !iss.success) throw new Error('Project API returned an error');
         setProjects(list.data.projects);
         setOverview(ov.data);
         setIssues(iss.data.issues || []);
+        setGithubHealth(gh.success ? gh.data : null);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Project API unavailable');
       }
@@ -146,6 +164,26 @@ export function ProjectExplorer() {
       <div className="metric"><span>INTEGRITY ISSUES</span><strong>{overview.issueCount}</strong><small>duplicates · gaps · stale</small><i className="violet" /></div>
       <div className="metric"><span>DELIVERY STATES</span><strong>{Object.keys(overview.byDeliveryState).length}</strong><small>distinct states in use</small><i className="blue" /></div>
     </section>
+
+    <Panel title="Live GitHub repository health" kicker="DELEGATED READ-ONLY">
+      {!githubHealth && <p className="caption">GitHub health status is unavailable from the Project API.</p>}
+      {githubHealth && !githubHealth.available && <p className="caption">{githubHealth.status}: {githubHealth.reason || 'No live repository checks have been completed.'}</p>}
+      {githubHealth && githubHealth.available && <>
+        <p className="caption">{githubHealth.availableCount} of {githubHealth.repositoryCount} repository bindings inspected through delegated GitHub read-only access.</p>
+        <div className="activity-list">
+          {githubHealth.repositories.map((r) => <div className="activity" key={`${r.projectId}-${r.repository}`}>
+            <span>{r.status === 'AVAILABLE' ? 'OK' : 'ERR'}</span>
+            <div>
+              <strong>{r.repository}</strong>
+              <small>{r.projectName || r.projectId} · {r.status}{typeof r.branchCount === 'number' ? ` · ${r.branchCount} branches` : ''}</small>
+              {r.verifiedRef && <small>Ref {r.verifiedRef}: {r.verifiedRefExists ? 'present' : 'not found'}{r.verifiedRefHeadSha ? ` · ${r.verifiedRefHeadSha.slice(0, 8)}` : ''}</small>}
+              {r.pinnedCommit && <small>Pinned commit: {r.pinnedCommit.shaMatches ? 'found' : r.pinnedCommit.status}</small>}
+              {r.reason && <small>{r.reason}</small>}
+            </div>
+          </div>)}
+        </div>
+      </>}
+    </Panel>
 
     <div className="toolbar">
       <div className="search"><span><Search size={16} /></span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects by name, domain, classification or repository…" /></div>
