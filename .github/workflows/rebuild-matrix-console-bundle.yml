@@ -1,0 +1,47 @@
+name: Rebuild Matrix Console bundle
+
+# Manual, owner-triggered rebuild of the committed Matrix Console dist bundle.
+# The bundle is generated output (apps/matrix-console/dist is gitignored but
+# tracked); this workflow rebuilds it from source and commits the result so the
+# committed artifact matches the source tree. No deploy, no production target.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    name: Rebuild and commit Matrix Console dist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Matrix Console dependencies
+        run: npm install --prefix apps/matrix-console --ignore-scripts --no-audit --no-fund
+
+      - name: Build Matrix Console
+        run: npm run build:matrix-console
+
+      - name: Regenerate Cloudflare assets manifest
+        run: npm run create:cloudflare-manifest
+
+      - name: Commit rebuilt bundle
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f apps/matrix-console/dist apps/matrix-console/cloudflare-assets-manifest.json
+          if git diff --cached --quiet; then
+            echo "Bundle already up to date; nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: rebuild Matrix Console dist bundle"
+          git push
