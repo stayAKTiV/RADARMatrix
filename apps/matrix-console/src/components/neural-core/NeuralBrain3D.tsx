@@ -205,11 +205,16 @@ export default function NeuralBrain3D({
     const nodePositions = new Float32Array(wireVertices.length * 3);
     wireVertices.forEach((point, index) => nodePositions.set(point, index * 3));
     const nodeGeometry = new THREE.BufferGeometry();
-    nodeGeometry.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3));
+    nodeGeometry.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3).setUsage(THREE.DynamicDrawUsage));
+    const nodeColors = new Float32Array(wireVertices.length * 3);
+    const baseNodeColor = new THREE.Color(particleColor);
+    const activeNodeColor = new THREE.Color(pulseColor);
+    nodeGeometry.setAttribute('color', new THREE.BufferAttribute(nodeColors, 3).setUsage(THREE.DynamicDrawUsage));
     const nodes = new THREE.Points(
       nodeGeometry,
       new THREE.PointsMaterial({
-        color: new THREE.Color(particleColor),
+        color: '#ffffff',
+        vertexColors: true,
         size: 0.008 * nodeSize * Math.max(0.35, nodeBrightness),
         sizeAttenuation: true,
         transparent: true,
@@ -219,6 +224,14 @@ export default function NeuralBrain3D({
       }),
     );
     root.add(nodes);
+
+    const jitterPhase = new Float32Array(wireVertices.length);
+    const jitterDirection = wireVertices.map((_, index) => {
+      const rand = seeded(7000 + index);
+      jitterPhase[index] = rand() * Math.PI * 2;
+      const vector = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize();
+      return vector;
+    });
 
     const ambient = new THREE.AmbientLight('#d4c8d2', 0.62);
     const hemisphere = new THREE.HemisphereLight('#f6e5eb', '#17131a', 1.05);
@@ -342,7 +355,11 @@ export default function NeuralBrain3D({
     };
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pointer = { down: false, yaw: 0, pitch: 0, velocityYaw: 0, velocityPitch: 0, lastX: 0, lastY: 0, lastInteraction: 0 };
+    const pointer = { down: false, yaw: 0, pitch: 0, velocityYaw: 0, velocityPitch: 0, lastX: 0, lastY: 0, lastInteraction: 0, x: -9999, y: -9999 };
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Points.threshold = 0.018;
+    const hoverMouse = new THREE.Vector2(-10, -10);
+    let hoveredNode = -1;
     const clock = new THREE.Clock();
     let frame = 0;
     const resize = () => {
@@ -366,6 +383,8 @@ export default function NeuralBrain3D({
       renderer.domElement.setPointerCapture?.(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      hoverMouse.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       if (!pointer.down) return;
       const dx = event.clientX - pointer.lastX;
       const dy = event.clientY - pointer.lastY;
@@ -404,6 +423,29 @@ export default function NeuralBrain3D({
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
 
       const breathing = Math.sin(elapsed * 0.72);
+      // Fine organic fibre/node motion mirrors the original canvas point jitter.
+      const jitterAmount = pointJitter * 0.015;
+      for (let i = 0; i < wireVertices.length; i += 1) {
+        const source = wireVertices[i];
+        const jitter = jitterAmount * Math.sin(elapsed * 1.1 + jitterPhase[i]);
+        const direction = jitterDirection[i];
+        nodePositions[i * 3] = source[0] + direction.x * jitter;
+        nodePositions[i * 3 + 1] = source[1] + direction.y * jitter;
+        nodePositions[i * 3 + 2] = source[2] + direction.z * jitter;
+      }
+      nodeGeometry.attributes.position.needsUpdate = true;
+      // Hover is resolved against the actual 3D point cloud, not a 2D overlay.
+      raycaster.setFromCamera(hoverMouse, camera);
+      const hit = raycaster.intersectObject(nodes, false)[0];
+      hoveredNode = hit?.index ?? -1;
+      for (let i = 0; i < wireVertices.length; i += 1) {
+        const intensity = Math.max(nodePulse[i] || 0, i === hoveredNode ? hoverStrength : 0);
+        const tint = baseNodeColor.clone().lerp(activeNodeColor, Math.min(1, intensity));
+        nodeColors[i * 3] = tint.r;
+        nodeColors[i * 3 + 1] = tint.g;
+        nodeColors[i * 3 + 2] = tint.b;
+      }
+      nodeGeometry.attributes.color.needsUpdate = true;
       fibres.material.opacity = Math.max(0.06, Math.min(0.9, lineBrightness * (1 + edgeGlow * 0.42) * (1.08 + breathing * 0.12)));
       nodes.material.opacity = Math.max(0.1, Math.min(1, nodeBrightness * (0.66 + Math.max(0, breathing) * 0.2)));
       surface.material.opacity = Math.max(0.055, meshOpacity * (3.0 + breathing * (0.32 + dissolveAmount * 0.35)));
@@ -442,7 +484,7 @@ export default function NeuralBrain3D({
           pulseEdgeColors.set([pulseTint.r*c,pulseTint.g*c,pulseTint.b*c,pulseTint.r*c,pulseTint.g*c,pulseTint.b*c], offset);
           activeEdges += 1;
         }
-        pulseEdgeGeometry.setDrawRange(0, activeEdges);
+        pulseEdgeGeometry.setDrawRange(0, activeEdges * 2);
         pulseEdgeGeometry.attributes.position.needsUpdate = true;
         pulseEdgeGeometry.attributes.color.needsUpdate = true;
         const cycle = Math.floor(elapsed / Math.max(0.8, pulseInterval));
@@ -477,7 +519,7 @@ export default function NeuralBrain3D({
     brainScale, backgroundColor, particleColor, meshColor, pulseColor, nodeBrightness,
     lineBrightness, lineWidth, meshOpacity, edgeGlow, connectionDensity, dissolveAmount,
     densifyAmount, autoRotation, autoRotationSpeed, pulseEnabled, pulseSpeed, pulseInterval,
-    pulseBrightness, dragSensitivity, dragInertia, snapBackEnabled, nodeSize, backgroundParticleCount,
+    pulseBrightness, dragSensitivity, dragInertia, snapBackEnabled, nodeSize, pointJitter, hoverStrength, backgroundParticleCount,
   ]);
 
   return <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs" />;
