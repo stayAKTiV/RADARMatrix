@@ -15,5 +15,5 @@ output "architecture" {
 }
 
 output "network_exposure" {
-  value = "No public IP and no ingress security-list rules. Use an owner-controlled private access route."
+  value = "Ephemeral public IP is assigned for outbound-only connectivity. No ingress security-list rules; host firewall denies inbound. Use an owner-controlled private tunnel."
 }
