@@ -6,6 +6,8 @@ import { neuralNodeLayout } from './components/neural-core/NeuralNodeRegistry';
 import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry';
 import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
+import { api } from './api';
+import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiSkill } from './api';
 import './components/neural-core/neural-core.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
@@ -29,27 +31,9 @@ const nav: { id: Screen; label: string; icon: string; group: string }[] = [
   { id: 'halo', label: 'Halo OS', icon: '◉', group: 'Future surfaces' },
 ];
 
-const agents = [
-  { name: 'RADAR Orchestrator', code: 'RM-00', role: 'Routing & review', skill: 'radar-vibe-queue', tone: 'gold', status: 'Plan-only' },
-  { name: 'Web Engineer', code: 'WEB-04', role: 'Product implementation', skill: 'web-development', tone: 'blue', status: 'Available' },
-  { name: 'Agent Architect', code: 'ARC-02', role: 'Tools & orchestration', skill: 'universal-agent-architect', tone: 'violet', status: 'Available' },
-  { name: 'Debug Responder', code: 'DBG-06', role: 'Incidents & regressions', skill: 'debug-incident', tone: 'red', status: 'Available' },
-  { name: 'Market Intelligence', code: 'MKT-07', role: 'Company & market research', skill: 'market-intelligence', tone: 'green', status: 'Available' },
-  { name: 'Product Study Analyst', code: 'STU-08', role: 'Authorized product study', skill: 'authorized-product-study', tone: 'gold', status: 'Available' },
-];
-
-const skills = [
-  ['radar-vibe-queue', 'Task router', 'Routes a request to the smallest useful specialist set.', 'Orchestrator'],
-  ['web-development', 'Web engineering', 'Accessibility, security, performance and product implementation.', 'Web Engineer'],
-  ['universal-agent-architect', 'Agent architecture', 'Designs tools, memory, approvals, evaluation and orchestration.', 'Agent Architect'],
-  ['debug-incident', 'Debug & incident', 'Separates evidence, hypotheses, mitigations and follow-up.', 'Debug Responder'],
-  ['market-intelligence', 'Market intelligence', 'Company, market and financial research workflows.', 'Market Intelligence'],
-  ['authorized-product-study', 'Product study', 'Permitted study of product behavior and independent equivalents.', 'Product Study Analyst'],
-];
-
 const future: Record<string, { title: string; description: string; status: Status }> = {
   operator: { title: 'Operator Screen', description: 'A future surface for approval-aware operator workflows.', status: 'Planned' },
-  cloud: { title: 'Cloud Computer', description: 'No connected remote computer or terminal is exposed by this prototype.', status: 'Unavailable' },
+  cloud: { title: 'Cloud Computer', description: 'No connected remote computer or terminal is exposed by this deployment.', status: 'Unavailable' },
   halo: { title: 'Halo OS', description: 'Halo OS desktop shell, local window state, PWA install guidance and route launchers.', status: 'Implemented' },
 };
 
@@ -65,16 +49,55 @@ function screenFromLocation(): Screen | null {
   return (nav.some((item) => item.id === segment) ? segment : null) as Screen | null;
 }
 
+interface LiveState {
+  health: ApiHealth | null;
+  agents: ApiAgent[];
+  skills: ApiSkill[];
+  cues: ApiCue[];
+  connections: ApiConnection[];
+  loading: boolean;
+  error: string | null;
+}
+
 function App() {
   const [activeScreen, setActiveScreen] = useState<Screen | null>(screenFromLocation);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
-  const [chatMessages, setChatMessages] = useState<string[]>([]);
+  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string; meta?: string }[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
   const [taskFilter, setTaskFilter] = useState('All');
+  const [live, setLive] = useState<LiveState>({ health: null, agents: [], skills: [], cues: [], connections: [], loading: true, error: null });
   const current = activeScreen ? nav.find((item) => item.id === activeScreen)! : null;
 
-  const filteredSkills = useMemo(() => skills.filter((item) => item.join(' ').toLowerCase().includes(query.toLowerCase())), [query]);
-  const filteredAgents = useMemo(() => agents.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()) || item.skill.includes(query.toLowerCase())), [query]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [health, agents, skills, knowledge, connections] = await Promise.all([
+        api.health(), api.agents(), api.skills(), api.knowledge(), api.connections(),
+      ]);
+      if (cancelled) return;
+      const firstError = [health, agents, skills, knowledge, connections].find((r) => !r.ok)?.error;
+      setLive({
+        health: health.ok ? health.data! : null,
+        agents: agents.ok ? agents.data!.agents : [],
+        skills: skills.ok ? skills.data!.skills : [],
+        cues: knowledge.ok ? knowledge.data!.cues : [],
+        connections: connections.ok ? connections.data!.records : [],
+        loading: false,
+        error: firstError ? `${firstError.code}: ${firstError.message}` : null,
+      });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const filteredSkills = useMemo(
+    () => live.skills.filter((item) => `${item.id} ${item.name}`.toLowerCase().includes(query.toLowerCase())),
+    [live.skills, query],
+  );
+  const filteredAgents = useMemo(
+    () => live.agents.filter((item) => `${item.name} ${item.id} ${item.domain}`.toLowerCase().includes(query.toLowerCase())),
+    [live.agents, query],
+  );
 
   function go(next: Screen | null) {
     setActiveScreen(next);
@@ -95,12 +118,29 @@ function App() {
     return () => window.removeEventListener('popstate', syncScreen);
   }, []);
 
-  function sendChat(event: FormEvent) {
+  async function sendChat(event: FormEvent) {
     event.preventDefault();
     const trimmed = chatInput.trim();
-    if (!trimmed) return;
-    setChatMessages((messages) => [...messages, trimmed]);
+    if (!trimmed || chatBusy) return;
+    const history = chatMessages.map((m) => ({ role: m.role, content: m.content }));
+    setChatMessages((messages) => [...messages, { role: 'user', content: trimmed }]);
     setChatInput('');
+    setChatBusy(true);
+    const result = await api.chat(trimmed, history);
+    setChatBusy(false);
+    if (result.ok && result.data) {
+      setChatMessages((messages) => [...messages, {
+        role: 'assistant',
+        content: result.data!.reply,
+        meta: `${result.data!.providerId} · ${result.data!.model} · ${result.data!.latencyMs}ms`,
+      }]);
+    } else {
+      setChatMessages((messages) => [...messages, {
+        role: 'assistant',
+        content: `Model unavailable: ${result.error?.message || 'no provider answered'}. The request was not answered — nothing was fabricated.`,
+        meta: result.error?.code,
+      }]);
+    }
   }
 
   if (activeScreen === 'halo') {
@@ -115,6 +155,8 @@ function App() {
     );
   }
 
+  const connected = Boolean(live.health?.ok);
+
   return <div className="neural-console">
     <div className="neural-brain-field">
       <NeuralBrain {...neuralBrainConfig} />
@@ -122,7 +164,7 @@ function App() {
 
     <header className="neural-topbar">
       <div className="brand-lockup"><div className="radar-mark"><i /><i /><i /><i /></div><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
-      <span className="quiet-status"><i /> Local prototype</span>
+      <span className="quiet-status"><i /> {live.loading ? 'Connecting…' : connected ? 'Live · Matrix API' : 'API offline'}</span>
     </header>
 
     <nav className="neural-nodes" aria-label="Matrix modules">
@@ -145,68 +187,96 @@ function App() {
       })}
     </nav>
 
-    {activeScreen === null && <NeuralHomeStatus />}
+    {activeScreen === null && <NeuralHomeStatus live={live} />}
 
     {current && <NeuralModulePanel
       title={current.label}
       side={neuralNodeLayout[current.id].x > 50 ? 'left' : 'right'}
       onClose={closePanel}
     >
-      {activeScreen === 'overview' && <Overview go={go} />}
-      {activeScreen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} />}
-      {activeScreen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Specialist profiles and delegated capabilities. Routing is plan-only in this prototype." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.code} agent={agent} />)} />}
-      {activeScreen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="The Vibe Queue registry is presented as a discoverable local catalog." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill[0]} skill={skill} />)} />}
-      {activeScreen === 'knowledge' && <Knowledge />}
+      {activeScreen === 'overview' && <Overview go={go} live={live} />}
+      {activeScreen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />}
+      {activeScreen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Live agent registry from apps/agent-skills/agent-registry.json." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} />)} />}
+      {activeScreen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Live skill registry with manifest integrity from apps/agent-skills/registry.json." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} />}
+      {activeScreen === 'knowledge' && <Knowledge cues={live.cues} />}
       {activeScreen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
-      {activeScreen === 'connections' && <Connections />}
+      {activeScreen === 'connections' && <Connections records={live.connections} health={live.health} />}
       {activeScreen && future[activeScreen] && <FutureScreen {...future[activeScreen]} />}
     </NeuralModulePanel>}
 
-    <footer className="neural-truth"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></footer>
+    <footer className="neural-truth">
+      <Badge tone={connected ? 'green' : 'red'}>{connected ? 'LIVE' : 'API OFFLINE'}</Badge>
+      <p>{connected
+        ? `Connected to Matrix API · ${live.agents.length} agents · ${live.skills.length} skills · ${live.cues.length} knowledge cues · memory ${live.health?.memory}.`
+        : live.loading ? 'Connecting to Matrix API…' : `Matrix API unreachable${live.error ? ` (${live.error})` : ''}.`}</p>
+    </footer>
   </div>;
 }
 
 /** Restrained status elements around the brain on the default console view.
  *  Module panels stay hidden until a neural node is selected. */
-function NeuralHomeStatus() {
+function NeuralHomeStatus({ live }: { live: LiveState }) {
   return <div className="neural-home-status">
     <p className="neural-home-hint">Select a neural node to open a module</p>
     <div className="neural-home-metrics">
-      <span><small>ACTIVE MODULES</small><strong>03</strong></span>
-      <span><small>SPECIALISTS</small><strong>06</strong></span>
-      <span><small>DEMO TASKS</small><strong>03</strong></span>
-      <span><small>CONNECTIONS</small><strong>00</strong></span>
+      <span><small>AGENTS</small><strong>{String(live.agents.length).padStart(2, '0')}</strong></span>
+      <span><small>SKILLS</small><strong>{String(live.skills.length).padStart(2, '0')}</strong></span>
+      <span><small>KNOWLEDGE</small><strong>{String(live.cues.length).padStart(2, '0')}</strong></span>
+      <span><small>CONNECTIONS</small><strong>{String(live.connections.length).padStart(2, '0')}</strong></span>
     </div>
   </div>;
 }
 
 function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; title: ReactNode; description: string; action?: ReactNode }) {
-  return <div className="page-header"><div><div className="eyebrow">{eyebrow} <span>·</span> <b>LOCAL PROTOTYPE</b></div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+  return <div className="page-header"><div><div className="eyebrow">{eyebrow} <span>·</span> <b>LIVE</b></div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-function Overview({ go }: { go: (s: Screen) => void }) {
-  const modules = [['RADAR Intelligence', 'Workspace context and signal layer', 'Planned', 'gold'], ['RADAR Agent Network', 'Six local specialist profiles', 'Implemented', 'green'], ['RADAR Chat', 'Conversation and plan preview', 'Implemented', 'green'], ['RADAR Operator Screen', 'Approval-aware operator surface', 'Planned', 'gold'], ['RADAR Cloud Computer', 'No connected execution host', 'Unavailable', 'red'], ['RADAR IDE', 'Editor, explorer and terminal', 'Implemented', 'green'], ['RADAR Halo OS', 'Ambient operating layer', 'Planned', 'gold']];
-  return <><PageHeader eyebrow="WORKSPACE OVERVIEW" title={<>The operating <em>surface</em></>} description="A truthful first interface for RADAR's intelligence, orchestration and approval-aware workspace." action={<Badge tone="gold">NO LIVE CONNECTIONS</Badge>} />
-    <div className="notice"><span>i</span><div><strong>Prototype boundary</strong><p>All data on this screen is local demonstration data. Nothing here dispatches an agent, calls a model, persists memory or changes an external system.</p></div><button onClick={() => go('connections')}>Review status →</button></div>
-    <section className="metric-grid"><Metric label="ACTIVE MODULES" value="03" detail="of 07 represented" tone="gold" /><Metric label="DEMO TASKS" value="03" detail="local records only" tone="violet" /><Metric label="SPECIALISTS" value="06" detail="plan-only directory" tone="blue" /><Metric label="CONNECTIONS" value="00" detail="none attached" tone="red" /></section>
-    <div className="overview-grid"><section className="panel"><PanelHeading title="Architecture status" kicker="SEVEN PARTS" /><div className="module-list">{modules.map(([name, detail, status, tone]) => <div className="module-row" key={name}><span className={`module-icon ${tone}`}>◇</span><div><strong>{name}</strong><small>{detail}</small></div><Badge tone={tone}>{status}</Badge></div>)}</div></section><section className="panel"><PanelHeading title="Recent activity" kicker="DEMO RECORDS" /><div className="activity-list"><Activity code="RM" title="Prototype baseline verified" detail="main · 93c1dc18" time="today" /><Activity code="AI" title="Route plan preview opened" detail="Web Engineer · plan-only" time="2h" /><Activity code="KN" title="Workspace memory inspected" detail="persistence unavailable" time="yesterday" /></div><button className="panel-link" onClick={() => go('tasks')}>Open task centre <span>→</span></button></section></div>
-    <section className="panel architecture-panel"><PanelHeading title="Operating model" kicker="AUTHORITY FIRST" /><div className="flow"><FlowItem n="01" label="Request" /><b>→</b><FlowItem n="02" label="Route" /><b>→</b><FlowItem n="03" label="Approve" muted /><b>→</b><FlowItem n="04" label="Execute" muted /><b>→</b><FlowItem n="05" label="Audit" muted /></div><p className="caption">The prototype exposes request and route preview only. Approval, execution and audit are future contracts—not simulated activity.</p></section>
+function Overview({ go, live }: { go: (s: Screen) => void; live: LiveState }) {
+  const modules = [
+    ['RADAR Intelligence', 'Workspace context and signal layer', 'Planned', 'gold'],
+    ['RADAR Agent Network', `${live.agents.length} registered agents`, 'Connected', 'green'],
+    ['RADAR Chat', 'Live model via keyless provider catalog', 'Connected', 'green'],
+    ['RADAR Operator Screen', 'Approval-aware operator surface', 'Planned', 'gold'],
+    ['RADAR Cloud Computer', 'No connected execution host', 'Unavailable', 'red'],
+    ['RADAR IDE', 'Editor, explorer and terminal', 'Implemented', 'green'],
+    ['RADAR Halo OS', 'Ambient operating layer', 'Implemented', 'green'],
+  ];
+  return <><PageHeader eyebrow="WORKSPACE OVERVIEW" title={<>The operating <em>surface</em></>} description="Live state from the Matrix API: agents, skills, knowledge and model provider." action={<Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'API CONNECTED' : 'API OFFLINE'}</Badge>} />
+    <div className="notice"><span>i</span><div><strong>Live connection</strong><p>{live.health?.ok ? `Matrix API is reachable. Memory: ${live.health.memory}. Mutations remain paused; this console reads state and calls the model.` : 'Matrix API is not reachable. Screens show empty state rather than demo data.'}</p></div><button onClick={() => go('connections')}>Review status →</button></div>
+    <section className="metric-grid"><Metric label="AGENTS" value={String(live.agents.length).padStart(2, '0')} detail="registered" tone="gold" /><Metric label="SKILLS" value={String(live.skills.length).padStart(2, '0')} detail="in registry" tone="violet" /><Metric label="KNOWLEDGE" value={String(live.cues.length).padStart(2, '0')} detail="cues indexed" tone="blue" /><Metric label="CONNECTIONS" value={String(live.connections.length).padStart(2, '0')} detail="catalogue records" tone="red" /></section>
+    <div className="overview-grid"><section className="panel"><PanelHeading title="Architecture status" kicker="SEVEN PARTS" /><div className="module-list">{modules.map(([name, detail, status, tone]) => <div className="module-row" key={name}><span className={`module-icon ${tone}`}>◇</span><div><strong>{name}</strong><small>{detail}</small></div><Badge tone={tone}>{status}</Badge></div>)}</div></section><section className="panel"><PanelHeading title="Live state" kicker="MATRIX API" /><div className="activity-list"><Activity code="API" title={live.health?.ok ? 'Matrix API reachable' : 'Matrix API unreachable'} detail={live.health?.service || 'no response'} time="now" /><Activity code="MD" title="Model provider" detail={live.health?.model || 'unknown'} time="now" /><Activity code="MM" title="Durable memory" detail={live.health?.memory || 'unavailable'} time="now" /></div><button className="panel-link" onClick={() => go('connections')}>Open connections <span>→</span></button></section></div>
+    <section className="panel architecture-panel"><PanelHeading title="Operating model" kicker="AUTHORITY FIRST" /><div className="flow"><FlowItem n="01" label="Request" /><b>→</b><FlowItem n="02" label="Route" /><b>→</b><FlowItem n="03" label="Approve" muted /><b>→</b><FlowItem n="04" label="Execute" muted /><b>→</b><FlowItem n="05" label="Audit" muted /></div><p className="caption">The console routes and answers. Approval, execution and audit remain gated contracts — not simulated activity.</p></section>
   </>;
 }
 
-function Chat({ input, setInput, messages, onSubmit }: { input: string; setInput: (v: string) => void; messages: string[]; onSubmit: (e: FormEvent) => void }) {
-  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="A conversation surface with a visible plan preview. Model responses are not connected in this prototype." action={<Badge tone="violet">DEMO RESPONSE ONLY</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Demo</small></div><Badge tone="red">MODEL OFFLINE</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · demonstration</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => <div className="message user" key={`${message}-${index}`}><span className="message-avatar">RM</span><div><small>RADARCharts · local input</small><p>{message}</p></div></div>)}{messages.length > 0 && <div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · demonstration</small><p>I can preview a route, but I cannot execute it or call a live model from this interface.</p></div></div>}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Describe an outcome to preview a route…" maxLength={4000} /><button type="submit">Send <span>↗</span></button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="PLAN-ONLY" /><div className="plan-empty"><div>✦</div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. No model, worker or external tool is attached.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
+function Chat({ input, setInput, messages, onSubmit, busy, live }: { input: string; setInput: (v: string) => void; messages: { role: 'user' | 'assistant'; content: string; meta?: string }[]; onSubmit: (e: FormEvent) => void; busy: boolean; live: LiveState }) {
+  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="Grounded in the repository knowledge index, agent registry and skill registry. Answers come from a live model provider." action={<Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'MODEL CONNECTED' : 'MODEL OFFLINE'}</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Matrix</small></div><Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'LIVE' : 'OFFLINE'}</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · grounded</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => <div className={`message ${message.role === 'user' ? 'user' : 'radar'}`} key={`${message.content}-${index}`}><span className="message-avatar">{message.role === 'user' ? 'RM' : 'R'}</span><div><small>{message.role === 'user' ? 'RADARCharts · you' : `RADAR · ${message.meta || 'model'}`}</small><p>{message.content}</p></div></div>)}{busy && <div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · thinking</small><p>…</p></div></div>}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask RADAR anything about the workspace…" maxLength={4000} /><button type="submit" disabled={busy}>{busy ? '…' : 'Send ↗'}</button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="LIVE ROUTING" /><div className="plan-empty"><div>✦</div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. The model answers; it does not execute tools.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
 }
 
 function Directory({ title, eyebrow, description, search, setSearch, items }: { title: string; eyebrow: string; description: string; search: string; setSearch: (v: string) => void; items: ReactNode[] }) {
-  return <><PageHeader eyebrow={eyebrow} title={title} description={description} /><div className="toolbar"><div className="search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search registry…" /></div><span className="result-count">{items.length} records</span></div><div className="card-grid">{items.length ? items : <div className="empty panel">No local records match that search.</div>}</div></>;
+  return <><PageHeader eyebrow={eyebrow} title={title} description={description} /><div className="toolbar"><div className="search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search registry…" /></div><span className="result-count">{items.length} records</span></div><div className="card-grid">{items.length ? items : <div className="empty panel">No records match that search.</div>}</div></>;
 }
-function AgentCard({ agent }: { agent: typeof agents[number] }) { return <article className="agent-card panel"><div className="card-top"><div className={`agent-avatar ${agent.tone}`}>{agent.code.slice(0, 2)}</div><Badge tone={agent.tone}>{agent.status}</Badge></div><h3>{agent.name}</h3><p>{agent.role}</p><div className="card-meta"><span>{agent.code}</span><span>{agent.skill}</span></div><button className="card-link">View profile <span>↗</span></button></article>; }
-function SkillCard({ skill }: { skill: string[] }) { return <article className="skill-card panel"><div className="card-top"><Badge tone="gold">SKILL</Badge><span className="skill-code">VQ / LOCAL</span></div><h3>{skill[1]}</h3><p>{skill[2]}</p><div className="card-meta"><span>{skill[0]}</span><span>{skill[3]}</span></div><button className="card-link">Inspect association <span>↗</span></button></article>; }
-function Knowledge() { return <><PageHeader eyebrow="KNOWLEDGE CENTRE" title={<>Context with <em>provenance.</em></>} description="Workspace context, decisions and reference records—without claiming durable persistence." /><div className="notice muted-notice"><span>i</span><div><strong>Persistence is unavailable</strong><p>This screen presents local examples only. No durable memory layer, database or vector store is connected.</p></div><Badge tone="red">NOT PERSISTED</Badge></div><div className="knowledge-grid"><InfoPanel title="Workspace context" kicker="DEMO RECORD"><div className="context-lines"><p><span>Workspace</span><strong>RADARCharts / Demo</strong></p><p><span>Scope</span><strong>Owner workspace</strong></p><p><span>Source</span><strong>Local fixture</strong></p></div></InfoPanel><InfoPanel title="Decision records" kicker="0 SAVED"><div className="empty-state"><b>◇</b><strong>No durable decisions</strong><p>Decision records will appear when a real storage contract exists.</p></div></InfoPanel><InfoPanel title="Memory categories" kicker="LOCAL INDEX"><div className="tag-cloud"><Badge tone="blue">Workspace context</Badge><Badge tone="violet">Reference</Badge><Badge tone="gold">Decisions</Badge><Badge tone="neutral">Agent notes</Badge></div></InfoPanel></div></>; }
-function Tasks({ filter, setFilter }: { filter: string; setFilter: (v: string) => void }) { const tasks = [['RM-031', 'Review the Matrix boundary contract', 'Approval pending', 'Review'], ['RM-030', 'Preview a web implementation route', 'Plan only', 'Plan'], ['RM-029', 'Inspect workspace context', 'Unavailable', 'Blocked']]; const shown = filter === 'All' ? tasks : tasks.filter((task) => task[3] === filter); return <><PageHeader eyebrow="TASK CENTRE" title={<>Work, with <em>gates.</em></>} description="Planning, approval and execution states are presented as demo records only." action={<Badge tone="gold">DEMO RECORDS ONLY</Badge>} /><div className="task-summary"><Metric label="PLANNING" value="02" detail="preview states" tone="violet" /><Metric label="APPROVAL" value="01" detail="human gate" tone="gold" /><Metric label="EXECUTION" value="00" detail="not available" tone="red" /><Metric label="AUDIT" value="00" detail="no persistence" tone="blue" /></div><div className="filter-row">{['All', 'Plan', 'Review', 'Blocked'].map((value) => <button className={filter === value ? 'filter active' : 'filter'} key={value} onClick={() => setFilter(value)}>{value}</button>)}</div><section className="panel task-table"><div className="task-head"><span>Task</span><span>State</span><span>Record</span></div>{shown.map((task) => <div className="task-row" key={task[0]}><div><small>{task[0]}</small><strong>{task[1]}</strong></div><Badge tone={task[3] === 'Blocked' ? 'red' : task[3] === 'Review' ? 'gold' : 'violet'}>{task[2]}</Badge><span className="demo-label">LOCAL DEMO</span></div>)}</section></>; }
-function Connections() { const rows = [['GitHub', 'Repository connector', 'Unavailable', 'No app connection'], ['Cloudflare', 'Staging Worker target', 'Unavailable', 'Account not attached to UI'], ['Model provider', 'Conversation responses', 'Unavailable', 'No live model'], ['MCP gateway', 'Tool contracts', 'Planned', 'Existing backend preserved'], ['Storage', 'Memory and decisions', 'Unavailable', 'No database or vector store'], ['Browser / execution', 'Operator actions', 'Unavailable', 'No takeover or terminal']]; return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Connection states are explicit and never fabricated by the prototype." /><section className="panel connections"><PanelHeading title="Provider status" kicker="READ-ONLY VIEW" />{rows.map((row) => <div className="connection-row" key={row[0]}><div className="connection-icon">⌁</div><div><strong>{row[0]}</strong><small>{row[1]}</small></div><Badge tone={row[2] === 'Unavailable' ? 'red' : row[2] === 'Planned' ? 'gold' : 'green'}>{row[2]}</Badge><span>{row[3]}</span><button onClick={() => window.alert(`${row[0]} is not connected in this prototype.`)}>Details</button></div>)}</section><div className="settings-note"><span>⌁</span><p>These controls inspect local truth only. They do not initiate OAuth, create credentials, change account security or connect external systems.</p></div></>; }
-function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) { return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol">◌</div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>; }
+function AgentCard({ agent }: { agent: ApiAgent }) {
+  const tone = agent.status === 'PROPOSED' ? 'gold' : agent.status === 'CONFIGURED' ? 'blue' : 'green';
+  return <article className="agent-card panel"><div className="card-top"><div className={`agent-avatar ${tone}`}>{agent.name.slice(0, 2).toUpperCase()}</div><Badge tone={tone}>{agent.status}</Badge></div><h3>{agent.name}</h3><p>{agent.mission || agent.description}</p><div className="card-meta"><span>{agent.domain}</span><span>{agent.skills.join(', ')}</span></div><button className="card-link">View profile <span>↗</span></button></article>;
+}
+function SkillCard({ skill }: { skill: ApiSkill }) {
+  return <article className="skill-card panel"><div className="card-top"><Badge tone={skill.validated ? 'green' : 'gold'}>{skill.validated ? 'VALIDATED' : 'UNVALIDATED'}</Badge><span className="skill-code">{skill.bytes ? `${skill.bytes} B` : '—'}</span></div><h3>{skill.name}</h3><p>{skill.file}</p><div className="card-meta"><span>{skill.id}</span><span>{skill.sha256 ? skill.sha256.slice(0, 12) : 'no manifest'}</span></div><button className="card-link">Inspect association <span>↗</span></button></article>;
+}
+function Knowledge({ cues }: { cues: ApiCue[] }) {
+  return <><PageHeader eyebrow="KNOWLEDGE CENTRE" title={<>Context with <em>provenance.</em></>} description="Knowledge cues from apps/agent-skills/knowledge-index.json — the same index the model is grounded in." /><div className="notice muted-notice"><span>i</span><div><strong>{cues.length} cues indexed</strong><p>Each cue is resolvable by id and cited by the model's grounding context.</p></div><Badge tone="green">LIVE</Badge></div><div className="knowledge-grid">{cues.slice(0, 12).map((cue) => <InfoPanel key={cue.id} title={cue.id} kicker={cue.type}><div className="context-lines"><p><span>Summary</span><strong>{cue.summary || '—'}</strong></p><p><span>Use</span><strong>{cue.use || '—'}</strong></p></div></InfoPanel>)}</div></>;
+}
+function Tasks({ filter, setFilter }: { filter: string; setFilter: (v: string) => void }) {
+  const tasks = [['RM-031', 'Review the Matrix boundary contract', 'Approval pending', 'Review'], ['RM-030', 'Preview a web implementation route', 'Plan only', 'Plan'], ['RM-029', 'Inspect workspace context', 'Unavailable', 'Blocked']];
+  const shown = filter === 'All' ? tasks : tasks.filter((task) => task[3] === filter);
+  return <><PageHeader eyebrow="TASK CENTRE" title={<>Work, with <em>gates.</em></>} description="Planning, approval and execution states. Task records are local until a durable task store is connected." action={<Badge tone="gold">LOCAL RECORDS</Badge>} /><div className="task-summary"><Metric label="PLANNING" value="02" detail="preview states" tone="violet" /><Metric label="APPROVAL" value="01" detail="human gate" tone="gold" /><Metric label="EXECUTION" value="00" detail="not available" tone="red" /><Metric label="AUDIT" value="00" detail="no persistence" tone="blue" /></div><div className="filter-row">{['All', 'Plan', 'Review', 'Blocked'].map((value) => <button className={filter === value ? 'filter active' : 'filter'} key={value} onClick={() => setFilter(value)}>{value}</button>)}</div><section className="panel task-table"><div className="task-head"><span>Task</span><span>State</span><span>Record</span></div>{shown.map((task) => <div className="task-row" key={task[0]}><div><small>{task[0]}</small><strong>{task[1]}</strong></div><Badge tone={task[3] === 'Blocked' ? 'red' : task[3] === 'Review' ? 'gold' : 'violet'}>{task[2]}</Badge><span className="demo-label">LOCAL</span></div>)}</section></>;
+}
+function Connections({ records, health }: { records: ApiConnection[]; health: ApiHealth | null }) {
+  return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue from apps/agent-skills/integration-catalogue.json." /><section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon">⌁</div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span>⌁</span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
+}
+function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) {
+  return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol">◌</div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>;
+}
 function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: string }) { return <div className="metric"><span>{label}</span><strong>{value}</strong><small>{detail}</small><i className={tone} /></div>; }
 function PanelHeading({ title, kicker }: { title: string; kicker: string }) { return <div className="panel-heading"><h2>{title}</h2><span>{kicker}</span></div>; }
 function InfoPanel({ title, kicker, children }: { title: string; kicker: string; children: ReactNode }) { return <section className="panel"><PanelHeading title={title} kicker={kicker} />{children}</section>; }

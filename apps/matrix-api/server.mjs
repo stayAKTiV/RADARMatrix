@@ -1,0 +1,363 @@
+/**
+ * RADARMatrix Matrix API — the live backend for the Matrix Console.
+ *
+ * This service is the connection layer the console was missing. It exposes the
+ * repository's EXISTING runtime modules over HTTP so the console can read real
+ * state instead of local demo fixtures:
+ *
+ *   - apps/agent-skills/agent-registry.json      (12 agents, skills, permissions)
+ *   - apps/agent-skills/registry.json            (skill registry)
+ *   - apps/agent-skills/skill-manifest.json      (skill integrity manifest)
+ *   - apps/agent-skills/knowledge-index.json     (45 knowledge cues)
+ *   - apps/agent-skills/integration-catalogue.json (integration records)
+ *   - runtime/agent-ecosystem.cjs                (validation, lifecycle)
+ *   - runtime/admin-status.cjs                   (canonical status aggregation)
+ *   - runtime/model-provider.cjs                 (live model invocation, keyless)
+ *   - runtime/memory-store-durable.cjs           (durable governed memory)
+ *   - runtime/agent-routing.cjs                  (deterministic task routing)
+ *
+ * Honesty rules (unchanged from the runtime modules):
+ *   - Nothing is fabricated. Every value is read from the canonical files or
+ *     from a live call that actually ran.
+ *   - A model call that fails is reported as a failure, never as an answer.
+ *   - No credential value is ever returned or logged.
+ *   - Mutations stay paused; this service is read + model-inference only.
+ */
+
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, '../..');
+const skillsRoot = resolve(repoRoot, 'apps/agent-skills');
+
+const eco = require('../mcp-server/src/runtime/agent-ecosystem.cjs');
+const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
+const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
+const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
+const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
+const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
+
+const port = Number(process.env.PORT || 4180);
+const host = process.env.HOST || '0.0.0.0';
+const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+
+function readJsonFile(path) {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function loadKnowledgeIndex() {
+  const path = resolve(skillsRoot, 'knowledge-index.json');
+  return existsSync(path) ? readJsonFile(path) : { cues: [] };
+}
+
+function loadSkillManifest() {
+  const path = resolve(skillsRoot, 'skill-manifest.json');
+  return existsSync(path) ? readJsonFile(path) : null;
+}
+
+function loadIntegrationCatalogue() {
+  const path = resolve(skillsRoot, 'integration-catalogue.json');
+  return existsSync(path) ? readJsonFile(path) : { records: [] };
+}
+
+// Durable governed memory store. A corrupt snapshot fails closed (throws) —
+// the service then reports memory as unavailable rather than starting empty.
+let memoryStore = null;
+let memoryError = null;
+try {
+  mkdirSync(dataDir, { recursive: true });
+  memoryStore = durableMemory.createDurableMemoryStore({ dataDir });
+} catch (error) {
+  memoryError = error.message;
+}
+
+const liveChecks = {};
+const approvalLedger = adminStatus.createApprovalLedger();
+
+function corsHeaders(request) {
+  const origin = request.headers.origin || '';
+  const allowed = allowedOrigins.includes(origin) || allowedOrigins.includes('*');
+  return {
+    'access-control-allow-origin': allowed ? origin : allowedOrigins[0] || '*',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+function sendJson(request, response, status, payload) {
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...corsHeaders(request),
+  });
+  response.end(JSON.stringify(payload));
+}
+
+async function readJson(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 256 * 1024) throw new Error('PAYLOAD_TOO_LARGE');
+    chunks.push(chunk);
+  }
+  if (size === 0) return {};
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** Build the grounding context the model receives: the repository's own
+ *  knowledge index, agent registry and skill registry. This is the "training"
+ *  the model gets — it is grounded in the canonical files, not invented. */
+function buildGroundingContext() {
+  const knowledge = loadKnowledgeIndex();
+  const registry = eco.loadAgentRegistry();
+  const skillRegistry = eco.loadSkillRegistry();
+  const cues = (knowledge.cues || []).map((c) => `- [${c.id}] ${c.summary || ''}${c.use ? ` Use: ${c.use}` : ''}`).join('\n');
+  const agents = (registry.agents || []).map((a) => `- ${a.id} (${a.name}): ${a.mission || a.description || ''} Skills: ${(a.skills || []).join(', ')}`).join('\n');
+  const skills = (skillRegistry.skills || []).map((s) => `- ${s.id}: ${s.name}`).join('\n');
+  return [
+    'You are RADARMatrix, the operating intelligence of Royal Empire Management (REM) and RADARCharts by REM.',
+    'You answer using the repository knowledge below. If something is not in the knowledge, say so plainly.',
+    '',
+    '## KNOWLEDGE CUES',
+    cues,
+    '',
+    '## AGENTS',
+    agents,
+    '',
+    '## SKILLS',
+    skills,
+  ].join('\n');
+}
+
+let groundingCache = null;
+function grounding() {
+  if (!groundingCache) groundingCache = buildGroundingContext();
+  return groundingCache;
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url || '/', `http://localhost:${port}`);
+
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204, corsHeaders(request));
+    response.end();
+    return;
+  }
+
+  if (!url.pathname.startsWith('/api/')) {
+    sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'Matrix API: use /api/*' } });
+    return;
+  }
+
+  try {
+    if (request.method === 'GET' && url.pathname === '/api/health') {
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          ok: true,
+          service: 'radarmatrix-api',
+          memory: memoryStore ? 'durable' : 'unavailable',
+          memoryError,
+          model: 'keyless-catalog',
+          mutations_paused: true,
+        },
+      });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/status') {
+      const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks });
+      sendJson(request, response, 200, { success: true, data: status });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/agents') {
+      const registry = eco.loadAgentRegistry();
+      const skillRegistry = eco.loadSkillRegistry();
+      const skillIds = new Set((skillRegistry.skills || []).map((s) => s.id));
+      const agents = (registry.agents || []).map((a) => ({
+        id: a.id,
+        name: a.name,
+        version: a.version,
+        description: a.description,
+        mission: a.mission,
+        domain: a.domain,
+        status: a.status,
+        skills: a.skills || [],
+        skillsResolved: (a.skills || []).filter((s) => skillIds.has(s)),
+        tools: a.tools || [],
+        integrations: a.integrations || [],
+        permissions: a.permissions || {},
+        memory_policy: a.memory_policy,
+        routing_rules: a.routing_rules || {},
+        failure_policy: a.failure_policy,
+      }));
+      sendJson(request, response, 200, { success: true, data: { agents, count: agents.length } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/skills') {
+      const skillRegistry = eco.loadSkillRegistry();
+      const manifest = loadSkillManifest();
+      const manifestById = new Map(((manifest && manifest.skills) || []).map((s) => [s.id, s]));
+      const skills = (skillRegistry.skills || []).map((s) => {
+        const entry = manifestById.get(s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          file: s.file,
+          validated: Boolean(entry),
+          sha256: entry ? entry.sha256 : null,
+          bytes: entry ? entry.bytes : null,
+        };
+      });
+      sendJson(request, response, 200, { success: true, data: { skills, count: skills.length } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/knowledge') {
+      const knowledge = loadKnowledgeIndex();
+      sendJson(request, response, 200, { success: true, data: { cues: knowledge.cues || [], count: (knowledge.cues || []).length } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/connections') {
+      const cat = loadIntegrationCatalogue();
+      const records = (cat.records || []).map((r) => ({
+        id: r.id,
+        provider: r.provider,
+        category: r.category,
+        discoveryState: r.discoveryState,
+        authorizationState: r.authorizationState,
+        connectionState: r.connectionState,
+        adapterImplemented: r.adapterImplemented,
+      }));
+      sendJson(request, response, 200, { success: true, data: { records, count: records.length } });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/plan') {
+      const body = await readJson(request);
+      const result = routing.planTask(body.goal, body.category);
+      sendJson(request, response, 200, { success: true, data: result });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/memory') {
+      if (!memoryStore) {
+        sendJson(request, response, 503, { success: false, error: { code: 'MEMORY_UNAVAILABLE', message: memoryError || 'Memory store not initialized' } });
+        return;
+      }
+      const agentId = url.searchParams.get('agentId') || 'radar_master_intelligence';
+      const scope = url.searchParams.get('scope') || null;
+      const projectId = url.searchParams.get('projectId') || null;
+      const sessionId = url.searchParams.get('sessionId') || null;
+      try {
+        const result = memoryStore.read(agentId, { scope, projectId, sessionId });
+        sendJson(request, response, 200, { success: true, data: result });
+      } catch (error) {
+        sendJson(request, response, error.status || 400, { success: false, error: { code: error.code || 'MEMORY_READ_FAILED', message: error.message } });
+      }
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/memory') {
+      if (!memoryStore) {
+        sendJson(request, response, 503, { success: false, error: { code: 'MEMORY_UNAVAILABLE', message: memoryError || 'Memory store not initialized' } });
+        return;
+      }
+      const body = await readJson(request);
+      try {
+        const record = memoryStore.write(body.agentId || 'radar_master_intelligence', {
+          scope: body.scope,
+          content: body.content,
+          projectId: body.projectId,
+          sessionId: body.sessionId,
+          provenance: body.provenance,
+          source: body.source,
+          tags: body.tags,
+          verifiedBy: body.verifiedBy,
+          expiresAt: body.expiresAt,
+        });
+        sendJson(request, response, 201, { success: true, data: record });
+      } catch (error) {
+        sendJson(request, response, error.status || 400, { success: false, error: { code: error.code || 'MEMORY_WRITE_FAILED', message: error.message } });
+      }
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/chat') {
+      const body = await readJson(request);
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!message) {
+        sendJson(request, response, 400, { success: false, error: { code: 'EMPTY_MESSAGE', message: 'message is required' } });
+        return;
+      }
+      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+      const messages = [
+        { role: 'system', content: grounding() },
+        ...history.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+          .map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: message },
+      ];
+      // Free keyless providers rate-limit aggressively (HTTP 429). Retry the
+      // whole fallback chain a couple of times with a short backoff before
+      // reporting the model as unavailable.
+      let result = await modelProvider.invoke({ messages, maxTokens: 700, timeoutMs: 30000 });
+      for (let attempt = 0; !result.invoked && attempt < 2; attempt += 1) {
+        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        result = await modelProvider.invoke({ messages, maxTokens: 700, timeoutMs: 30000 });
+      }
+      if (!result.invoked) {
+        sendJson(request, response, 502, {
+          success: false,
+          error: { code: 'MODEL_UNAVAILABLE', message: 'No model provider answered', reason: result.reason, attempts: result.attempts },
+        });
+        return;
+      }
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          reply: result.content,
+          providerId: result.providerId,
+          model: result.model,
+          latencyMs: result.latencyMs,
+          fellBack: result.fellBack,
+          attempts: result.attempts,
+        },
+      });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/check-connection') {
+      const check = await modelProvider.checkConnection({});
+      liveChecks[modelProvider.CATALOGUE_RECORD_ID] = check;
+      sendJson(request, response, 200, { success: true, data: check });
+      return;
+    }
+
+    sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
+  } catch (error) {
+    const status = error.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
+    sendJson(request, response, status, {
+      success: false,
+      error: { code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON', message: status === 413 ? 'Request body is too large' : 'Request body must be valid JSON' },
+    });
+  }
+});
+
+server.listen(port, host, () => {
+  console.log(`RADARMatrix Matrix API listening on http://${host}:${port}`);
+  console.log(`Memory: ${memoryStore ? 'durable' : 'unavailable'}`);
+});

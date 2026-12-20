@@ -2,12 +2,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(process.cwd(), 'apps', 'matrix-console');
-const required = ['dist/index.html', 'dist/assets', 'public/manus-routes.json', 'src/App.tsx'];
+const required = ['dist/index.html', 'dist/assets', 'public/manus-routes.json', 'src/App.tsx', 'src/api.ts'];
 for (const relative of required) {
   if (!existsSync(join(root, relative))) throw new Error(`missing Matrix Console artifact: ${relative}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
-for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'DEMO MODE', 'MODEL OFFLINE']) {
+for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
-console.log('matrix console smoke passed: build artifacts, routes, screens, and truthfulness markers present');
+const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
+for (const endpoint of ['/api/health', '/api/agents', '/api/skills', '/api/knowledge', '/api/connections', '/api/chat']) {
+  if (!apiSource.includes(endpoint)) throw new Error(`missing API client endpoint: ${endpoint}`);
+}
+console.log('matrix console smoke passed: build artifacts, routes, screens, live API client and truthfulness markers present');
