@@ -1,18 +1,36 @@
 {
   "id": "/?screen=halo",
-  "name": "Halo OS — RADARMatrix",
-  "short_name": "Halo OS",
-  "description": "A mobile-first Halo workspace surface inside RADARMatrix.",
+  "name": "RADARMatrix — REM",
+  "short_name": "RADARMatrix",
+  "description": "RADARMatrix operating environment by Royal Empire Management.",
   "start_url": "/?screen=halo",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "theme_color": "#0e0e0e",
   "background_color": "#0e0e0e",
   "icons": [
-    { "src": "/icons/halo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/halo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/halo-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/halo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/halo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/halo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
