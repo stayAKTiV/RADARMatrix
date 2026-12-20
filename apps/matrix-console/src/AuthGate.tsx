@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { App } from './App';
 import { api } from './api';
 import { CommandPromptMark } from './CommandPromptMark';
@@ -28,7 +29,7 @@ export function AuthGate() {
 
   useEffect(() => { void refresh(); }, []);
 
-  async function login(event: React.FormEvent) {
+  async function login(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError('');
