@@ -11,6 +11,7 @@ const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
 const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
 const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
+const projectIntelligence = require('../mcp-server/src/runtime/project-intelligence.cjs');
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
@@ -378,6 +379,76 @@ export function createRequestHandler({ gateway, storageMode, runtimeError, memor
           } catch (error) {
             const status = error.status || 400;
             sendJson(response, status, { success: false, error: { code: error.code || 'APPROVAL_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        // --- Project Intelligence (read-only) --------------------------------
+        // The project catalogue is organisational knowledge. These routes are
+        // read-only: any mutation attempt is rejected. Cross-workspace access
+        // is refused when a caller declares a different workspace.
+        if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
+          const declaredWorkspace = request.headers['x-radarmatrix-workspace-id'];
+          if (declaredWorkspace && declaredWorkspace !== workspaceId) {
+            sendJson(response, 403, { success: false, error: { code: 'WORKSPACE_MISMATCH', message: 'Project data is scoped to the authenticated workspace', status: 403 } });
+            return;
+          }
+          if (request.method !== 'GET') {
+            sendJson(response, 405, { success: false, error: { code: 'PROJECT_MUTATION_FORBIDDEN', message: 'Project intelligence is read-only; mutations are not permitted through this API', status: 405 } });
+            return;
+          }
+          try {
+            if (url.pathname === '/api/projects') {
+              sendJson(response, 200, { success: true, data: { workspaceId, projects: projectIntelligence.listProjects() } });
+              return;
+            }
+            if (url.pathname === '/api/projects/overview') {
+              sendJson(response, 200, { success: true, data: { workspaceId, ...projectIntelligence.projectOverview() } });
+              return;
+            }
+            if (url.pathname === '/api/projects/search') {
+              const result = projectIntelligence.searchProjects({
+                q: url.searchParams.get('q'),
+                name: url.searchParams.get('name'),
+                domain: url.searchParams.get('domain'),
+                classification: url.searchParams.get('classification'),
+                repository: url.searchParams.get('repository'),
+              });
+              sendJson(response, 200, { success: true, data: { workspaceId, count: result.length, projects: result } });
+              return;
+            }
+            if (url.pathname === '/api/projects/issues') {
+              sendJson(response, 200, { success: true, data: { workspaceId, ...projectIntelligence.detectIssues() } });
+              return;
+            }
+            if (url.pathname === '/api/projects/health') {
+              sendJson(response, 200, { success: true, data: { workspaceId, ...projectIntelligence.projectHealthReport() } });
+              return;
+            }
+            if (url.pathname === '/api/projects/assignments') {
+              sendJson(response, 200, { success: true, data: { workspaceId, assignments: projectIntelligence.projectAgentAssignments() } });
+              return;
+            }
+            const detail = url.pathname.match(/^\/api\/projects\/([a-z0-9-]+)$/);
+            if (detail) {
+              sendJson(response, 200, { success: true, data: { workspaceId, project: projectIntelligence.getProject(detail[1]) } });
+              return;
+            }
+            const sub = url.pathname.match(/^\/api\/projects\/([a-z0-9-]+)\/(agents|health)$/);
+            if (sub) {
+              const project = projectIntelligence.getProject(sub[1]);
+              if (sub[2] === 'agents') {
+                const assignment = projectIntelligence.projectAgentAssignments().find((a) => a.projectId === sub[1]);
+                sendJson(response, 200, { success: true, data: { workspaceId, projectId: sub[1], ...assignment } });
+              } else {
+                const report = projectIntelligence.projectHealthReport();
+                sendJson(response, 200, { success: true, data: { workspaceId, project: report.projects.find((p) => p.projectId === sub[1]) || null, github: report.github } });
+              }
+              return;
+            }
+            sendJson(response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'Project route not found', status: 404 } });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'PROJECT_INTELLIGENCE_FAILED', message: error.message, status } });
           }
           return;
         }

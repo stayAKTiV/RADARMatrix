@@ -11,7 +11,7 @@ for (const marker of ['/favicon.png', '/favicon.ico']) {
   if (!html.includes(marker)) throw new Error(`missing favicon reference: ${marker}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
-for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'DEMO MODE', 'MODEL OFFLINE']) {
+for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'DEMO MODE', 'MODEL OFFLINE', 'Project Explorer']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
 console.log('matrix console smoke passed: build artifacts, routes, screens, and truthfulness markers present');

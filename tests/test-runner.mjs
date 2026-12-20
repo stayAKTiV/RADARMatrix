@@ -138,6 +138,7 @@ import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs"
 import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
 import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 import { runAllTests as runProjectCatalogueTests } from "./project-catalogue.test.mjs";
+import { runAllTests as runProjectIntelligenceTests } from "./project-intelligence.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -208,6 +209,7 @@ const suites = [
   { name: "▶ Data-Metrics Tutoring Engine Tests (daily learning loop, founder-fed sources, idempotent cycles, metrics feedback)", run: runTutoringTests },
   { name: "▶ Tutoring Fetch + Founder Source Command Tests (SSRF-guarded fetching, founder command, D1 ingestion)", run: runTutoringFetchTests },
   { name: "▶ REM Project Catalogue Tests (canonical inventory, repository provenance, honest delivery states)", run: runProjectCatalogueTests },
+  { name: "▶ Project Intelligence Tests (read-only service, evidence gating, agent coverage, Control Centre API)", run: runProjectIntelligenceTests },
 ];
 
 const results = [];

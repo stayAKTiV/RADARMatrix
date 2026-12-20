@@ -68,9 +68,12 @@ export async function runAllTests() {
     assert.equal(overview.departments.total, 18);
     assert.equal(overview.departments.catalogued, 18);
   });
-  check('overview reports the registered project', () => {
-    assert.equal(overview.projects.total, 1);
-    assert.equal(overview.projects.registered, 1);
+  check('overview reports the registered projects from the canonical catalogue', () => {
+    const skillRegistry = eco.loadSkillRegistry();
+    const projects = skillRegistry.projects || [];
+    assert.equal(overview.projects.total, projects.length);
+    assert.equal(overview.projects.registered, projects.filter((p) => p.status === 'REGISTERED').length);
+    assert.ok(projects.length >= 10, 'the REM project catalogue must be present');
   });
   check('overview reports skills and integrations from canonical sources', () => {
     assert.equal(overview.skills.total, 18);

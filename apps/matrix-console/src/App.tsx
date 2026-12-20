@@ -29,12 +29,13 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { NeuralBrain } from './neural/NeuralBrain';
 import { CommandPromptMark } from './CommandPromptMark';
+import { ProjectExplorer } from './ProjectExplorer';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
 // code-split: the console shell must not pay for the editor on first paint.
 const MatrixIDE = lazy(() => import('./ide/MatrixIDE').then((module) => ({ default: module.MatrixIDE })));
 
-type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo' | 'control';
+type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'projects' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo' | 'control';
 type Status = 'Implemented' | 'Connected' | 'Planned' | 'Unavailable' | 'Demo only';
 
 const nav: { id: Screen; label: string; icon: LucideIcon; group: string }[] = [
@@ -44,6 +45,7 @@ const nav: { id: Screen; label: string; icon: LucideIcon; group: string }[] = [
   { id: 'skills', label: 'Skills Library', icon: Library, group: 'Workspace' },
   { id: 'knowledge', label: 'Knowledge Centre', icon: BookOpen, group: 'Workspace' },
   { id: 'tasks', label: 'Task Centre', icon: Check, group: 'Workspace' },
+  { id: 'projects', label: 'Project Explorer', icon: Box, group: 'Workspace' },
   { id: 'ide', label: 'Matrix IDE', icon: Code, group: 'Workspace' },
   { id: 'connections', label: 'Connections', icon: Plug, group: 'System' },
   { id: 'control', label: 'Control Centre', icon: SlidersHorizontal, group: 'System' },
@@ -141,6 +143,7 @@ function App() {
         {screen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="The Vibe Queue registry is presented as a discoverable local catalog." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill[0]} skill={skill} />)} />}
         {screen === 'knowledge' && <Knowledge />}
         {screen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
+        {screen === 'projects' && <ProjectExplorer />}
         {screen === 'connections' && <Connections />}
         {screen === 'control' && <ControlCentre />}
         {future[screen] && <FutureScreen {...future[screen]} />}
