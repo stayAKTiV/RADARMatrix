@@ -1,4 +1,5 @@
-.halo-shell{position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;height:100vh;min-height:560px;overflow:hidden;background:var(--h-bg);color:var(--h-white);font-family:var(--h-font-body)}
+html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+.halo-shell{position:fixed;inset:0;isolation:isolate;display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:contain;background:var(--h-bg);color:var(--h-white);font-family:var(--h-font-body)}
 .halo-wallpaper,.halo-wallpaper-shade{position:absolute;inset:0;z-index:-2}
 .halo-wallpaper{background:radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),radial-gradient(ellipse at 18% 80%,rgba(255,255,255,.28),transparent 36%),linear-gradient(130deg,var(--h-bg) 0%,var(--panel-2) 48%,var(--h-bg) 100%);background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48)),radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover;background-position:center}
 .halo-wallpaper-shade{z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.26),transparent 24%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.32))}
