@@ -572,4 +572,5 @@
   color: var(--text-dim, #b5b5b5);
   font-family: var(--font-mono, ui-monospace, monospace);
 }
-\n@media(max-width:760px){.neural-node{width:52px;height:52px}.neural-node span{font-size:8px}.neural-home-metrics span{padding:0 10px}.neural-home-metrics strong{font-size:16px}}\n
+
+@media(max-width:760px){.neural-node{width:52px;height:52px}.neural-node span{font-size:8px}.neural-home-metrics span{padding:0 10px}.neural-home-metrics strong{font-size:16px}}\n
