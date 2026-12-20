@@ -1,4 +1,4 @@
-name: Deploy Matrix Console staging
+name: Deploy RADARMatrix Console staging
 
 on:
   push:
@@ -9,17 +9,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: matrix-console-staging
+  group: radarmatrix-console-staging
   cancel-in-progress: false
 
+# Pinned to the connected RADARCharts Cloudflare account. Do not override
+# with repository variables: this workflow must never deploy into another account.
 env:
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'f3ea4523accdd48e8469707368b39799' }}
-  CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME || 'radarmatrix-prototype' }}
+  CLOUDFLARE_ACCOUNT_ID: '825459f1f313c6c9427bf6718bbd4907'
+  CLOUDFLARE_WORKER_NAME: 'radarmatrix-console-staging'
   WRANGLER_VERSION: '4.157.0'
 
 jobs:
   deploy:
-    name: Build and deploy staging
+    name: Build and deploy protected staging console
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -40,11 +42,15 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]] || {
-            echo "CLOUDFLARE_ACCOUNT_ID is missing or invalid" >&2
+          [[ "$CLOUDFLARE_ACCOUNT_ID" == '825459f1f313c6c9427bf6718bbd4907' ]] || {
+            echo "Refusing unexpected Cloudflare account" >&2
             exit 1
           }
-          echo "Deploying $CLOUDFLARE_WORKER_NAME to Cloudflare account $CLOUDFLARE_ACCOUNT_ID"
+          [[ "$CLOUDFLARE_WORKER_NAME" == 'radarmatrix-console-staging' ]] || {
+            echo "Refusing unexpected Worker name" >&2
+            exit 1
+          }
+          echo "Deploying $CLOUDFLARE_WORKER_NAME to the verified RADARCharts Cloudflare account"
 
       - name: Build, test, and deploy with Wrangler
         env:
