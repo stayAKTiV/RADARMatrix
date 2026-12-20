@@ -149,6 +149,18 @@ export async function runAllTests() {
     assert.equal(result.evidenceValidation[0].valid, false);
   });
 
+  check('complete-looking CI evidence without trusted source attestation cannot promote TESTED', () => {
+    const result = pi.evidenceGatedState({
+      deliveryState: 'TESTED',
+      evidence: [{
+        kind: 'ci_run', runId: '123', conclusion: 'success',
+        commitSha: 'a'.repeat(40), completedAt: '2026-12-20T10:00:00.000Z',
+      }],
+    });
+    assert.equal(result.state, 'UNKNOWN');
+    assert.match(result.evidenceValidation[0].reason, /trusted source attestation/);
+  });
+
   check('a successful CI result tied to an exact commit can support TESTED', () => {
     const result = pi.evidenceGatedState({
       deliveryState: 'TESTED',
