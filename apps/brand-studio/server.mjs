@@ -13,6 +13,7 @@ const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
 const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
 const projectIntelligence = require('../mcp-server/src/runtime/project-intelligence.cjs');
 import { inspectProjectsWithGitHub } from '../mcp-server/src/runtime/github-project-health.mjs';
+import { createConfiguredCloudflareProjectAuthenticator } from './cloudflare-access-auth.mjs';
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
 const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
@@ -99,7 +100,7 @@ function contextFor(request, authenticatedContext = null) {
 
 export function createRequestHandler(
   { gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null },
-  { authenticateRequest = null, requireTrustedProjectAuth = runtimeMode !== 'development', githubReadonlyAdapter = null, githubAuthorityFor = null } = {},
+  { authenticateRequest = createConfiguredCloudflareProjectAuthenticator({ workspaceId }), requireTrustedProjectAuth = runtimeMode !== 'development', githubReadonlyAdapter = null, githubAuthorityFor = null } = {},
 ) {
   const liveCheckState = { ...liveChecks };
   return async (request, response) => {
