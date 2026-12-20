@@ -77,7 +77,7 @@ docker compose --env-file infra/cloud-server/.env \
   ollama pull "$OLLAMA_EMBEDDING_MODEL"
 ```
 
-The default chat tag follows the source training setup. Model availability and quality remain unverified until the target server completes a real health check and test prompt.
+The default chat tag is `qwen2.5:3b`, selected as a modest CPU fallback for the initial 2 OCPU / 12 GB ARM64 Always Free host. It is not a high-throughput coding model. Larger models should be offloaded to a separately provisioned worker or hosted provider after cost and data-policy review. Model availability and quality remain unverified until the target server completes a real health check and test prompt.
 
 ## Access Open WebUI safely
 
