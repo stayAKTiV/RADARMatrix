@@ -137,6 +137,7 @@ import { runAllTests as runAgentWorkforceTests } from "./agent-workforce.test.mj
 import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs";
 import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
 import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
+import { runAllTests as runProjectCatalogueTests } from "./project-catalogue.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -206,6 +207,7 @@ const suites = [
   { name: "▶ Continuous Operations Tests (Phase G — heartbeats, backlog/DLQ, stale tasks, idempotent health checks, incidents)", run: runContinuousOpsTests },
   { name: "▶ Data-Metrics Tutoring Engine Tests (daily learning loop, founder-fed sources, idempotent cycles, metrics feedback)", run: runTutoringTests },
   { name: "▶ Tutoring Fetch + Founder Source Command Tests (SSRF-guarded fetching, founder command, D1 ingestion)", run: runTutoringFetchTests },
+  { name: "▶ REM Project Catalogue Tests (canonical inventory, repository provenance, honest delivery states)", run: runProjectCatalogueTests },
 ];
 
 const results = [];
