@@ -136,7 +136,14 @@ export interface ApiLiveCheck {
   detail: string;
 }
 
+export interface ApiAuthStatus { configured: boolean; authenticated: boolean }
+export interface ApiAuthEnrollment { secret: string; uri: string }
+
 export const api = {
+  authStatus: () => request<ApiAuthStatus>('/api/auth/status'),
+  authLogin: (code: string) => request<{ authenticated: boolean; expiresIn: number }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ code }) }),
+  authLogout: () => request<{ authenticated: boolean }>('/api/auth/logout', { method: 'POST', body: '{}' }),
+  authEnrollment: (setupToken: string) => request<ApiAuthEnrollment>('/api/auth/enrollment', { headers: { 'x-radarmatrix-setup-token': setupToken } }),
   health: () => request<ApiHealth>('/api/health'),
   agents: () => request<{ agents: ApiAgent[]; count: number }>('/api/agents'),
   skills: () => request<{ skills: ApiSkill[]; count: number }>('/api/skills'),
