@@ -461,6 +461,8 @@ export default function NeuralBrain3D({
       }
       nodeGeometry.attributes.position.needsUpdate = true;
       // Hover is resolved against the actual 3D point cloud, not a 2D overlay.
+      root.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
       raycaster.setFromCamera(hoverMouse, camera);
       const hit = raycaster.intersectObject(nodes, false)[0];
       hoveredNode = hit?.index ?? -1;
