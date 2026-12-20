@@ -58,7 +58,7 @@ services:
       RADARMATRIX_WORKSPACE_ID: ${RADARMATRIX_WORKSPACE_ID:-w_cloud}
       RADARMATRIX_CALLER_ID: ${RADARMATRIX_CALLER_ID:?Set RADARMATRIX_CALLER_ID in .env}
       OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-dolphin-mixtral}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       RADARMATRIX_RAG_SOURCE_ROOT: /var/lib/radarmatrix/sources
     volumes:
