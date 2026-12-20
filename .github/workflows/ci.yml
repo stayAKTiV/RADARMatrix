@@ -49,6 +49,12 @@ jobs:
       - name: Type-check (tsc --noEmit)
         run: npm run typecheck
 
+      # M2.2.4: approved import graph for the composition root and
+      # authority-state module. This is source-architecture enforcement,
+      # not runtime isolation against arbitrary same-process code.
+      - name: Check trusted authority import boundary
+        run: npm run check:authority-boundary
+
       # Matrix Console is a separate TypeScript/Vite package; verify its
       # dependency lock, React types, production bundle and source smoke tests.
       - name: Install Matrix Console dependencies
@@ -59,12 +65,6 @@ jobs:
 
       - name: Matrix Console source smoke tests
         run: npm run test:matrix-console
-
-      # M2.2.4: approved import graph for the composition root and
-      # authority-state module. This is source-architecture enforcement,
-      # not runtime isolation against arbitrary same-process code.
-      - name: Check trusted authority import boundary
-        run: npm run check:authority-boundary
 
       # Repository has zero RUNTIME npm dependencies.
       # Node >= 22.18 loads the TypeScript gateway/contract sources via
