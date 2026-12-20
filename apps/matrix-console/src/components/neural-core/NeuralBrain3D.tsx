@@ -449,15 +449,21 @@ export default function NeuralBrain3D({
       nodeGeometry.attributes.color.needsUpdate = true;
       let lineCursor = 0;
       edges.forEach(([aIndex, bIndex]) => {
-        const a = nodePositions.slice(aIndex * 3, aIndex * 3 + 3);
-        const b = nodePositions.slice(bIndex * 3, bIndex * 3 + 3);
-        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const ai = aIndex * 3, bi = bIndex * 3;
+        const ax = nodePositions[ai], ay = nodePositions[ai + 1], az = nodePositions[ai + 2];
+        const bx = nodePositions[bi], by = nodePositions[bi + 1], bz = nodePositions[bi + 2];
+        const dx = bx - ax, dy = by - ay, dz = bz - az;
         const length = Math.hypot(dx, dy, dz) || 1;
         const nx = -dy / length, ny = dx / length, nz = (dx - dy) / length * 0.35;
         for (let strand = 0; strand < fibreStrands; strand += 1) {
           const offset = (strand - (fibreStrands - 1) / 2) * 0.0018 * Math.max(0.4, lineWidth);
           const base = lineCursor * 6;
-          linePositions.set([a[0] + nx * offset, a[1] + ny * offset, a[2] + nz * offset, b[0] + nx * offset, b[1] + ny * offset, b[2] + nz * offset], base);
+          linePositions[base] = ax + nx * offset;
+          linePositions[base + 1] = ay + ny * offset;
+          linePositions[base + 2] = az + nz * offset;
+          linePositions[base + 3] = bx + nx * offset;
+          linePositions[base + 4] = by + ny * offset;
+          linePositions[base + 5] = bz + nz * offset;
           lineCursor += 1;
         }
       });
