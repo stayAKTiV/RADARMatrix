@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './design-tokens.css';
 import './console-layout.css';
 import './styles.css';
-import { App } from './App';
+import { AuthGate } from './AuthGate';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -17,6 +17,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AuthGate />
   </StrictMode>,
 );
