@@ -225,14 +225,29 @@ function resolveRelations(project, { agentRegistry, routingRegistry, catalogueDa
   for (const a of resolvedAgents) for (const i of a.integrations || []) integrationIds.add(i);
   const resolvedIntegrations = [...integrationIds].map((id) => {
     const record = integrations.get(id);
+    const availability = record ? catalogue.availabilityReport(record) : null;
+    const connectionState = availability ? availability.connectionState : 'UNKNOWN';
+    let status = 'UNKNOWN_INTEGRATION';
+    if (record) {
+      if (!record.adapterImplemented || record.discoveryState === 'NOT_IMPLEMENTED') status = 'ADAPTER_NOT_IMPLEMENTED';
+      else if (record.authorizationState === 'DENIED') status = 'ACCESS_DENIED';
+      else if (record.authorizationState !== 'AUTHORIZED_VERIFIED') status = 'AUTHORIZATION_REQUIRED';
+      else if (connectionState === 'AVAILABLE') status = 'OPERATIONAL';
+      else if (connectionState === 'UNAVAILABLE') status = 'CONNECTION_FAILED';
+      else status = 'CONNECTION_UNKNOWN';
+    }
     return {
       id,
       resolved: Boolean(record),
       provider: record?.provider || null,
       category: record?.category || null,
+      discoveryState: record?.discoveryState || 'UNKNOWN',
       adapterImplemented: record ? record.adapterImplemented === true : false,
       authorizationState: record?.authorizationState || 'UNKNOWN',
+      connectionState,
+      status,
       operational: record ? catalogue.isOperational(record) : false,
+      availabilityReasons: availability ? availability.reasons : ['integration_not_found'],
     };
   });
 
@@ -355,23 +370,27 @@ function detectIssues({ registry = null } = {}) {
   const projects = projectsOf(reg);
   const issues = [];
 
-  // Duplicate repository bindings.
+  // A repository may legitimately host a primary project plus subprojects,
+  // extensions or skill documentation. Only duplicate PRIMARY bindings are
+  // integrity conflicts; shared non-primary bindings are not false positives.
   const repoOwners = new Map();
   for (const p of projects) {
     for (const r of p.relatedRepositories || []) {
       if (!r.repository) continue;
       if (!repoOwners.has(r.repository)) repoOwners.set(r.repository, []);
-      repoOwners.get(r.repository).push(p.id);
+      repoOwners.get(r.repository).push({ projectId: p.id, role: r.role || null, bindingType: r.bindingType || null });
     }
   }
   for (const [repository, owners] of repoOwners) {
-    if (owners.length > 1) {
+    const primaryOwners = owners.filter((owner) => owner.bindingType === 'primary' || owner.role === 'primary_source');
+    if (primaryOwners.length > 1) {
+      const projectIds = primaryOwners.map((owner) => owner.projectId);
       issues.push({
         kind: 'DUPLICATE_REPOSITORY_BINDING',
         severity: 'warning',
         repository,
-        projects: owners,
-        message: `Repository ${repository} is bound to multiple projects: ${owners.join(', ')}`,
+        projects: projectIds,
+        message: `Repository ${repository} is assigned as the primary source for multiple projects: ${projectIds.join(', ')}`,
       });
     }
   }
