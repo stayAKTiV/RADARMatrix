@@ -2,29 +2,34 @@
 
 ## Purpose
 
-Replace the Canvas-only focal brain with one shared, real-time Three.js scene. The 3D scene is the source visual used by the Matrix console and its IDE surface; future Halo OS surfaces should consume this same renderer rather than fork the geometry.
+Use one shared, real-time Three.js scene as the neural brain visual for the Matrix console and IDE. Future Halo OS surfaces should consume this same renderer rather than fork the geometry.
 
 ## Geometry provenance
 
 - Surface geometry: `brainMeshVertices` + `brainMeshFaces`.
 - Neural fibre network: `brainWireVertices` + `brainWireFaces`.
 - The vendored source is generated from Brain.glb (Poly by Google), with attribution retained in `LICENSES.md`.
-- The renderer builds indexed BufferGeometry for the surface and deduplicated LineSegments for the neural network. No replacement illustration or procedural brain silhouette is used.
+- The renderer builds indexed BufferGeometry for the surface and deduplicated LineSegments for the neural network.
+
+## Required visual language
+
+- Deep black environment (`#000000`).
+- Translucent blush-pink brain surface (`#D8A8B0`).
+- Silver neural particles and fibre light (`#D9DEE8`), with white electrical pulses.
+- Fine, closely layered neural strands. The connections should read as a densely woven thread / wool-fibre / nerve network, not a bare polygon cage.
+- Branching lightning discharges flash along the connected neural graph at a restrained interval, briefly illuminating the neural tissue.
+- Preserve the original 88-particle field, slow automatic rotation, pulse timing, mesh haze and radial lighting atmosphere.
+- Surface breathing/dissolve effect, moving signal particles and node illumination.
+- Pointer drag rotation, responsive camera framing and reduced-motion support.
 
 ## Scene composition
 
-- Perspective camera with responsive framing.
-- Translucent, physically based surface material.
-- Additive neural fibre lines and node points.
-- Restrained silver/white lighting with a cool rim light.
-- Signal particles move along actual edges in the neural network.
-- Pointer drag rotates the brain; gentle idle rotation is disabled for reduced-motion users.
-- Pixel ratio is capped at 1.5 and background particles are capped at 120.
+The surface uses a translucent physically based material. The fibre graph is rendered as additive line filaments, layered to create a thread-like impression. Moving signal points travel on actual edges. Short branching electrical bolts are regenerated per pulse cycle and fade rapidly, giving the brain visible electrical activity rather than a static glow.
 
 ## Lifecycle and performance
 
-The React component owns a single WebGLRenderer, scene, camera, resize observer and animation loop. All geometries, materials, observers, event listeners and the renderer are disposed on unmount. The same component is used for Matrix home and IDE; it does not create hidden duplicate renderers.
+The React component owns a single WebGLRenderer, scene, camera, resize observer and animation loop. Pixel ratio is capped at 1.5; background particles are capped at 120. Geometries, materials, observers, event listeners and the renderer are disposed on unmount. The same component is used by Matrix console and IDE.
 
 ## Current boundary
 
-This is the 3D asset-rendering foundation only. It does not yet implement anatomical region segmentation, GPU picking, per-region camera targets, or Blender-authored sculpt refinements. Those are subsequent steps after visual QA of the base 3D model.
+This is a Three.js/WebGL 3D renderer using the existing attributed Brain.glb-derived mesh and neural data. It is not a Blender-authored project or a new sculpted high-poly asset. Anatomical region segmentation, GPU picking, per-region camera targets, Blender-authored sculpt refinements and browser screenshot/device validation remain subsequent work. Visual acceptance is not claimed until those browser checks are completed.
