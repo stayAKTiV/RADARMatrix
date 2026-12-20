@@ -120,12 +120,12 @@ function serveConsole(request, response, pathname) {
     response.end('Bad path');
     return;
   }
-  if (decoded.includes('\\0') || decoded.split('/').includes('..')) {
+  if (decoded.includes(String.fromCharCode(0)) || decoded.split('/').includes('..')) {
     response.writeHead(400);
     response.end('Bad path');
     return;
   }
-  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\\/+/, '');
+  const relative = decoded === '/' ? 'index.html' : (decoded.startsWith('/') ? decoded.slice(1) : decoded);
   let target = resolve(consoleDistRoot, relative);
   if (!target.startsWith(`${consoleDistRoot}/`)) {
     response.writeHead(400);
