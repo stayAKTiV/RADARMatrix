@@ -85,6 +85,11 @@ function validCommitSha(value) {
 /** Validate the result and provenance, not just the evidence label. */
 function validateEvidenceRecord(state, item) {
   if (!item || typeof item !== 'object') return { valid: false, reason: 'evidence record is not an object' };
+  // A complete-looking record is still only a claim until a trusted
+  // server-side adapter attests that it checked the upstream source.
+  if (item.sourceVerified !== true || !hasText(item.verifiedBy) || !validTimestamp(item.verifiedAt)) {
+    return { valid: false, reason: 'trusted source attestation is required (sourceVerified, verifiedBy and verifiedAt)' };
+  }
   if (state === 'IMPLEMENTED') {
     if (item.kind === 'pull_request') {
       const valid = item.merged === true && hasText(item.repository)
