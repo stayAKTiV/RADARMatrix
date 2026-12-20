@@ -9,7 +9,15 @@ Required Render environment variables (set through the Render dashboard; never c
 - `RADARMATRIX_SESSION_SECRET`: independent random secret, at least 32 characters.
 - `RADARMATRIX_SETUP_TOKEN`: one-time setup token used only to retrieve the provisioning URI from `GET /api/auth/enrollment` with the `x-radarmatrix-setup-token` header. Remove this variable after enrollment.
 
-Generate secrets in a trusted local terminal, for example with `openssl rand -base64 32` (for the TOTP key, use a Base32 generator) and `openssl rand -hex 32` (session/setup secrets). Do not paste secret values into GitHub, source files, issues, or chat. The setup endpoint reveals the TOTP key only when the setup token matches.
+Generate a 160-bit Base32 TOTP key in a trusted Node.js terminal with:
+
+```sh
+node -e "const b=require('node:crypto').randomBytes(20),a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=[...b].map(x=>x.toString(2).padStart(8,'0')).join(''),o='';for(let i=0;i<bits.length;i+=5)o+=a[parseInt(bits.slice(i,i+5).padEnd(5,'0'),2)];console.log(o)"
+openssl rand -hex 32 # run separately for RADARMATRIX_SESSION_SECRET
+openssl rand -hex 24 # run separately for RADARMATRIX_SETUP_TOKEN
+```
+
+Do not paste secret values into GitHub, source files, issues, or chat. The setup endpoint reveals the TOTP key only when the setup token matches. In Google Authenticator, add an account using **Enter a setup key**, account name `RADARMatrix Administrator`, and the Base32 secret. The app then generates the six-digit code automatically.
 
 The app is not safe to deploy until these values are configured and a successful login has been verified. The TOTP secret must remain stable across deployments. Do not store it only on Render's ephemeral filesystem.
 
