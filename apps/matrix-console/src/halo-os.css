@@ -285,3 +285,7 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-brain-backdrop>div{position:absolute!important;inset:0;width:100%!important;height:100%!important}
 .halo-brain-backdrop canvas{width:100%!important;height:100%!important;opacity:.9}
 .halo-wallpaper-shade{pointer-events:none}
+
+/* Persistent return-to-Matrix control in the Halo shell. */
+.halo-matrix-home{display:grid;place-items:center;width:25px;height:25px;margin-right:5px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(0,0,0,.25);color:inherit;font:16px/1 ui-sans-serif,sans-serif;cursor:pointer}
+.halo-matrix-home:hover,.halo-matrix-home:focus-visible{border-color:rgba(255,255,255,.62);color:#fff;outline-offset:3px}
