@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "indexVersion": "1.1.0",
-  "generation": 2,
-  "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability \u2014 resolution is read-only.",
-  "upgradedAt": "2026-11-25T00:00:00.000Z",
+  "indexVersion": "1.2.0",
+  "generation": 3,
+  "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability — resolution is read-only.",
+  "upgradedAt": "2026-12-20T23:10:00.000Z",
   "upgradedFrom": "complete upstream skill and supporting-source integration at e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
   "cueTypes": [
     "workspace-asset",
@@ -557,6 +557,23 @@
       ],
       "summary": "Vendored upstream operating document: SOURCE_NOTES.md",
       "version": "1.0.0"
+    },
+    {
+      "id": "doc-rem-institutional-context",
+      "type": "repo-doc",
+      "root": "repo",
+      "file": "docs/REM-INSTITUTIONAL-CONTEXT.md",
+      "tags": [
+        "REM",
+        "BRAND",
+        "EXECUTIVE",
+        "CZA",
+        "FOUNDER-CONTEXT"
+      ],
+      "summary": "Founder-authored baseline for REM structure, RADARCharts mission, services, project ecosystem, CZA mandate and authority boundaries.",
+      "use": "Mandatory context for CZA executive reasoning, cross-project planning, brand decisions and any response representing REM. Check current approved sources before consequential use.",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-20T23:10:00.000Z"
     }
   ]
 }
