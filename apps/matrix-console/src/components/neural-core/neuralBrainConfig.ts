@@ -11,9 +11,11 @@ import type { NeuralBrainProps } from './NeuralBrainCore';
  * NeuralBrainCore.getResolvedProps().
  */
 export const neuralBrainConfig: NeuralBrainProps = {
-  backgroundColor: '#050505',
-  particleColor: '#E8E8E8',
-  meshColor: '#FFFFFF',
+  // Original renderer colours restored: deep black field, silver particles,
+  // the brain's native rose mesh haze (#D8A8B0) and white neural pulses.
+  backgroundColor: '#000000',
+  particleColor: '#D9DEE8',
+  meshColor: '#D8A8B0',
   pulseColor: '#FFFFFF',
   brainScale: 1.35,
   nodeBrightness: 0.9,
