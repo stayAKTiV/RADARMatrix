@@ -189,7 +189,7 @@ export default function NeuralBrain3D({
       }
     });
     const fibreGeometry = new THREE.BufferGeometry();
-    fibreGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    fibreGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3).setUsage(THREE.DynamicDrawUsage));
     const fibres = new THREE.LineSegments(
       fibreGeometry,
       new THREE.LineBasicMaterial({
@@ -209,6 +209,7 @@ export default function NeuralBrain3D({
     const nodeColors = new Float32Array(wireVertices.length * 3);
     const baseNodeColor = new THREE.Color(particleColor);
     const activeNodeColor = new THREE.Color(pulseColor);
+    const tintColor = new THREE.Color();
     nodeGeometry.setAttribute('color', new THREE.BufferAttribute(nodeColors, 3).setUsage(THREE.DynamicDrawUsage));
     const nodes = new THREE.Points(
       nodeGeometry,
@@ -440,12 +441,27 @@ export default function NeuralBrain3D({
       hoveredNode = hit?.index ?? -1;
       for (let i = 0; i < wireVertices.length; i += 1) {
         const intensity = Math.max(nodePulse[i] || 0, i === hoveredNode ? hoverStrength : 0);
-        const tint = baseNodeColor.clone().lerp(activeNodeColor, Math.min(1, intensity));
-        nodeColors[i * 3] = tint.r;
-        nodeColors[i * 3 + 1] = tint.g;
-        nodeColors[i * 3 + 2] = tint.b;
+        tintColor.copy(baseNodeColor).lerp(activeNodeColor, Math.min(1, intensity));
+        nodeColors[i * 3] = tintColor.r;
+        nodeColors[i * 3 + 1] = tintColor.g;
+        nodeColors[i * 3 + 2] = tintColor.b;
       }
       nodeGeometry.attributes.color.needsUpdate = true;
+      let lineCursor = 0;
+      edges.forEach(([aIndex, bIndex]) => {
+        const a = nodePositions.slice(aIndex * 3, aIndex * 3 + 3);
+        const b = nodePositions.slice(bIndex * 3, bIndex * 3 + 3);
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const length = Math.hypot(dx, dy, dz) || 1;
+        const nx = -dy / length, ny = dx / length, nz = (dx - dy) / length * 0.35;
+        for (let strand = 0; strand < fibreStrands; strand += 1) {
+          const offset = (strand - (fibreStrands - 1) / 2) * 0.0018 * Math.max(0.4, lineWidth);
+          const base = lineCursor * 6;
+          linePositions.set([a[0] + nx * offset, a[1] + ny * offset, a[2] + nz * offset, b[0] + nx * offset, b[1] + ny * offset, b[2] + nz * offset], base);
+          lineCursor += 1;
+        }
+      });
+      fibreGeometry.attributes.position.needsUpdate = true;
       fibres.material.opacity = Math.max(0.06, Math.min(0.9, lineBrightness * (1 + edgeGlow * 0.42) * (1.08 + breathing * 0.12)));
       nodes.material.opacity = Math.max(0.1, Math.min(1, nodeBrightness * (0.66 + Math.max(0, breathing) * 0.2)));
       surface.material.opacity = Math.max(0.055, meshOpacity * (3.0 + breathing * (0.32 + dissolveAmount * 0.35)));
