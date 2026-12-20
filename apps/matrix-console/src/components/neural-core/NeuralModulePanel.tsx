@@ -6,6 +6,7 @@ interface NeuralModulePanelProps {
   side: 'left' | 'right';
   onClose: () => void;
   children: ReactNode;
+  immersive?: boolean;
 }
 
 /**
@@ -14,7 +15,7 @@ interface NeuralModulePanelProps {
  * the close button dismiss the panel; focus is focused on the close control
  * on mount and returned to the invoking node by the console on close.
  */
-export function NeuralModulePanel({ title, side, onClose, children }: NeuralModulePanelProps) {
+export function NeuralModulePanel({ title, side, onClose, children, immersive = false }: NeuralModulePanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -29,11 +30,11 @@ export function NeuralModulePanel({ title, side, onClose, children }: NeuralModu
   }, []);
 
   return (
-    <section className={`neural-panel neural-panel-${side}`} role="dialog" aria-label={title}>
+    <section className={`neural-panel neural-panel-${side}${immersive ? ' neural-panel-immersive' : ''}`} role="dialog" aria-label={title}>
       <header className="neural-panel-head">
         <h2>{title}</h2>
-        <button ref={closeRef} className="neural-panel-close" onClick={onClose} aria-label={`Close ${title}`}>
-          ×
+        <button ref={closeRef} className="neural-panel-close neural-panel-home" onClick={onClose} aria-label="Return to the Matrix brain overview" title="Return to brain overview">
+          ⌂
         </button>
       </header>
       <div className="neural-panel-body">{children}</div>
