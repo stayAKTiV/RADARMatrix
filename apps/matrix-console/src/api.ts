@@ -101,12 +101,50 @@ export interface ApiPlan {
   assignments: { sequence: number; agent: { id: string; name: string; role?: string }; category: string; rationale: string; skillIds: string[] }[];
 }
 
+export interface ApiQueueWorkflow {
+  id: string;
+  file: string;
+  triggers: string[];
+  skill: string | null;
+}
+
+export interface ApiQueue {
+  name: string;
+  version: string | null;
+  description: string | null;
+  entrypoint: string | null;
+  router: string | null;
+  rootSkill: string | null;
+  skillCount: number;
+  moduleCount: number;
+  workflows: ApiQueueWorkflow[];
+  workflowCount: number;
+}
+
+export interface ApiSkillContent {
+  id: string;
+  name: string;
+  file: string;
+  bytes: number;
+  content: string;
+}
+
+export interface ApiLiveCheck {
+  id: string;
+  ok: boolean;
+  state: string;
+  detail: string;
+}
+
 export const api = {
   health: () => request<ApiHealth>('/api/health'),
   agents: () => request<{ agents: ApiAgent[]; count: number }>('/api/agents'),
   skills: () => request<{ skills: ApiSkill[]; count: number }>('/api/skills'),
+  skillContent: (id: string) => request<ApiSkillContent>(`/api/skills/${encodeURIComponent(id)}`),
+  queue: () => request<ApiQueue>('/api/queue'),
   knowledge: () => request<{ cues: ApiCue[]; count: number }>('/api/knowledge'),
   connections: () => request<{ records: ApiConnection[]; count: number }>('/api/connections'),
+  liveConnections: () => request<{ checks: ApiLiveCheck[]; checkedAt: string; latencyMs: number }>('/api/connections/live'),
   chat: (message: string, history: { role: string; content: string }[]) =>
     request<ApiChatReply>('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) }),
   plan: (goal: string) => request<ApiPlan>('/api/plan', { method: 'POST', body: JSON.stringify({ goal }) }),

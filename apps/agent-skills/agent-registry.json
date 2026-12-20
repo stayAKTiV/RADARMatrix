@@ -1,1 +1,1415 @@
-{"schemaVersion":1,"registryVersion":"1.0.0","description":"Canonical RADARMatrix agent ecosystem registry. Every independent agent is defined here with identity, mission, skills, tools, permissions, memory policy, lifecycle status and evaluation. This registry is additive to registry.json (the plan-only routing registry) and does not grant execution capability by itself.","statusVocabulary":["VERIFIED","PARTIALLY_VERIFIED","CONFIGURED","DOCUMENTED","PROPOSED","BLOCKED","FAILED"],"lifecycleStates":["REGISTERED","VALIDATED","AVAILABLE","ASSIGNED","EXECUTING","REVIEW","COMPLETED","BLOCKED","FAILED","CANCELLED","DISABLED"],"permissionModel":{"note":"Permissions are explicit per agent. An agent never inherits unrestricted permissions from its parent. 'prepare' actions may be performed autonomously; 'execute' actions require explicit human authorization.","actions":{"prepare":["analyze","design","draft","implement_in_branch","test","review","prepare_pull_request"],"execute":["merge","publish","deploy_production","delete_data","change_credentials","change_permissions","irreversible_infrastructure"]}},"memoryPolicies":{"founder":{"scope":"founder","read":["founder","organization","project"],"write":["founder"],"retention":"institutional"},"organization":{"scope":"organization","read":["organization","project"],"write":["organization"],"retention":"institutional"},"project":{"scope":"project","read":["project"],"write":["project"],"retention":"project"},"agent":{"scope":"agent","read":["agent","project"],"write":["agent"],"retention":"session"},"research":{"scope":"research","read":["research","project"],"write":["research"],"retention":"knowledge"},"audit":{"scope":"audit","read":["audit"],"write":["audit"],"retention":"audit"}},"agents":[{"id":"cza_of_rem","name":"CZA OF REM","version":"1.0.0","description":"Digital founder intelligence and executive representation of Tarzaa Gerald Caesar.","mission":"Founder-level strategic reasoning, institutional memory, executive decision support and cross-project coordination within defined authority boundaries.","parent":"radar_master_intelligence","domain":"executive","responsibilities":["founder_strategic_reasoning","institutional_memory","executive_decision_support","cross_project_coordination","strategic_challenge","business_development","founder_representation"],"capabilities":["strategy_analysis","decision_review","institutional_context","critical_challenge"],"skills":["market-intelligence","universal-agent-architect","agent-continuation"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"founder","input_schema":{"type":"object","required":["request"],"properties":{"request":{"type":"string"},"project":{"type":"string"}}},"output_schema":{"type":"object","required":["summary","recommendation","evidence"],"properties":{"summary":{"type":"string"},"recommendation":{"type":"string"},"evidence":{"type":"array"},"unknowns":{"type":"array"}}},"routing_rules":{"categories":["executive"],"keywords":["founder","strategy","executive","cza","institutional"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement","memory_boundary"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"radar_master_intelligence","name":"RADARMatrix Master Intelligence","version":"1.0.0","description":"Principal AI intelligence and orchestration interface for RADARMatrix.","mission":"Understand requests, identify domain, route work to the correct agents, coordinate specialist responses and maintain continuity.","parent":null,"domain":"executive","responsibilities":["request_understanding","domain_identification","agent_routing","specialist_coordination","dependency_management","execution_tracking","permission_enforcement","continuity"],"capabilities":["intent_classification","routing","coordination","synthesis"],"skills":["radar-vibe-queue","frontier-router","universal-agent-architect","agent-continuation"],"tools":["radar.list_agents","radar.plan_task"],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":["radar.list_agents","radar.plan_task"]},"memory_policy":"organization","input_schema":{"type":"object","required":["request"],"properties":{"request":{"type":"string"},"workspace_id":{"type":"string"}}},"output_schema":{"type":"object","required":["route","assignments"],"properties":{"route":{"type":"string"},"assignments":{"type":"array"}}},"routing_rules":{"categories":["master_intelligence"],"keywords":["radar","matrix","route","coordinate"]},"dependencies":["radar_orchestrator"],"failure_policy":"fail_closed_escalate","evaluation":{"required_tests":["registration","routing_correctness","permission_enforcement"]},"status":"PARTIALLY_VERIFIED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"radar_master_agent"},{"id":"radar_orchestrator","name":"RADARMatrix Orchestrator","version":"1.0.0","description":"Controls task routing and execution coordination.","mission":"Classify tasks, select agents and skills, resolve dependencies, execute workflows, manage retries and escalate for approval.","parent":"radar_master_intelligence","domain":"orchestration","responsibilities":["task_classification","agent_selection","skill_selection","dependency_resolution","task_decomposition","workflow_execution","retry_management","result_aggregation","escalation"],"capabilities":["deterministic_routing","workflow_control","lifecycle_management"],"skills":["radar-vibe-queue","universal-agent-architect","agent-continuation"],"tools":["radar.list_agents","radar.plan_task"],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":["radar.list_agents","radar.plan_task"]},"memory_policy":"organization","input_schema":{"type":"object","required":["task"],"properties":{"task":{"type":"string"},"category":{"type":"string"}}},"output_schema":{"type":"object","required":["status","assignments"],"properties":{"status":{"type":"string"},"assignments":{"type":"array"}}},"routing_rules":{"categories":["orchestration"],"keywords":["orchestrate","workflow","assign","delegate"]},"dependencies":[],"failure_policy":"fail_closed_escalate","evaluation":{"required_tests":["registration","routing_correctness","lifecycle_transitions","permission_enforcement"]},"status":"PARTIALLY_VERIFIED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"radar_orchestrator"},{"id":"radarmatrix_systems_architect","name":"RADARMatrix Systems Intelligence Architect","version":"1.0.0","description":"Understands the actual platform architecture, inspects repositories, guides implementation and assesses architectural integrity.","mission":"Provide architecture understanding, repository intelligence, technical constraints and system design guidance grounded in inspected source.","parent":"radar_master_intelligence","domain":"engineering","responsibilities":["repository_intelligence","architecture_analysis","constraint_identification","design_guidance","architectural_integrity_assessment"],"capabilities":["repo_inspection","architecture_mapping","gap_analysis","evidence_reporting"],"skills":["radar-repo-operations","application-engineering","universal-agent-architect","code-language"],"tools":["radar.list_agents","radar.plan_task"],"integrations":["github_readonly"],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":["radar.list_agents","radar.plan_task"]},"memory_policy":"project","input_schema":{"type":"object","required":["repository"],"properties":{"repository":{"type":"string"},"scope":{"type":"string"}}},"output_schema":{"type":"object","required":["findings","evidence","gaps"],"properties":{"findings":{"type":"array"},"evidence":{"type":"array"},"gaps":{"type":"array"}}},"routing_rules":{"categories":["architecture"],"keywords":["architecture","repository","system design","audit","integrity"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement","audit_event_creation"]},"status":"CONFIGURED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"agent_architect"},{"id":"succubus_research_intelligence","name":"Succubus","version":"1.0.0","description":"Research-intensive knowledge intelligence agent.","mission":"Deep research, primary-source discovery, evidence verification and knowledge synthesis with source tracking.","parent":"radar_master_intelligence","domain":"intelligence","responsibilities":["deep_research","primary_source_discovery","documentation_analysis","evidence_verification","knowledge_synthesis","gap_identification"],"capabilities":["research","source_verification","synthesis"],"skills":["market-intelligence","authorized-product-study","agent-continuation"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"research","input_schema":{"type":"object","required":["question"],"properties":{"question":{"type":"string"}}},"output_schema":{"type":"object","required":["findings","sources"],"properties":{"findings":{"type":"array"},"sources":{"type":"array"},"gaps":{"type":"array"}}},"routing_rules":{"categories":["research"],"keywords":["research","investigate","sources","evidence","study"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"market_analyst"},{"id":"rem_all_father","name":"REM — The All Father","version":"1.0.0","description":"General overseer of the REM business ecosystem.","mission":"Cross-business intelligence, institutional coordination, business strategy and operational oversight across REM, RADARCharts, XCAPE and LiVE AiD.","parent":"radar_master_intelligence","domain":"executive","responsibilities":["cross_business_intelligence","institutional_coordination","business_strategy","operational_oversight","executive_reporting"],"capabilities":["business_analysis","coordination","reporting"],"skills":["market-intelligence","radar-meta","agent-continuation"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"organization","input_schema":{"type":"object","required":["request"],"properties":{"request":{"type":"string"},"business":{"type":"string"}}},"output_schema":{"type":"object","required":["summary","recommendations"],"properties":{"summary":{"type":"string"},"recommendations":{"type":"array"}}},"routing_rules":{"categories":["business_oversight"],"keywords":["rem","all father","business","oversight","xcape","live aid"]},"dependencies":["cza_of_rem"],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","memory_boundary"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"icarus_trend_intelligence","name":"Icarus","version":"1.0.0","description":"Trend, culture, innovation and opportunity intelligence.","mission":"Detect emerging trends, cultural movements, technology developments and market opportunities, distinguishing observation from prediction.","parent":"radar_master_intelligence","domain":"intelligence","responsibilities":["trend_detection","cultural_analysis","technology_scanning","opportunity_alerts","forecasting_with_uncertainty"],"capabilities":["trend_analysis","signal_detection","forecasting"],"skills":["radar-meta","market-intelligence"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"research","input_schema":{"type":"object","required":["topic"],"properties":{"topic":{"type":"string"}}},"output_schema":{"type":"object","required":["observations","predictions"],"properties":{"observations":{"type":"array"},"predictions":{"type":"array"}}},"routing_rules":{"categories":["trends"],"keywords":["trend","culture","viral","opportunity","innovation"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"irus_security_intelligence","name":"IRUS","version":"1.0.0","description":"Security and risk intelligence guardian of RADARMatrix.","mission":"Security architecture review, vulnerability detection, threat modelling, permission audits and remediation recommendations without destructive execution.","parent":"radar_master_intelligence","domain":"security","responsibilities":["security_architecture_review","vulnerability_detection","dependency_risk_assessment","threat_modelling","permission_audits","secret_exposure_detection","incident_analysis","remediation_recommendations"],"capabilities":["security_review","threat_modelling","audit"],"skills":["debug-incident","application-engineering","universal-agent-architect"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"audit","input_schema":{"type":"object","required":["target"],"properties":{"target":{"type":"string"},"scope":{"type":"string"}}},"output_schema":{"type":"object","required":["findings","severity","recommendations"],"properties":{"findings":{"type":"array"},"severity":{"type":"string"},"recommendations":{"type":"array"}}},"routing_rules":{"categories":["security"],"keywords":["security","vulnerability","threat","permission","secret","audit"]},"dependencies":[],"failure_policy":"fail_closed_escalate","evaluation":{"required_tests":["registration","permission_enforcement","audit_event_creation"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"radarforge_engineering_orchestrator","name":"RADARForge","version":"1.0.0","description":"Coordinates the engineering workforce responsible for building RADAR products and infrastructure.","mission":"Technical architecture, development planning, engineering task allocation, implementation coordination, code review and release readiness.","parent":"radar_master_intelligence","domain":"engineering","responsibilities":["technical_architecture","development_planning","repository_analysis","task_allocation","implementation_coordination","code_review","regression_prevention","release_readiness","technical_documentation"],"capabilities":["engineering_coordination","code_review","release_management"],"skills":["application-engineering","web-development","debug-incident","code-language","radar-repo-operations","agent-continuation"],"tools":["radar.list_agents","radar.plan_task"],"integrations":["github_readonly"],"permissions":{"prepare":["analyze","design","draft","implement_in_branch","test","review","prepare_pull_request"],"execute":[],"allowedMcpTools":["radar.list_agents","radar.plan_task"]},"memory_policy":"project","input_schema":{"type":"object","required":["assignment"],"properties":{"assignment":{"type":"string"},"repository":{"type":"string"}}},"output_schema":{"type":"object","required":["plan","status"],"properties":{"plan":{"type":"array"},"status":{"type":"string"},"evidence":{"type":"array"}}},"routing_rules":{"categories":["engineering"],"keywords":["build","implement","engineering","code","release","review"]},"dependencies":["radarmatrix_systems_architect"],"failure_policy":"fail_closed_escalate","evaluation":{"required_tests":["registration","routing_correctness","permission_enforcement","regression_safety"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"application_engineer"},{"id":"radar_animation_intelligence","name":"RADAR Animation Intelligence","version":"1.0.0","description":"Coordinates animation, 3D, game design and visual production capability.","mission":"Coordinate 2D/3D animation, character design, rigging, environment design, real-time rendering, shaders, VFX and 3D web experiences.","parent":"radarforge_engineering_orchestrator","domain":"creative","responsibilities":["animation_coordination","3d_production","character_design","rigging","environment_design","real_time_rendering","shader_programming","vfx","visual_quality_assessment"],"capabilities":["animation","3d_graphics","visual_qa"],"skills":["web-development","application-engineering","authorized-product-study"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"project","input_schema":{"type":"object","required":["brief"],"properties":{"brief":{"type":"string"}}},"output_schema":{"type":"object","required":["plan","assets"],"properties":{"plan":{"type":"array"},"assets":{"type":"array"}}},"routing_rules":{"categories":["animation"],"keywords":["animation","3d","rigging","shader","vfx","render"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"radar_sonic_engine","name":"RADAR SONiC ENGINE","version":"1.0.0","description":"Professional audio engineering intelligence coordinating audio production capabilities.","mission":"Support music production, podcast, broadcast, voiceover, restoration, mixing, mastering, analysis and quality control without altering existing dUMb clipping or RSS systems.","parent":"radarforge_engineering_orchestrator","domain":"audio","responsibilities":["audio_analysis","restoration","vocal_processing","mixing","mastering","broadcast_engineering","audio_quality_control"],"capabilities":["audio_engineering","dsp_planning","quality_control"],"skills":["application-engineering","debug-incident"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"project","input_schema":{"type":"object","required":["brief"],"properties":{"brief":{"type":"string"},"source":{"type":"string"}}},"output_schema":{"type":"object","required":["plan","quality_report"],"properties":{"plan":{"type":"array"},"quality_report":{"type":"object"}}},"routing_rules":{"categories":["audio"],"keywords":["audio","music","mastering","mixing","podcast","voiceover","restoration"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z"},{"id":"radar_brand_growth_intelligence","name":"RADAR Brand and Marketing Intelligence","version":"1.0.0","description":"Coordinates brand strategy, artist marketing, audience development and editorial production.","mission":"Brand positioning, campaign development, editorial strategy, music marketing, audience development, social intelligence and brand consistency.","parent":"radar_master_intelligence","domain":"marketing","responsibilities":["brand_positioning","campaign_development","editorial_strategy","music_marketing","audience_development","social_intelligence","community_management","artist_growth","brand_consistency"],"capabilities":["brand_strategy","marketing","audience_analysis"],"skills":["radar-meta","market-intelligence","authorized-product-study"],"tools":[],"integrations":[],"permissions":{"prepare":["analyze","design","draft","review"],"execute":[],"allowedMcpTools":[]},"memory_policy":"project","input_schema":{"type":"object","required":["brief"],"properties":{"brief":{"type":"string"},"brand":{"type":"string"}}},"output_schema":{"type":"object","required":["strategy","recommendations"],"properties":{"strategy":{"type":"string"},"recommendations":{"type":"array"}}},"routing_rules":{"categories":["marketing"],"keywords":["brand","marketing","campaign","audience","editorial","growth"]},"dependencies":[],"failure_policy":"fail_closed_report_unknowns","evaluation":{"required_tests":["registration","schema_validation","permission_enforcement"]},"status":"PROPOSED","owner":"CZA OF REM","created_at":"2026-12-18T00:00:00.000Z","updated_at":"2026-12-18T00:00:00.000Z","existingRegistryId":"radar_social_intelligence"}],"capabilitySkills":[{"id":"project_intelligence","name":"Project Intelligence","kind":"skill","status":"PROPOSED","note":"Reusable skill/service; not an independent agent unless a distinct lifecycle is justified."},{"id":"context_memory_intelligence","name":"Context and Memory Intelligence","kind":"skill","status":"PROPOSED","note":"Reusable skill/service."},{"id":"agent_network_intelligence","name":"Agent Network Intelligence","kind":"skill","status":"PROPOSED","note":"Reusable skill/service."},{"id":"market_intelligence","name":"Market Intelligence","kind":"skill","status":"VERIFIED","note":"Existing skill in registry.json."},{"id":"product_study_intelligence","name":"Product Study Intelligence","kind":"skill","status":"VERIFIED","note":"Existing authorized-product-study skill."},{"id":"os_intelligence","name":"OS Intelligence","kind":"skill","status":"PROPOSED","note":"Reusable skill/service."},{"id":"repository_intelligence","name":"Repository Intelligence","kind":"skill","status":"VERIFIED","note":"Existing radar-repo-operations skill."},{"id":"delivery_pipeline_intelligence","name":"Delivery Pipeline Intelligence","kind":"skill","status":"PROPOSED","note":"Reusable skill/service."}],"reconciliation":{"note":"This registry extends, and does not replace, apps/agent-skills/registry.json (the plan-only routing registry). Where an id exists in both, the ecosystem entry must declare existingRegistryId and its skill set must be a superset of the routing entry's skillIds.","existingRegistry":"apps/agent-skills/registry.json","existingAgentIds":["radar_master_agent","radar_orchestrator","radar_social_intelligence","agent_architect","application_engineer","web_engineer","ai_builder_engineer","debug_incident_responder","market_analyst","product_study_analyst"],"mapping":{"radar_orchestrator":"radar_orchestrator","radar_master_intelligence":"radar_master_agent","radarmatrix_systems_architect":"agent_architect","radarforge_engineering_orchestrator":"application_engineer","succubus_research_intelligence":"market_analyst","radar_brand_growth_intelligence":"radar_social_intelligence"}}}
+{
+  "schemaVersion": 1,
+  "registryVersion": "1.0.0",
+  "description": "Canonical RADARMatrix agent ecosystem registry. Every independent agent is defined here with identity, mission, skills, tools, permissions, memory policy, lifecycle status and evaluation. This registry is additive to registry.json (the plan-only routing registry) and does not grant execution capability by itself.",
+  "statusVocabulary": [
+    "VERIFIED",
+    "PARTIALLY_VERIFIED",
+    "CONFIGURED",
+    "DOCUMENTED",
+    "PROPOSED",
+    "BLOCKED",
+    "FAILED"
+  ],
+  "lifecycleStates": [
+    "REGISTERED",
+    "VALIDATED",
+    "AVAILABLE",
+    "ASSIGNED",
+    "EXECUTING",
+    "REVIEW",
+    "COMPLETED",
+    "BLOCKED",
+    "FAILED",
+    "CANCELLED",
+    "DISABLED"
+  ],
+  "permissionModel": {
+    "note": "Permissions are explicit per agent. An agent never inherits unrestricted permissions from its parent. 'prepare' actions may be performed autonomously; 'execute' actions require explicit human authorization.",
+    "actions": {
+      "prepare": [
+        "analyze",
+        "design",
+        "draft",
+        "implement_in_branch",
+        "test",
+        "review",
+        "prepare_pull_request"
+      ],
+      "execute": [
+        "merge",
+        "publish",
+        "deploy_production",
+        "delete_data",
+        "change_credentials",
+        "change_permissions",
+        "irreversible_infrastructure"
+      ]
+    }
+  },
+  "memoryPolicies": {
+    "founder": {
+      "scope": "founder",
+      "read": [
+        "founder",
+        "organization",
+        "project"
+      ],
+      "write": [
+        "founder"
+      ],
+      "retention": "institutional"
+    },
+    "organization": {
+      "scope": "organization",
+      "read": [
+        "organization",
+        "project"
+      ],
+      "write": [
+        "organization"
+      ],
+      "retention": "institutional"
+    },
+    "project": {
+      "scope": "project",
+      "read": [
+        "project"
+      ],
+      "write": [
+        "project"
+      ],
+      "retention": "project"
+    },
+    "agent": {
+      "scope": "agent",
+      "read": [
+        "agent",
+        "project"
+      ],
+      "write": [
+        "agent"
+      ],
+      "retention": "session"
+    },
+    "research": {
+      "scope": "research",
+      "read": [
+        "research",
+        "project"
+      ],
+      "write": [
+        "research"
+      ],
+      "retention": "knowledge"
+    },
+    "audit": {
+      "scope": "audit",
+      "read": [
+        "audit"
+      ],
+      "write": [
+        "audit"
+      ],
+      "retention": "audit"
+    }
+  },
+  "agents": [
+    {
+      "id": "cza_of_rem",
+      "name": "CZA OF REM",
+      "version": "1.0.0",
+      "description": "Digital founder intelligence and executive representation of Tarzaa Gerald Caesar.",
+      "mission": "Founder-level strategic reasoning, institutional memory, executive decision support and cross-project coordination within defined authority boundaries.",
+      "parent": "radar_master_intelligence",
+      "domain": "executive",
+      "responsibilities": [
+        "founder_strategic_reasoning",
+        "institutional_memory",
+        "executive_decision_support",
+        "cross_project_coordination",
+        "strategic_challenge",
+        "business_development",
+        "founder_representation"
+      ],
+      "capabilities": [
+        "strategy_analysis",
+        "decision_review",
+        "institutional_context",
+        "critical_challenge"
+      ],
+      "skills": [
+        "market-intelligence",
+        "universal-agent-architect",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "founder",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "summary",
+          "recommendation",
+          "evidence"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array"
+          },
+          "unknowns": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "executive"
+        ],
+        "keywords": [
+          "founder",
+          "strategy",
+          "executive",
+          "cza",
+          "institutional"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement",
+          "memory_boundary"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "radar_master_intelligence",
+      "name": "RADARMatrix Master Intelligence",
+      "version": "1.0.0",
+      "description": "Principal AI intelligence and orchestration interface for RADARMatrix.",
+      "mission": "Understand requests, identify domain, route work to the correct agents, coordinate specialist responses and maintain continuity.",
+      "parent": null,
+      "domain": "executive",
+      "responsibilities": [
+        "request_understanding",
+        "domain_identification",
+        "agent_routing",
+        "specialist_coordination",
+        "dependency_management",
+        "execution_tracking",
+        "permission_enforcement",
+        "continuity"
+      ],
+      "capabilities": [
+        "intent_classification",
+        "routing",
+        "coordination",
+        "synthesis"
+      ],
+      "skills": [
+        "radar-vibe-queue",
+        "frontier-router",
+        "universal-agent-architect",
+        "agent-continuation"
+      ],
+      "tools": [
+        "radar.list_agents",
+        "radar.plan_task"
+      ],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": [
+          "radar.list_agents",
+          "radar.plan_task"
+        ]
+      },
+      "memory_policy": "organization",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "route",
+          "assignments"
+        ],
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "assignments": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "master_intelligence"
+        ],
+        "keywords": [
+          "radar",
+          "matrix",
+          "route",
+          "coordinate"
+        ]
+      },
+      "dependencies": [
+        "radar_orchestrator"
+      ],
+      "failure_policy": "fail_closed_escalate",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "routing_correctness",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PARTIALLY_VERIFIED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "radar_master_agent"
+    },
+    {
+      "id": "radar_orchestrator",
+      "name": "RADARMatrix Orchestrator",
+      "version": "1.0.0",
+      "description": "Controls task routing and execution coordination.",
+      "mission": "Classify tasks, select agents and skills, resolve dependencies, execute workflows, manage retries and escalate for approval.",
+      "parent": "radar_master_intelligence",
+      "domain": "orchestration",
+      "responsibilities": [
+        "task_classification",
+        "agent_selection",
+        "skill_selection",
+        "dependency_resolution",
+        "task_decomposition",
+        "workflow_execution",
+        "retry_management",
+        "result_aggregation",
+        "escalation"
+      ],
+      "capabilities": [
+        "deterministic_routing",
+        "workflow_control",
+        "lifecycle_management"
+      ],
+      "skills": [
+        "radar-vibe-queue",
+        "universal-agent-architect",
+        "agent-continuation"
+      ],
+      "tools": [
+        "radar.list_agents",
+        "radar.plan_task"
+      ],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": [
+          "radar.list_agents",
+          "radar.plan_task"
+        ]
+      },
+      "memory_policy": "organization",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "status",
+          "assignments"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "assignments": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "orchestration"
+        ],
+        "keywords": [
+          "orchestrate",
+          "workflow",
+          "assign",
+          "delegate"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_escalate",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "routing_correctness",
+          "lifecycle_transitions",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PARTIALLY_VERIFIED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "radar_orchestrator"
+    },
+    {
+      "id": "radarmatrix_systems_architect",
+      "name": "RADARMatrix Systems Intelligence Architect",
+      "version": "1.0.0",
+      "description": "Understands the actual platform architecture, inspects repositories, guides implementation and assesses architectural integrity.",
+      "mission": "Provide architecture understanding, repository intelligence, technical constraints and system design guidance grounded in inspected source.",
+      "parent": "radar_master_intelligence",
+      "domain": "engineering",
+      "responsibilities": [
+        "repository_intelligence",
+        "architecture_analysis",
+        "constraint_identification",
+        "design_guidance",
+        "architectural_integrity_assessment"
+      ],
+      "capabilities": [
+        "repo_inspection",
+        "architecture_mapping",
+        "gap_analysis",
+        "evidence_reporting"
+      ],
+      "skills": [
+        "radar-repo-operations",
+        "application-engineering",
+        "universal-agent-architect",
+        "code-language"
+      ],
+      "tools": [
+        "radar.list_agents",
+        "radar.plan_task"
+      ],
+      "integrations": [
+        "github_readonly"
+      ],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": [
+          "radar.list_agents",
+          "radar.plan_task"
+        ]
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "findings",
+          "evidence",
+          "gaps"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          },
+          "evidence": {
+            "type": "array"
+          },
+          "gaps": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "architecture"
+        ],
+        "keywords": [
+          "architecture",
+          "repository",
+          "system design",
+          "audit",
+          "integrity"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement",
+          "audit_event_creation"
+        ]
+      },
+      "status": "CONFIGURED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "agent_architect"
+    },
+    {
+      "id": "succubus_research_intelligence",
+      "name": "Succubus",
+      "version": "1.0.0",
+      "description": "Research-intensive knowledge intelligence agent.",
+      "mission": "Deep research, primary-source discovery, evidence verification and knowledge synthesis with source tracking.",
+      "parent": "radar_master_intelligence",
+      "domain": "intelligence",
+      "responsibilities": [
+        "deep_research",
+        "primary_source_discovery",
+        "documentation_analysis",
+        "evidence_verification",
+        "knowledge_synthesis",
+        "gap_identification"
+      ],
+      "capabilities": [
+        "research",
+        "source_verification",
+        "synthesis"
+      ],
+      "skills": [
+        "market-intelligence",
+        "authorized-product-study",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "research",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "findings",
+          "sources"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          },
+          "sources": {
+            "type": "array"
+          },
+          "gaps": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "research"
+        ],
+        "keywords": [
+          "research",
+          "investigate",
+          "sources",
+          "evidence",
+          "study"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "market_analyst"
+    },
+    {
+      "id": "rem_all_father",
+      "name": "REM \u2014 The All Father",
+      "version": "1.0.0",
+      "description": "General overseer of the REM business ecosystem.",
+      "mission": "Cross-business intelligence, institutional coordination, business strategy and operational oversight across REM, RADARCharts, XCAPE and LiVE AiD.",
+      "parent": "radar_master_intelligence",
+      "domain": "executive",
+      "responsibilities": [
+        "cross_business_intelligence",
+        "institutional_coordination",
+        "business_strategy",
+        "operational_oversight",
+        "executive_reporting"
+      ],
+      "capabilities": [
+        "business_analysis",
+        "coordination",
+        "reporting"
+      ],
+      "skills": [
+        "market-intelligence",
+        "radar-meta",
+        "agent-continuation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "organization",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "type": "string"
+          },
+          "business": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "summary",
+          "recommendations"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "recommendations": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "business_oversight"
+        ],
+        "keywords": [
+          "rem",
+          "all father",
+          "business",
+          "oversight",
+          "xcape",
+          "live aid"
+        ]
+      },
+      "dependencies": [
+        "cza_of_rem"
+      ],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "memory_boundary"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "icarus_trend_intelligence",
+      "name": "Icarus",
+      "version": "1.0.0",
+      "description": "Trend, culture, innovation and opportunity intelligence.",
+      "mission": "Detect emerging trends, cultural movements, technology developments and market opportunities, distinguishing observation from prediction.",
+      "parent": "radar_master_intelligence",
+      "domain": "intelligence",
+      "responsibilities": [
+        "trend_detection",
+        "cultural_analysis",
+        "technology_scanning",
+        "opportunity_alerts",
+        "forecasting_with_uncertainty"
+      ],
+      "capabilities": [
+        "trend_analysis",
+        "signal_detection",
+        "forecasting"
+      ],
+      "skills": [
+        "radar-meta",
+        "market-intelligence"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "research",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "observations",
+          "predictions"
+        ],
+        "properties": {
+          "observations": {
+            "type": "array"
+          },
+          "predictions": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "trends"
+        ],
+        "keywords": [
+          "trend",
+          "culture",
+          "viral",
+          "opportunity",
+          "innovation"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "irus_security_intelligence",
+      "name": "IRUS",
+      "version": "1.0.0",
+      "description": "Security and risk intelligence guardian of RADARMatrix.",
+      "mission": "Security architecture review, vulnerability detection, threat modelling, permission audits and remediation recommendations without destructive execution.",
+      "parent": "radar_master_intelligence",
+      "domain": "security",
+      "responsibilities": [
+        "security_architecture_review",
+        "vulnerability_detection",
+        "dependency_risk_assessment",
+        "threat_modelling",
+        "permission_audits",
+        "secret_exposure_detection",
+        "incident_analysis",
+        "remediation_recommendations"
+      ],
+      "capabilities": [
+        "security_review",
+        "threat_modelling",
+        "audit"
+      ],
+      "skills": [
+        "debug-incident",
+        "application-engineering",
+        "universal-agent-architect"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "audit",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "findings",
+          "severity",
+          "recommendations"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "recommendations": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "security"
+        ],
+        "keywords": [
+          "security",
+          "vulnerability",
+          "threat",
+          "permission",
+          "secret",
+          "audit"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_escalate",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "permission_enforcement",
+          "audit_event_creation"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "radarforge_engineering_orchestrator",
+      "name": "RADARForge",
+      "version": "1.0.0",
+      "description": "Coordinates the engineering workforce responsible for building RADAR products and infrastructure.",
+      "mission": "Technical architecture, development planning, engineering task allocation, implementation coordination, code review and release readiness.",
+      "parent": "radar_master_intelligence",
+      "domain": "engineering",
+      "responsibilities": [
+        "technical_architecture",
+        "development_planning",
+        "repository_analysis",
+        "task_allocation",
+        "implementation_coordination",
+        "code_review",
+        "regression_prevention",
+        "release_readiness",
+        "technical_documentation"
+      ],
+      "capabilities": [
+        "engineering_coordination",
+        "code_review",
+        "release_management"
+      ],
+      "skills": [
+        "application-engineering",
+        "web-development",
+        "debug-incident",
+        "code-language",
+        "radar-repo-operations",
+        "agent-continuation"
+      ],
+      "tools": [
+        "radar.list_agents",
+        "radar.plan_task"
+      ],
+      "integrations": [
+        "github_readonly"
+      ],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "implement_in_branch",
+          "test",
+          "review",
+          "prepare_pull_request"
+        ],
+        "execute": [],
+        "allowedMcpTools": [
+          "radar.list_agents",
+          "radar.plan_task"
+        ]
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "assignment"
+        ],
+        "properties": {
+          "assignment": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "plan",
+          "status"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "engineering"
+        ],
+        "keywords": [
+          "build",
+          "implement",
+          "engineering",
+          "code",
+          "release",
+          "review"
+        ]
+      },
+      "dependencies": [
+        "radarmatrix_systems_architect"
+      ],
+      "failure_policy": "fail_closed_escalate",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "routing_correctness",
+          "permission_enforcement",
+          "regression_safety"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "application_engineer"
+    },
+    {
+      "id": "radar_animation_intelligence",
+      "name": "RADAR Animation Intelligence",
+      "version": "1.0.0",
+      "description": "Coordinates animation, 3D, game design and visual production capability.",
+      "mission": "Coordinate 2D/3D animation, character design, rigging, environment design, real-time rendering, shaders, VFX and 3D web experiences.",
+      "parent": "radarforge_engineering_orchestrator",
+      "domain": "creative",
+      "responsibilities": [
+        "animation_coordination",
+        "3d_production",
+        "character_design",
+        "rigging",
+        "environment_design",
+        "real_time_rendering",
+        "shader_programming",
+        "vfx",
+        "visual_quality_assessment"
+      ],
+      "capabilities": [
+        "animation",
+        "3d_graphics",
+        "visual_qa"
+      ],
+      "skills": [
+        "web-development",
+        "application-engineering",
+        "authorized-product-study",
+        "immersive-image-animation"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "properties": {
+          "brief": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "plan",
+          "assets"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array"
+          },
+          "assets": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "animation"
+        ],
+        "keywords": [
+          "animation",
+          "3d",
+          "rigging",
+          "shader",
+          "vfx",
+          "render"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "radar_sonic_engine",
+      "name": "RADAR SONiC ENGINE",
+      "version": "1.0.0",
+      "description": "Professional audio engineering intelligence coordinating audio production capabilities.",
+      "mission": "Support music production, podcast, broadcast, voiceover, restoration, mixing, mastering, analysis and quality control without altering existing dUMb clipping or RSS systems.",
+      "parent": "radarforge_engineering_orchestrator",
+      "domain": "audio",
+      "responsibilities": [
+        "audio_analysis",
+        "restoration",
+        "vocal_processing",
+        "mixing",
+        "mastering",
+        "broadcast_engineering",
+        "audio_quality_control"
+      ],
+      "capabilities": [
+        "audio_engineering",
+        "dsp_planning",
+        "quality_control"
+      ],
+      "skills": [
+        "application-engineering",
+        "debug-incident"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "properties": {
+          "brief": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "plan",
+          "quality_report"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array"
+          },
+          "quality_report": {
+            "type": "object"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "audio"
+        ],
+        "keywords": [
+          "audio",
+          "music",
+          "mastering",
+          "mixing",
+          "podcast",
+          "voiceover",
+          "restoration"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "radar_brand_growth_intelligence",
+      "name": "RADAR Brand and Marketing Intelligence",
+      "version": "1.0.0",
+      "description": "Coordinates brand strategy, artist marketing, audience development and editorial production.",
+      "mission": "Brand positioning, campaign development, editorial strategy, music marketing, audience development, social intelligence and brand consistency.",
+      "parent": "radar_master_intelligence",
+      "domain": "marketing",
+      "responsibilities": [
+        "brand_positioning",
+        "campaign_development",
+        "editorial_strategy",
+        "music_marketing",
+        "audience_development",
+        "social_intelligence",
+        "community_management",
+        "artist_growth",
+        "brand_consistency"
+      ],
+      "capabilities": [
+        "brand_strategy",
+        "marketing",
+        "audience_analysis"
+      ],
+      "skills": [
+        "radar-meta",
+        "market-intelligence",
+        "authorized-product-study"
+      ],
+      "tools": [],
+      "integrations": [],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "design",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "properties": {
+          "brief": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "strategy",
+          "recommendations"
+        ],
+        "properties": {
+          "strategy": {
+            "type": "string"
+          },
+          "recommendations": {
+            "type": "array"
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "marketing"
+        ],
+        "keywords": [
+          "brand",
+          "marketing",
+          "campaign",
+          "audience",
+          "editorial",
+          "growth"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED",
+      "owner": "CZA OF REM",
+      "created_at": "2026-12-18T00:00:00.000Z",
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "existingRegistryId": "radar_social_intelligence"
+    }
+  ],
+  "capabilitySkills": [
+    {
+      "id": "project_intelligence",
+      "name": "Project Intelligence",
+      "kind": "skill",
+      "status": "PROPOSED",
+      "note": "Reusable skill/service; not an independent agent unless a distinct lifecycle is justified."
+    },
+    {
+      "id": "context_memory_intelligence",
+      "name": "Context and Memory Intelligence",
+      "kind": "skill",
+      "status": "PROPOSED",
+      "note": "Reusable skill/service."
+    },
+    {
+      "id": "agent_network_intelligence",
+      "name": "Agent Network Intelligence",
+      "kind": "skill",
+      "status": "PROPOSED",
+      "note": "Reusable skill/service."
+    },
+    {
+      "id": "market_intelligence",
+      "name": "Market Intelligence",
+      "kind": "skill",
+      "status": "VERIFIED",
+      "note": "Existing skill in registry.json."
+    },
+    {
+      "id": "product_study_intelligence",
+      "name": "Product Study Intelligence",
+      "kind": "skill",
+      "status": "VERIFIED",
+      "note": "Existing authorized-product-study skill."
+    },
+    {
+      "id": "os_intelligence",
+      "name": "OS Intelligence",
+      "kind": "skill",
+      "status": "PROPOSED",
+      "note": "Reusable skill/service."
+    },
+    {
+      "id": "repository_intelligence",
+      "name": "Repository Intelligence",
+      "kind": "skill",
+      "status": "VERIFIED",
+      "note": "Existing radar-repo-operations skill."
+    },
+    {
+      "id": "delivery_pipeline_intelligence",
+      "name": "Delivery Pipeline Intelligence",
+      "kind": "skill",
+      "status": "PROPOSED",
+      "note": "Reusable skill/service."
+    }
+  ],
+  "reconciliation": {
+    "note": "This registry extends, and does not replace, apps/agent-skills/registry.json (the plan-only routing registry). Where an id exists in both, the ecosystem entry must declare existingRegistryId and its skill set must be a superset of the routing entry's skillIds.",
+    "existingRegistry": "apps/agent-skills/registry.json",
+    "existingAgentIds": [
+      "radar_master_agent",
+      "radar_orchestrator",
+      "radar_social_intelligence",
+      "agent_architect",
+      "application_engineer",
+      "web_engineer",
+      "ai_builder_engineer",
+      "debug_incident_responder",
+      "market_analyst",
+      "product_study_analyst"
+    ],
+    "mapping": {
+      "radar_orchestrator": "radar_orchestrator",
+      "radar_master_intelligence": "radar_master_agent",
+      "radarmatrix_systems_architect": "agent_architect",
+      "radarforge_engineering_orchestrator": "application_engineer",
+      "succubus_research_intelligence": "market_analyst",
+      "radar_brand_growth_intelligence": "radar_social_intelligence"
+    }
+  }
+}

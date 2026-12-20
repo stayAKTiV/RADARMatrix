@@ -25,7 +25,7 @@
  */
 
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -168,6 +168,29 @@ function buildGroundingContext() {
   const cues = (knowledge.cues || []).map((c) => `- [${c.id}] ${c.summary || ''}${c.use ? ` Use: ${c.use}` : ''}`).join('\n');
   const agents = (registry.agents || []).map((a) => `- ${a.id} (${a.name}): ${a.mission || a.description || ''} Skills: ${(a.skills || []).join(', ')}`).join('\n');
   const skills = (skillRegistry.skills || []).map((s) => `- ${s.id}: ${s.name}`).join('\n');
+
+  // The full radar-vibe-queue pack: workflow prompts and skill descriptions.
+  const queuePath = resolve(skillsRoot, 'source/radar-vibe-queue/queue.json');
+  const queue = existsSync(queuePath) ? readJsonFile(queuePath) : null;
+  const queuesDir = resolve(skillsRoot, 'queues');
+  const workflowFiles = existsSync(queuesDir)
+    ? readdirSync(queuesDir).filter((f) => f.endsWith('.md')).sort()
+    : [];
+  const workflows = workflowFiles.map((file) => {
+    const id = file.replace(/\.md$/, '');
+    const mod = (queue?.modules || []).find((m) => m.id === id) || null;
+    return `- ${id}${mod?.triggers?.length ? ` (triggers: ${mod.triggers.join(', ')})` : ''}`;
+  }).join('\n');
+
+  const skillDescriptions = (skillRegistry.skills || []).map((s) => {
+    const filePath = resolve(skillsRoot, s.file);
+    if (!existsSync(filePath)) return `- ${s.id}: ${s.name}`;
+    const text = readFileSync(filePath, 'utf8');
+    const match = text.match(/^---[\s\S]*?description:\s*(.+)$/m);
+    const desc = match ? match[1].trim() : '';
+    return `- ${s.id}: ${s.name}${desc ? ` — ${desc}` : ''}`;
+  }).join('\n');
+
   return [
     'You are RADARMatrix, the operating intelligence of Royal Empire Management (REM) and RADARCharts by REM.',
     'You answer using the repository knowledge below. If something is not in the knowledge, say so plainly.',
@@ -185,7 +208,11 @@ function buildGroundingContext() {
     agents,
     '',
     '## SKILLS',
-    skills,
+    skillDescriptions,
+    '',
+    '## RADAR VIBE QUEUE WORKFLOWS',
+    `Pack: ${queue?.name || 'RADAR VIBE QUEUE'} v${queue?.version || 'unknown'} — ${queue?.description || ''}`,
+    workflows,
   ].join('\n');
 }
 
@@ -275,6 +302,71 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    // Full radar-vibe-queue pack: the vendored queue.json (13 skills, 14
+    // workflows) plus the workflow prompt files, so the console can show the
+    // complete pack the master agent loads.
+    if (request.method === 'GET' && url.pathname === '/api/queue') {
+      const queuePath = resolve(skillsRoot, 'source/radar-vibe-queue/queue.json');
+      const queue = existsSync(queuePath) ? readJsonFile(queuePath) : null;
+      const queuesDir = resolve(skillsRoot, 'queues');
+      const workflowFiles = existsSync(queuesDir)
+        ? readdirSync(queuesDir).filter((f) => f.endsWith('.md')).sort()
+        : [];
+      const workflows = workflowFiles.map((file) => {
+        const id = file.replace(/\.md$/, '');
+        const mod = (queue?.modules || []).find((m) => m.id === id) || null;
+        return {
+          id,
+          file: `queues/${file}`,
+          triggers: mod?.triggers || [],
+          skill: mod?.skill || null,
+        };
+      });
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          name: queue?.name || 'RADAR VIBE QUEUE',
+          version: queue?.version || null,
+          description: queue?.description || null,
+          entrypoint: queue?.entrypoint || null,
+          router: queue?.router || null,
+          rootSkill: queue?.root_skill || null,
+          skillCount: (queue?.skills || []).length,
+          moduleCount: (queue?.modules || []).length,
+          workflows,
+          workflowCount: workflows.length,
+        },
+      });
+      return;
+    }
+
+    // Skill content: the SKILL.md text for one skill id (read-only, path
+    // contained to the skills root).
+    if (request.method === 'GET' && url.pathname.startsWith('/api/skills/')) {
+      const skillId = decodeURIComponent(url.pathname.slice('/api/skills/'.length));
+      const skillRegistry = eco.loadSkillRegistry();
+      const skill = (skillRegistry.skills || []).find((s) => s.id === skillId);
+      if (!skill) {
+        sendJson(request, response, 404, { success: false, error: { code: 'UNKNOWN_SKILL', message: `Unknown skill: ${skillId}` } });
+        return;
+      }
+      const filePath = resolve(skillsRoot, skill.file);
+      if (!filePath.startsWith(`${skillsRoot}/`)) {
+        sendJson(request, response, 400, { success: false, error: { code: 'PATH_ESCAPE', message: 'Skill path escaped the skills root' } });
+        return;
+      }
+      if (!existsSync(filePath)) {
+        sendJson(request, response, 404, { success: false, error: { code: 'SKILL_FILE_MISSING', message: `Skill file missing: ${skill.file}` } });
+        return;
+      }
+      const content = readFileSync(filePath, 'utf8');
+      sendJson(request, response, 200, {
+        success: true,
+        data: { id: skill.id, name: skill.name, file: skill.file, bytes: Buffer.byteLength(content), content },
+      });
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/knowledge') {
       const knowledge = loadKnowledgeIndex();
       sendJson(request, response, 200, { success: true, data: { cues: knowledge.cues || [], count: (knowledge.cues || []).length } });
@@ -293,6 +385,53 @@ const server = createServer(async (request, response) => {
         adapterImplemented: r.adapterImplemented,
       }));
       sendJson(request, response, 200, { success: true, data: { records, count: records.length } });
+      return;
+    }
+
+    // Live connector checks. Each check actually runs a request and reports
+    // what happened. A connector with no credential configured is reported as
+    // NOT_CONFIGURED — never as working.
+    if (request.method === 'GET' && url.pathname === '/api/connections/live') {
+      const checks = [];
+      const startedAt = Date.now();
+
+      // GitHub: needs GITHUB_TOKEN in the service environment.
+      const ghToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+      if (!ghToken) {
+        checks.push({ id: 'github_readonly', ok: false, state: 'NOT_CONFIGURED', detail: 'GITHUB_TOKEN is not set on this service' });
+      } else {
+        try {
+          const res = await fetch('https://api.github.com/repos/stayAKTiV/RADARMatrix', {
+            headers: { authorization: `Bearer ${ghToken}`, 'user-agent': 'radarmatrix-api', accept: 'application/vnd.github+json' },
+          });
+          checks.push({ id: 'github_readonly', ok: res.ok, state: res.ok ? 'AVAILABLE' : 'UNAVAILABLE', detail: `GitHub API HTTP ${res.status}` });
+        } catch (error) {
+          checks.push({ id: 'github_readonly', ok: false, state: 'UNAVAILABLE', detail: error.message });
+        }
+      }
+
+      // LLM provider catalog: keyless providers need no credential.
+      try {
+        const providers = llm.listProviders();
+        const keyless = providers.filter((p) => p.keyless).map((p) => p.id);
+        checks.push({ id: 'llm_openai_compatible_catalog', ok: keyless.length > 0, state: keyless.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE', detail: `${keyless.length} keyless provider(s): ${keyless.join(', ')}` });
+      } catch (error) {
+        checks.push({ id: 'llm_openai_compatible_catalog', ok: false, state: 'UNAVAILABLE', detail: error.message });
+      }
+
+      // Durable memory: the store is initialized at boot.
+      checks.push({ id: 'local_json_workspace_store', ok: Boolean(memoryStore), state: memoryStore ? 'AVAILABLE' : 'UNAVAILABLE', detail: memoryStore ? 'durable memory store initialized' : (memoryError || 'not initialized') });
+
+      // Cloudflare / Supabase: only if their env vars are present.
+      const cf = Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID);
+      checks.push({ id: 'cloudflare_workers_deploy', ok: cf, state: cf ? 'CONFIGURED' : 'NOT_CONFIGURED', detail: cf ? 'CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are set' : 'CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set' });
+      const sb = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+      checks.push({ id: 'supabase_workspace_store', ok: sb, state: sb ? 'CONFIGURED' : 'NOT_CONFIGURED', detail: sb ? 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set' : 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set' });
+
+      sendJson(request, response, 200, {
+        success: true,
+        data: { checks, checkedAt: new Date().toISOString(), latencyMs: Date.now() - startedAt },
+      });
       return;
     }
 

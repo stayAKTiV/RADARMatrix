@@ -7,7 +7,7 @@ import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry
 import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { api } from './api';
-import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiSkill } from './api';
+import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { matrixIcons, IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
 import './components/neural-core/neural-core.css';
 
@@ -56,6 +56,8 @@ interface LiveState {
   skills: ApiSkill[];
   cues: ApiCue[];
   connections: ApiConnection[];
+  queue: ApiQueue | null;
+  liveChecks: ApiLiveCheck[];
   loading: boolean;
   error: string | null;
 }
@@ -67,14 +69,14 @@ function App() {
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string; meta?: string }[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [taskFilter, setTaskFilter] = useState('All');
-  const [live, setLive] = useState<LiveState>({ health: null, agents: [], skills: [], cues: [], connections: [], loading: true, error: null });
+  const [live, setLive] = useState<LiveState>({ health: null, agents: [], skills: [], cues: [], connections: [], queue: null, liveChecks: [], loading: true, error: null });
   const current = activeScreen ? nav.find((item) => item.id === activeScreen)! : null;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [health, agents, skills, knowledge, connections] = await Promise.all([
-        api.health(), api.agents(), api.skills(), api.knowledge(), api.connections(),
+      const [health, agents, skills, knowledge, connections, queue, liveConnections] = await Promise.all([
+        api.health(), api.agents(), api.skills(), api.knowledge(), api.connections(), api.queue(), api.liveConnections(),
       ]);
       if (cancelled) return;
       const firstError = [health, agents, skills, knowledge, connections].find((r) => !r.ok)?.error;
@@ -84,6 +86,8 @@ function App() {
         skills: skills.ok ? skills.data!.skills : [],
         cues: knowledge.ok ? knowledge.data!.cues : [],
         connections: connections.ok ? connections.data!.records : [],
+        queue: queue.ok ? queue.data! : null,
+        liveChecks: liveConnections.ok ? liveConnections.data!.checks : [],
         loading: false,
         error: firstError ? `${firstError.code}: ${firstError.message}` : null,
       });
@@ -198,10 +202,10 @@ function App() {
       {activeScreen === 'overview' && <Overview go={go} live={live} />}
       {activeScreen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />}
       {activeScreen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Live agent registry from apps/agent-skills/agent-registry.json." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} />)} />}
-      {activeScreen === 'skills' && <Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Live skill registry with manifest integrity from apps/agent-skills/registry.json." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} />}
+      {activeScreen === 'skills' && <><QueuePack queue={live.queue} /><Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Live skill registry with manifest integrity from apps/agent-skills/registry.json." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} /></>}
       {activeScreen === 'knowledge' && <Knowledge cues={live.cues} />}
       {activeScreen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
-      {activeScreen === 'connections' && <Connections records={live.connections} health={live.health} />}
+      {activeScreen === 'connections' && <Connections records={live.connections} health={live.health} liveChecks={live.liveChecks} />}
       {activeScreen && future[activeScreen] && <FutureScreen {...future[activeScreen]} />}
     </NeuralModulePanel>}
 
@@ -262,7 +266,33 @@ function AgentCard({ agent }: { agent: ApiAgent }) {
   return <article className="agent-card panel"><div className="card-top"><div className={`agent-avatar ${tone}`}>{agent.name.slice(0, 2).toUpperCase()}</div><Badge tone={tone}>{agent.status}</Badge></div><h3>{agent.name}</h3><p>{agent.mission || agent.description}</p><div className="card-meta"><span>{agent.domain}</span><span>{agent.skills.join(', ')}</span></div><button className="card-link">View profile <span><IconArrow size={13} /></span></button></article>;
 }
 function SkillCard({ skill }: { skill: ApiSkill }) {
-  return <article className="skill-card panel"><div className="card-top"><Badge tone={skill.validated ? 'green' : 'gold'}>{skill.validated ? 'VALIDATED' : 'UNVALIDATED'}</Badge><span className="skill-code">{skill.bytes ? `${skill.bytes} B` : '—'}</span></div><h3>{skill.name}</h3><p>{skill.file}</p><div className="card-meta"><span>{skill.id}</span><span>{skill.sha256 ? skill.sha256.slice(0, 12) : 'no manifest'}</span></div><button className="card-link">Inspect association <span><IconArrow size={13} /></span></button></article>;
+  const [open, setOpen] = useState(false);
+  const [content, setContent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    if (open) { setOpen(false); return; }
+    setOpen(true);
+    if (content !== null) return;
+    setLoading(true);
+    const result = await api.skillContent(skill.id);
+    setLoading(false);
+    if (result.ok && result.data) setContent(result.data.content);
+    else setError(result.error?.message || 'Could not load skill content');
+  }
+
+  return <article className="skill-card panel">
+    <div className="card-top"><Badge tone={skill.validated ? 'green' : 'gold'}>{skill.validated ? 'VALIDATED' : 'UNVALIDATED'}</Badge><span className="skill-code">{skill.bytes ? `${skill.bytes} B` : '—'}</span></div>
+    <h3>{skill.name}</h3><p>{skill.file}</p>
+    <div className="card-meta"><span>{skill.id}</span><span>{skill.sha256 ? skill.sha256.slice(0, 12) : 'no manifest'}</span></div>
+    <button className="card-link" onClick={toggle} aria-expanded={open}>{open ? 'Hide skill' : 'Inspect association'} <span><IconArrow size={13} /></span></button>
+    {open && <div className="skill-content">
+      {loading && <p className="caption">Loading skill content…</p>}
+      {error && <p className="caption">{error}</p>}
+      {content !== null && <pre>{content}</pre>}
+    </div>}
+  </article>;
 }
 function Knowledge({ cues }: { cues: ApiCue[] }) {
   return <><PageHeader eyebrow="KNOWLEDGE CENTRE" title={<>Context with <em>provenance.</em></>} description="Knowledge cues from apps/agent-skills/knowledge-index.json — the same index the model is grounded in." /><div className="notice muted-notice"><span>i</span><div><strong>{cues.length} cues indexed</strong><p>Each cue is resolvable by id and cited by the model's grounding context.</p></div><Badge tone="green">LIVE</Badge></div><div className="knowledge-grid">{cues.slice(0, 12).map((cue) => <InfoPanel key={cue.id} title={cue.id} kicker={cue.type}><div className="context-lines"><p><span>Summary</span><strong>{cue.summary || '—'}</strong></p><p><span>Use</span><strong>{cue.use || '—'}</strong></p></div></InfoPanel>)}</div></>;
@@ -272,8 +302,27 @@ function Tasks({ filter, setFilter }: { filter: string; setFilter: (v: string) =
   const shown = filter === 'All' ? tasks : tasks.filter((task) => task[3] === filter);
   return <><PageHeader eyebrow="TASK CENTRE" title={<>Work, with <em>gates.</em></>} description="Planning, approval and execution states. Task records are local until a durable task store is connected." action={<Badge tone="gold">LOCAL RECORDS</Badge>} /><div className="task-summary"><Metric label="PLANNING" value="02" detail="preview states" tone="violet" /><Metric label="APPROVAL" value="01" detail="human gate" tone="gold" /><Metric label="EXECUTION" value="00" detail="not available" tone="red" /><Metric label="AUDIT" value="00" detail="no persistence" tone="blue" /></div><div className="filter-row">{['All', 'Plan', 'Review', 'Blocked'].map((value) => <button className={filter === value ? 'filter active' : 'filter'} key={value} onClick={() => setFilter(value)}>{value}</button>)}</div><section className="panel task-table"><div className="task-head"><span>Task</span><span>State</span><span>Record</span></div>{shown.map((task) => <div className="task-row" key={task[0]}><div><small>{task[0]}</small><strong>{task[1]}</strong></div><Badge tone={task[3] === 'Blocked' ? 'red' : task[3] === 'Review' ? 'gold' : 'violet'}>{task[2]}</Badge><span className="demo-label">LOCAL</span></div>)}</section></>;
 }
-function Connections({ records, health }: { records: ApiConnection[]; health: ApiHealth | null }) {
-  return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue from apps/agent-skills/integration-catalogue.json." /><section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
+function QueuePack({ queue }: { queue: ApiQueue | null }) {
+  if (!queue) return null;
+  return <section className="panel queue-pack">
+    <PanelHeading title={queue.name} kicker={`VIBE QUEUE v${queue.version || '?'}`} />
+    <p className="caption">{queue.description || 'The full radar-vibe-queue pack the master agent loads.'}</p>
+    <div className="queue-stats">
+      <span><small>SKILLS</small><strong>{queue.skillCount}</strong></span>
+      <span><small>WORKFLOWS</small><strong>{queue.workflowCount}</strong></span>
+      <span><small>ROUTER</small><strong>{queue.router || '—'}</strong></span>
+    </div>
+    <div className="queue-workflows">
+      {queue.workflows.map((w) => <div className="queue-workflow" key={w.id}>
+        <strong>{w.id}</strong>
+        <small>{w.triggers.length ? w.triggers.slice(0, 4).join(' · ') : w.file}</small>
+      </div>)}
+    </div>
+  </section>;
+}
+
+function Connections({ records, health, liveChecks }: { records: ApiConnection[]; health: ApiHealth | null; liveChecks: ApiLiveCheck[] }) {
+  return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue from apps/agent-skills/integration-catalogue.json." /><section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
 }
 function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) {
   return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol"><IconOperator size={34} /></div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>;

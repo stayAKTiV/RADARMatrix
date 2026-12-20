@@ -5,16 +5,16 @@
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "e8262b19a71c8b0b3d338b69a81659ebc5a8980c",
+    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 15,
+    "skills": 16,
     "workflows": 15,
     "references": 4,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 39
+    "total": 40
   },
   "skills": [
     {
@@ -136,6 +136,14 @@
       "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
       "sha256": "23a5d05f82d93681589f088802953e217de8c81069901de5655483daf4f10cb1",
       "bytes": 1737
+    },
+    {
+      "id": "immersive-image-animation",
+      "name": "Immersive Image Animation",
+      "file": "skills/immersive-image-animation/SKILL.md",
+      "sourcePath": "skills/immersive-image-animation/SKILL.md",
+      "sha256": "513879f1dbc751a44dc7c3de0fca6eb041229e414096b2e611c8669b689875c7",
+      "bytes": 5002
     }
   ],
   "workflows": [
@@ -295,8 +303,8 @@
     {
       "file": "source/radar-vibe-queue/queue.json",
       "sourcePath": "source/radar-vibe-queue/queue.json",
-      "sha256": "24299db717e702dd10e3bfee789f6c078443418574e22ee12b623770d91e9aa3",
-      "bytes": 5403
+      "sha256": "91864768d66d26d4e0d4100b38398feddd5509a229fdd73921aff95cc5aa1e7c",
+      "bytes": 5452
     },
     {
       "file": "source/radar-vibe-queue/SKILL-AUDIT.md",
