@@ -108,7 +108,7 @@ export const neuralNodeLayout: Record<NeuralScreenId, NeuralNodeLayout> = {
     x: 30,
     y: 20,
     route: '/halo',
-    description: 'Ambient workspace surface',
-    availability: 'planned',
+    description: 'Halo OS desktop shell, local window state and route launchers',
+    availability: 'implemented',
   },
 };

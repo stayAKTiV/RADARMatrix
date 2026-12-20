@@ -1,37 +1,36 @@
 /* RADARMatrix global design tokens — single source for Matrix Console, Halo OS and all surfaces.
-   Palette measured from the approved design reference (lime-on-black terminal visualisation):
-   surfaces #111111 / #0e0e0e, line #20211f, lime ramp #ddff00 → #161b0e, mono terminal typography, sharp geometry. */
+   Monochrome theme: black surfaces, white ink, neutral greys. The neural brain is the
+   main view; every surface is built around it. No accent hue — contrast carries hierarchy. */
 :root {
-  /* Typography — terminal mono, per the approved reference */
+  /* Typography — terminal mono */
   --font-display: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-body: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --text-xs: 9px; --text-sm: 10px; --text-base: 12px; --text-md: 13px;
   --text-lg: 16px; --text-xl: 26px; --text-2xl: 36px; --text-hero: clamp(38px, 5vw, 65px);
 
-  /* Surfaces — measured #0e0e0e (23%) and #111111 (67%) */
-  --bg: #0e0e0e; --sidebar: #0b0b0b; --panel: #111111; --panel-2: #161616;
-  --surface-raised: #1b1b1b; --surface-input: #0a0a0a;
+  /* Surfaces — black */
+  --bg: #050505; --sidebar: #080808; --panel: #0d0d0d; --panel-2: #131313;
+  --surface-raised: #1a1a1a; --surface-input: #0a0a0a;
 
-  /* Lines — measured #20211f */
-  --line: #20211f; --line-2: #181917; --line-strong: #2f302c;
+  /* Lines */
+  --line: #262626; --line-2: #171717; --line-strong: #3a3a3a;
 
-  /* Text */
-  --text: #e8e8e2; --muted: #9a9a92; --dim: #6a6a62;
+  /* Text — white ink */
+  --text: #f2f2f0; --muted: #a3a3a0; --dim: #6b6b68;
 
-  /* Accents — lime ramp measured from the reference */
-  --lime: #ddff00; --lime-hover: #b0f000; --lime-mid: #8dd700; --lime-deep: #4b9003;
-  --lime-soft: #22370e; --lime-line: #2f530b; --lime-wash: #161b0e;
+  /* Accent — white (monochrome). Legacy token names kept so consumers stay valid. */
+  --lime: #ffffff; --lime-hover: #e6e6e6; --lime-mid: #cfcfcf; --lime-deep: #8a8a8a;
+  --lime-soft: #1f1f1f; --lime-line: #3a3a3a; --lime-wash: #141414;
   --gold: var(--lime); --gold-2: var(--lime-wash); --gold-line: var(--lime-line);
-  /* legacy short aliases used by styles.css */
   --gold2: var(--lime-wash); --line2: var(--line-2); --panel2: var(--panel-2);
   --green2: var(--green-2); --blue2: var(--blue-2); --violet2: var(--violet-2); --red2: var(--red-2);
-  --green: #7bd2a1; --green-2: #153326;
-  --blue: #80b8e5; --blue-2: #172b3c;
-  --violet: #b39ae8; --violet-2: #2c2343;
-  --red: #e3847c; --red-2: #3a1f21;
+  --green: #d0d0cc; --green-2: #1c1c1c;
+  --blue: #c4c4c0; --blue-2: #1a1a1a;
+  --violet: #b8b8b4; --violet-2: #1d1d1d;
+  --red: #e0e0dc; --red-2: #242424;
 
-  /* Radius — sharp geometry from the reference */
+  /* Radius — sharp geometry */
   --radius-sm: 0px; --radius-md: 2px; --radius-lg: 4px; --radius-pill: 999px;
   /* Spacing */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
@@ -61,14 +60,14 @@
   --h-lime-soft: var(--lime-soft);
   --h-lime-line: var(--lime-line);
   --h-lime-wash: var(--lime-wash);
-  --h-glass: rgba(17,17,17,.72);
-  --h-glass-strong: rgba(17,17,17,.9);
-  --h-glass-soft: rgba(17,17,17,.46);
-  --h-hairline: rgba(221,255,0,.14);
-  --h-hairline-strong: rgba(221,255,0,.28);
-  --h-text-soft: rgba(232,232,226,.72);
-  --h-text-dim: rgba(232,232,226,.5);
-  --h-text-faint: rgba(232,232,226,.32);
+  --h-glass: rgba(13,13,13,.72);
+  --h-glass-strong: rgba(13,13,13,.9);
+  --h-glass-soft: rgba(13,13,13,.46);
+  --h-hairline: rgba(255,255,255,.14);
+  --h-hairline-strong: rgba(255,255,255,.28);
+  --h-text-soft: rgba(242,242,240,.72);
+  --h-text-dim: rgba(242,242,240,.5);
+  --h-text-faint: rgba(242,242,240,.32);
   --h-shadow: 0 14px 42px rgba(0,0,0,.5);
   --h-shadow-strong: 0 24px 70px rgba(0,0,0,.6);
   --h-blur: blur(24px) saturate(140%);

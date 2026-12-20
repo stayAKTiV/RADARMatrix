@@ -1,25 +1,25 @@
 .halo-shell{position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;height:100vh;min-height:560px;overflow:hidden;background:var(--h-bg);color:var(--h-white);font-family:var(--h-font-body)}
 .halo-wallpaper,.halo-wallpaper-shade{position:absolute;inset:0;z-index:-2}
-.halo-wallpaper{background:radial-gradient(ellipse at 78% 18%,rgba(83,133,160,.42),transparent 34%),radial-gradient(ellipse at 18% 80%,rgba(157,119,64,.28),transparent 36%),linear-gradient(130deg,var(--h-bg) 0%,var(--panel-2) 48%,var(--h-bg) 100%);background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48)),radial-gradient(ellipse at 78% 18%,rgba(83,133,160,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover;background-position:center}
+.halo-wallpaper{background:radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),radial-gradient(ellipse at 18% 80%,rgba(255,255,255,.28),transparent 36%),linear-gradient(130deg,var(--h-bg) 0%,var(--panel-2) 48%,var(--h-bg) 100%);background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48)),radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover;background-position:center}
 .halo-wallpaper-shade{z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.26),transparent 24%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.32))}
 .halo-topbar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--h-hairline);background:var(--h-glass-soft);backdrop-filter:var(--h-blur);-webkit-backdrop-filter:var(--h-blur)}
 .halo-top-brand{display:flex;align-items:center;gap:8px;font:700 11px var(--h-font-display);letter-spacing:.2em}.halo-brand-mark{font-size:19px;color:var(--h-gold)}.halo-top-brand i{font:500 9px var(--h-font-body);letter-spacing:.12em;color:var(--h-gold);opacity:.8}
 .halo-top-center{display:flex;align-items:center;gap:8px;color:var(--h-text-dim);font:9px var(--h-font-mono);letter-spacing:.13em}.halo-top-center b{color:var(--h-text-faint)}
-.halo-live-dot{display:inline-block;width:6px;height:6px;border-radius:var(--h-radius-pill);background:var(--green);box-shadow:0 0 10px rgba(123,210,161,.75)}
+.halo-live-dot{display:inline-block;width:6px;height:6px;border-radius:var(--h-radius-pill);background:var(--green);box-shadow:0 0 10px rgba(255,255,255,.75)}
 .halo-top-right{display:flex;align-items:center;gap:15px}.halo-top-date{font-size:10px;color:var(--h-muted)}.halo-top-icon,.halo-exit{border:1px solid var(--h-hairline);background:var(--h-hairline);color:var(--h-white);border-radius:var(--h-radius-md);height:28px;min-width:30px}.halo-exit{padding:0 10px;font-size:10px;color:var(--h-text-soft)}.halo-exit span{color:var(--h-gold);margin-left:5px}
 .halo-desktop-area{position:relative;flex:1;min-height:0;padding:25px 27px 74px}
 .halo-icon-grid{display:grid;grid-template-columns:repeat(2,76px);grid-auto-rows:86px;gap:8px 10px;width:max-content}
 .halo-desktop-icon{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;width:76px;height:82px;padding:7px 4px;border:1px solid transparent;border-radius:var(--h-radius-md);background:transparent;color:var(--h-white);text-shadow:0 1px 5px rgba(0,0,0,.7);font-size:10px;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .halo-desktop-icon:hover,.halo-desktop-icon:focus-visible{outline:none;background:var(--h-hairline);border-color:var(--h-hairline);transform:translateY(-2px)}
 .halo-app-glyph{display:grid;place-items:center;width:37px;height:37px;border-radius:var(--h-radius-md);border:1px solid var(--h-hairline);box-shadow:0 6px 18px rgba(0,0,0,.22),inset 0 1px 0 var(--h-hairline);font:500 20px var(--h-font-display);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.halo-app-glyph.gold,.halo-taskbar-glyph.gold,.halo-window-glyph.gold{color:var(--h-lime);background:linear-gradient(145deg,rgba(206,166,83,.48),rgba(105,78,34,.35))}
-.halo-app-glyph.blue,.halo-taskbar-glyph.blue,.halo-window-glyph.blue{color:var(--blue);background:linear-gradient(145deg,rgba(75,151,206,.5),rgba(33,75,111,.4))}
-.halo-app-glyph.amber,.halo-taskbar-glyph.amber,.halo-window-glyph.amber{color:var(--lime-mid);background:linear-gradient(145deg,rgba(212,139,65,.5),rgba(110,67,28,.4))}
-.halo-app-glyph.violet,.halo-taskbar-glyph.violet,.halo-window-glyph.violet{color:var(--violet);background:linear-gradient(145deg,rgba(143,107,211,.5),rgba(72,52,116,.4))}
-.halo-app-glyph.green,.halo-taskbar-glyph.green,.halo-window-glyph.green{color:var(--green);background:linear-gradient(145deg,rgba(68,162,119,.5),rgba(32,89,66,.4))}
-.halo-app-glyph.cyan,.halo-taskbar-glyph.cyan,.halo-window-glyph.cyan{color:var(--blue);background:linear-gradient(145deg,rgba(67,164,173,.5),rgba(32,91,105,.4))}
-.halo-app-glyph.slate,.halo-taskbar-glyph.slate,.halo-window-glyph.slate{color:var(--text);background:linear-gradient(145deg,rgba(125,145,166,.45),rgba(62,76,94,.4))}
-.halo-app-glyph.pink,.halo-taskbar-glyph.pink,.halo-window-glyph.pink{color:var(--violet);background:linear-gradient(145deg,rgba(202,104,158,.48),rgba(112,52,89,.4))}
+.halo-app-glyph.gold,.halo-taskbar-glyph.gold,.halo-window-glyph.gold{color:var(--h-lime);background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.35))}
+.halo-app-glyph.blue,.halo-taskbar-glyph.blue,.halo-window-glyph.blue{color:var(--blue);background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.4))}
+.halo-app-glyph.amber,.halo-taskbar-glyph.amber,.halo-window-glyph.amber{color:var(--lime-mid);background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.4))}
+.halo-app-glyph.violet,.halo-taskbar-glyph.violet,.halo-window-glyph.violet{color:var(--violet);background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.4))}
+.halo-app-glyph.green,.halo-taskbar-glyph.green,.halo-window-glyph.green{color:var(--green);background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.4))}
+.halo-app-glyph.cyan,.halo-taskbar-glyph.cyan,.halo-window-glyph.cyan{color:var(--blue);background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.4))}
+.halo-app-glyph.slate,.halo-taskbar-glyph.slate,.halo-window-glyph.slate{color:var(--text);background:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,.4))}
+.halo-app-glyph.pink,.halo-taskbar-glyph.pink,.halo-window-glyph.pink{color:var(--violet);background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.4))}
 .halo-widgets{position:absolute;top:30px;right:34px;width:250px;display:grid;gap:10px}
 .halo-clock-widget,.halo-status-widget{border:1px solid var(--h-hairline-strong);border-radius:var(--h-radius-lg);background:var(--h-glass-soft);box-shadow:var(--h-shadow),inset 0 1px 0 var(--h-hairline);backdrop-filter:var(--h-blur);-webkit-backdrop-filter:var(--h-blur);padding:17px}
 .halo-widget-kicker,.halo-widget-heading{font:9px var(--h-font-mono);letter-spacing:.14em;color:var(--h-text-dim)}
@@ -215,26 +215,26 @@
 @media(min-width:1600px) and (min-aspect-ratio:16/9){.halo-install-panel{top:78px;right:28px;width:min(420px,calc(100% - 80px));padding:24px}.halo-install-checks p,.halo-install-instructions{font-size:15px}.halo-install-checks p{padding:14px 0}}
 
 /* Approved lime-on-black reference: terminal sphere on a black void, landscape on desktop, portrait on phones. */
-.halo-wallpaper{background-color:#000;background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-wallpaper.webp');background-size:cover,cover;background-position:center,center;background-repeat:no-repeat}
-@media(max-width:760px) and (orientation:portrait){.halo-wallpaper{background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-portrait.webp');background-size:cover,cover;background-position:center,center}}
-.halo-wallpaper.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-wallpaper.webp')}
-@media(max-width:760px) and (orientation:portrait){.halo-wallpaper.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-portrait.webp');background-size:cover,auto 82%,cover;background-position:center,center,center}}
+.halo-wallpaper{background-color:#000;background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.10),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d);background-size:cover,cover;background-position:center,center;background-repeat:no-repeat}
+@media(max-width:760px) and (orientation:portrait){.halo-wallpaper{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.10),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d);background-size:cover,cover;background-position:center,center}}
+.halo-wallpaper.is-stadium{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d)}
+@media(max-width:760px) and (orientation:portrait){.halo-wallpaper.is-stadium{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d);background-size:cover,cover;background-position:center,center}}
 
 /* Layered glass glyphs: compact supplied MIT SVGs with a restrained, category-colored hover bloom. */
-.halo-glass-icon{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px rgba(4,8,14,.32))}
+.halo-glass-icon{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px rgba(255,255,255,.32))}
 .halo-app-glyph,.halo-taskbar-glyph,.halo-window-glyph,.halo-window-placeholder-icon{--halo-glow:var(--h-hairline);position:relative;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,filter .2s ease}
-.halo-app-glyph.gold,.halo-taskbar-glyph.gold,.halo-window-glyph.gold,.halo-window-placeholder-icon.gold{--halo-glow:rgba(255,200,94,.52)}
-.halo-app-glyph.blue,.halo-taskbar-glyph.blue,.halo-window-glyph.blue,.halo-window-placeholder-icon.blue{--halo-glow:rgba(79,178,255,.55)}
-.halo-app-glyph.amber,.halo-taskbar-glyph.amber,.halo-window-glyph.amber,.halo-window-placeholder-icon.amber{--halo-glow:rgba(255,166,83,.54)}
-.halo-app-glyph.violet,.halo-taskbar-glyph.violet,.halo-window-glyph.violet,.halo-window-placeholder-icon.violet{--halo-glow:rgba(177,126,255,.55)}
-.halo-app-glyph.green,.halo-taskbar-glyph.green,.halo-window-glyph.green,.halo-window-placeholder-icon.green{--halo-glow:rgba(83,221,157,.5)}
-.halo-app-glyph.cyan,.halo-taskbar-glyph.cyan,.halo-window-glyph.cyan,.halo-window-placeholder-icon.cyan{--halo-glow:rgba(69,220,229,.52)}
-.halo-app-glyph.slate,.halo-taskbar-glyph.slate,.halo-window-glyph.slate,.halo-window-placeholder-icon.slate{--halo-glow:rgba(173,201,236,.42)}
-.halo-app-glyph.pink,.halo-taskbar-glyph.pink,.halo-window-glyph.pink,.halo-window-placeholder-icon.pink{--halo-glow:rgba(255,103,191,.52)}
+.halo-app-glyph.gold,.halo-taskbar-glyph.gold,.halo-window-glyph.gold,.halo-window-placeholder-icon.gold{--halo-glow:rgba(255,255,255,.52)}
+.halo-app-glyph.blue,.halo-taskbar-glyph.blue,.halo-window-glyph.blue,.halo-window-placeholder-icon.blue{--halo-glow:rgba(255,255,255,.55)}
+.halo-app-glyph.amber,.halo-taskbar-glyph.amber,.halo-window-glyph.amber,.halo-window-placeholder-icon.amber{--halo-glow:rgba(255,255,255,.54)}
+.halo-app-glyph.violet,.halo-taskbar-glyph.violet,.halo-window-glyph.violet,.halo-window-placeholder-icon.violet{--halo-glow:rgba(255,255,255,.55)}
+.halo-app-glyph.green,.halo-taskbar-glyph.green,.halo-window-glyph.green,.halo-window-placeholder-icon.green{--halo-glow:rgba(255,255,255,.5)}
+.halo-app-glyph.cyan,.halo-taskbar-glyph.cyan,.halo-window-glyph.cyan,.halo-window-placeholder-icon.cyan{--halo-glow:rgba(255,255,255,.52)}
+.halo-app-glyph.slate,.halo-taskbar-glyph.slate,.halo-window-glyph.slate,.halo-window-placeholder-icon.slate{--halo-glow:rgba(255,255,255,.42)}
+.halo-app-glyph.pink,.halo-taskbar-glyph.pink,.halo-window-glyph.pink,.halo-window-placeholder-icon.pink{--halo-glow:rgba(255,255,255,.52)}
 .halo-window-glyph .halo-glass-icon{width:100%;height:100%}
 .halo-window-placeholder-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--h-hairline);border-radius:var(--h-radius-md);background:var(--h-hairline)}
 .halo-window-placeholder-icon .halo-glass-icon{width:100%;height:100%}
-.halo-start-home-icon{width:26px;height:26px;filter:drop-shadow(0 2px 3px rgba(4,8,14,.3))}
+.halo-start-home-icon{width:26px;height:26px;filter:drop-shadow(0 2px 3px rgba(255,255,255,.3))}
 .halo-browser-guidance{margin-top:20px;padding:16px;border:1px solid var(--h-hairline);border-radius:var(--h-radius-md);background:rgba(255,255,255,.055)}
 .halo-browser-status{display:flex;align-items:center;gap:9px;color:var(--green);font-size:12px}.halo-browser-status .halo-live-dot{flex:0 0 6px}
 .halo-browser-guidance>p{margin:12px 0;color:var(--h-text-soft);font-size:12px;line-height:1.6}
@@ -269,7 +269,7 @@
 .halo-gallery img{display:block;width:100%;height:120px;object-fit:cover}
 .halo-gallery figcaption{padding:7px 9px;font-size:9px;color:var(--h-text-dim)}
 .halo-settings-preview select,.halo-settings-preview input[type=checkbox]{background:var(--h-hairline);color:var(--h-white);border:1px solid var(--h-hairline);border-radius:var(--h-radius-sm);padding:3px 6px;font-size:10px}
-.halo-wallpaper.is-portrait{background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.34)),url('/assets/halo-lime-portrait.webp');background-size:cover,cover;background-position:center,center}
-.halo-wallpaper.is-portrait.is-stadium{background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.48)),url('/assets/halo-stadium-portrait.webp')}
+.halo-wallpaper.is-portrait{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.10),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d);background-size:cover,cover;background-position:center,center}
+.halo-wallpaper.is-portrait.is-stadium{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d)}
 .halo-reduce-motion *{animation:none!important;transition:none!important}
 @media(max-width:760px){.halo-gallery{grid-template-columns:1fr}}
