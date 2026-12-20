@@ -343,6 +343,14 @@ export async function runAllTests() {
     assert.equal(JSON.parse(res.body).data.workspaceId, 'w_dev');
   });
 
+  await checkAsync('production project API fails closed without an authentication adapter', async () => {
+    const productionBoundaryHandler = createRequestHandler(runtime, { requireTrustedProjectAuth: true });
+    const res = makeResponse();
+    await productionBoundaryHandler(makeRequest('GET', '/api/projects'), res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(JSON.parse(res.body).error.code, 'PROJECT_AUTHENTICATOR_UNAVAILABLE');
+  });
+
   await checkAsync('project API rejects missing authenticated identity', async () => {
     const unauthenticatedHandler = createRequestHandler(runtime, { authenticateRequest: async () => null });
     const res = makeResponse();
