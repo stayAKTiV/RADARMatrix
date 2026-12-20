@@ -57,7 +57,7 @@ resource "oci_core_subnet" "matrix" {
   cidr_block                 = var.subnet_cidr
   route_table_id             = oci_core_route_table.matrix.id
   security_list_ids          = [oci_core_security_list.matrix.id]
-  prohibit_public_ip_on_vnic = true
+  prohibit_public_ip_on_vnic = false
   dns_label                  = "matrix"
 }
 
@@ -74,7 +74,7 @@ resource "oci_core_instance" "matrix" {
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.matrix.id
-    assign_public_ip = false
+    assign_public_ip = true
     hostname_label   = "radarmatrix"
   }
 
@@ -85,8 +85,7 @@ resource "oci_core_instance" "matrix" {
   }
 
   metadata = {
-    ssh_authorized_keys = var.ssh_public_key
-    user_data = base64encode(file("${path.module}/cloud-init.yaml"))
+    user_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", { ssh_public_key = var.ssh_public_key }))
   }
 
   preserve_boot_volume = true
