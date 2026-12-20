@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars locally. Never commit real OCIDs, keys or private key material.
+tenancy_ocid          = "ocid1.tenancy.oc1..REPLACE"
+user_ocid             = "ocid1.user.oc1..REPLACE"
+fingerprint           = "REPLACE"
+private_key_path      = "~/.oci/oci_api_key.pem"
+region                = "REPLACE_WITH_HOME_REGION"
+compartment_ocid      = "ocid1.compartment.oc1..REPLACE"
+ubuntu_arm64_image_ocid = "ocid1.image.oc1..REPLACE_WITH_UBUNTU_24_04_ARM64"
+ssh_public_key        = "ssh-ed25519 REPLACE_WITH_PUBLIC_KEY"
