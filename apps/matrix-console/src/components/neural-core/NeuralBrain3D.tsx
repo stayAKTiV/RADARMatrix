@@ -20,6 +20,7 @@ type NeuralBrain3DProps = {
   autoRotationSpeed?: number;
   pulseEnabled?: boolean;
   pulseSpeed?: number;
+  pulseInterval?: number;
   backgroundParticleCount?: number;
   className?: string;
 };
@@ -313,7 +314,7 @@ export default function NeuralBrain3D({
       nodeGeometry.dispose();
       starGeometry.dispose();
       pulseGeometry.dispose();
-      (surface.material as THREE.Material).dispose();
+      surface.material.dispose();
       fibres.material.dispose();
       nodes.material.dispose();
       stars.material.dispose();
