@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import NeuralBrain from './components/neural-core/NeuralBrainCore';
+import NeuralBrain from './components/neural-core/NeuralBrain3D';
 import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
 import { neuralNodeLayout } from './components/neural-core/NeuralNodeRegistry';
 import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry';
