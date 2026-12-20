@@ -263,6 +263,16 @@ function App() {
 }
 
 
+/** Shared neural environment behind the IDE, using the same renderer and tokens as Matrix home and Halo OS. */
+function MatrixIDEWorkspace({ onExit }: { onExit: () => void }) {
+  return <div className="matrix-ide-stage">
+    <div className="matrix-ide-brain" aria-hidden="true">
+      <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
+    </div>
+    <MatrixIDE onExit={onExit} />
+  </div>;
+}
+
 /** A restrained local contour label and region description shown after the first tap.
  *  A second activation enters the region; labels stay local to the selected node. */
 function NeuralRegionFocus({ screen }: { screen: Screen }) {
