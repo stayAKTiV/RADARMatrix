@@ -38,7 +38,7 @@ Review every resource and confirm the shape, memory, image, home region, compart
 
 ## Access and next implementation
 
-The VM is intentionally created without a public IP and with no ingress rules. It is not remotely reachable immediately after provisioning. The next secure step is to attach a private access method (for example an owner-controlled Tailscale network or outbound Cloudflare Tunnel) and verify the Matrix TOTP gateway before routing desktop or IDE traffic.
+The VM receives an ephemeral public IP for outbound connectivity, but it has no ingress security-list rules and UFW denies inbound traffic. It is not remotely reachable through SSH or application ports by default. Use OCI browser-based serial console/Cloud Shell for bootstrap, then establish an outbound Cloudflare Tunnel or owner-controlled private overlay and verify the Matrix TOTP gateway before routing desktop or IDE traffic.
 
 Do not add a broad public SSH rule to make initial setup convenient. If bootstrap requires SSH, add a temporary rule limited to the operator's current public IP, use key-only authentication, and remove it once the private route is working.
 
