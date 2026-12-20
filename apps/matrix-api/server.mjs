@@ -260,7 +260,12 @@ const server = createServer(async (request, response) => {
       return;
     }
     prior.count += 1; loginAttempts.set(ip, prior);
-    const body = await readJson(request);
+    let body;
+    try { body = await readJson(request); }
+    catch {
+      sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } });
+      return;
+    }
     const token = authenticator.createSession(body.code);
     if (!token) {
       sendJson(request, response, authenticator.configured ? 401 : 503, { success: false, error: { code: authenticator.configured ? 'INVALID_TOTP' : 'AUTH_NOT_CONFIGURED', message: authenticator.configured ? 'The authenticator code is incorrect or expired.' : 'Administrator TOTP and session secrets must be configured on the server.' } });
