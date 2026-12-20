@@ -1,12 +1,15 @@
 name: Rebuild Matrix Console bundle
 
-# Manual, owner-triggered rebuild of the committed Matrix Console dist bundle.
-# The bundle is generated output (apps/matrix-console/dist is gitignored but
-# tracked); this workflow rebuilds it from source and commits the result so the
-# committed artifact matches the source tree. No deploy, no production target.
+# Rebuilds the committed Matrix Console dist bundle from source and commits the
+# result so the committed artifact matches the source tree. Triggered manually
+# (workflow_dispatch) or by pushing the marker file .github/rebuild-console-bundle.
+# No deploy, no production target.
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/rebuild-console-bundle'
 
 permissions:
   contents: write
