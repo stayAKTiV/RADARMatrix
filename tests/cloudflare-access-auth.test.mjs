@@ -43,8 +43,8 @@ export async function runAllTests() {
   let passed = 0;
   let failed = 0;
   async function check(name, fn) {
-    try { await fn(); passed++; console.log(`  ✓ ${name}`); }
-    catch (error) { failed++; console.error(`  ✗ ${name}: ${error.message}`); }
+    try { await fn(); passed++; console.log(`  \u2713 ${name}`); }
+    catch (error) { failed++; console.error(`  \u2717 ${name}: ${error.message}`); }
   }
 
   await check('valid Cloudflare Access JWT resolves trusted identity and server-side permissions', async () => {
@@ -86,7 +86,18 @@ export async function runAllTests() {
 
   await check('tampered JWT signature is rejected', async () => {
     const authenticate = makeAuthenticator();
-    const token = makeToken().replace(/.$/, 'x');
+    // Tamper a character in the MIDDLE of the signature segment. Flipping the
+    // final base64url character is unreliable: it can change only padding bits
+    // and decode to the same signature bytes (and a fixed literal replacement
+    // is a no-op whenever the signature already ends in that character).
+    const original = makeToken();
+    const parts = original.split('.');
+    const sig = parts[2];
+    const index = Math.floor(sig.length / 2);
+    const replacement = sig[index] === 'A' ? 'B' : 'A';
+    parts[2] = sig.slice(0, index) + replacement + sig.slice(index + 1);
+    const token = parts.join('.');
+    assert.notEqual(token, original);
     await assert.rejects(() => authenticate(makeRequest(token)), /ACCESS_SIGNATURE_INVALID/);
   });
 
