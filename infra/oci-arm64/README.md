@@ -6,9 +6,9 @@ This Terraform configuration defines the initial private ARM64 VM target for RAD
 
 - Target shape is fixed at `VM.Standard.A1.Flex`, 2 OCPUs and 12 GB RAM.
 - This is intended to fit OCI's documented Always Free A1 allowance; confirm the Always Free eligibility badge and current account usage in the OCI Console before applying.
-- It creates a VCN, Internet Gateway, route table, subnet with no public IP assignment, and a security list with **no ingress rules**.
+- It creates a VCN, Internet Gateway, route table, subnet with an ephemeral public IP for outbound-only connectivity, and a security list with **no ingress rules**.
 - It does not create a public desktop, public SSH endpoint, public database, or public MCP endpoint.
-- It creates a VM without a public IP. This is intentionally inaccessible from the public Internet until an owner-controlled private access route is configured.
+- It assigns an ephemeral public IP for outbound package downloads and an outbound private tunnel. The security list has no ingress rules and the host firewall denies inbound traffic, so application ports are not reachable directly from the Internet.
 - The first availability domain is selected automatically. If A1 capacity is unavailable there, choose a different domain explicitly after checking the tenancy.
 - The Ubuntu ARM64 image OCID is region-specific. Select an Ubuntu 24.04 ARM64 image labelled Always Free eligible in the OCI Console.
 - Review the plan and resource limits before applying. Terraform state contains infrastructure metadata and must be stored securely.
