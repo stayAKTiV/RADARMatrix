@@ -139,6 +139,7 @@ import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mj
 import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 import { runAllTests as runProjectCatalogueTests } from "./project-catalogue.test.mjs";
 import { runAllTests as runProjectIntelligenceTests } from "./project-intelligence.test.mjs";
+import { runAllTests as runGitHubProjectHealthTests } from "./github-project-health.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -210,6 +211,7 @@ const suites = [
   { name: "▶ Tutoring Fetch + Founder Source Command Tests (SSRF-guarded fetching, founder command, D1 ingestion)", run: runTutoringFetchTests },
   { name: "▶ REM Project Catalogue Tests (canonical inventory, repository provenance, honest delivery states)", run: runProjectCatalogueTests },
   { name: "▶ Project Intelligence Tests (read-only service, evidence gating, agent coverage, Control Centre API)", run: runProjectIntelligenceTests },
+  { name: "▶ GitHub Project Health Tests (delegated read-only repository inspection, fail-closed authority)", run: runGitHubProjectHealthTests },
 ];
 
 const results = [];
