@@ -1,0 +1,20 @@
+.matrix-auth{position:fixed;inset:0;display:grid;place-items:center;min-height:100svh;padding:22px;background:#050505;color:#f2f2f0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto}
+.matrix-auth-card{width:min(420px,100%);padding:clamp(22px,5vw,38px);border:1px solid #292929;background:#0b0b0b;box-shadow:0 24px 90px #000}
+.matrix-auth-mark{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;letter-spacing:.15em}
+.matrix-auth-mark>span:last-child{color:#31d158}
+.matrix-auth-terminal{display:grid;place-items:center;width:30px;height:30px;border:1px solid #31d158;color:#31d158;font-size:16px;letter-spacing:-.08em}
+.matrix-auth-kicker{margin:22px 0 9px;color:#777;font-size:9px;letter-spacing:.16em}
+.matrix-auth-card h1{font-size:clamp(25px,7vw,34px);line-height:1.1;letter-spacing:-.05em}
+.matrix-auth-card form{display:grid;gap:10px;margin-top:26px}
+.matrix-auth-card label{color:#aaa;font-size:11px}
+.matrix-auth-card input{width:100%;min-height:52px;padding:12px;border:1px solid #343434;border-radius:2px;background:#050505;color:#fff;font:600 22px ui-monospace,monospace;letter-spacing:.28em;text-align:center;outline:none;font-size:22px}
+.matrix-auth-card input:focus{border-color:#31d158;box-shadow:0 0 0 2px #31d15822}
+.matrix-auth-card form p,.matrix-auth-message p{margin:0;color:#888;font-size:10px;line-height:1.6}
+.matrix-auth-card form button{min-height:46px;margin-top:7px;border:1px solid #31d158;background:#31d158;color:#050505;font:700 10px ui-monospace,monospace;letter-spacing:.12em}
+.matrix-auth-card form button:disabled{opacity:.45}
+.matrix-auth-message{margin-top:24px;padding:13px;border:1px solid #5c4a27;background:#1a160e}
+.matrix-auth-message strong{display:block;margin-bottom:7px;font-size:11px}
+.matrix-auth-message code{color:#ddd}
+.matrix-auth-error{color:#ff8e8e!important}
+.matrix-auth-foot{display:block;margin-top:28px;color:#666;font-size:9px;letter-spacing:.05em}
+.matrix-auth-lock{position:fixed;top:62px;right:16px;z-index:20;padding:7px 10px;border:1px solid #444;background:#080808;color:#bbb;font:9px ui-monospace,monospace;letter-spacing:.1em}
