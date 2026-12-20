@@ -45,7 +45,7 @@ export const neuralNodeLayout: Record<NeuralScreenId, NeuralNodeLayout> = {
     x: 70,
     y: 20,
     route: '/chat',
-    description: 'Conversation surface with plan preview (demo, model offline)',
+    description: 'Grounded conversation with live model and plan preview',
     availability: 'implemented',
   },
   agents: {
@@ -59,21 +59,21 @@ export const neuralNodeLayout: Record<NeuralScreenId, NeuralNodeLayout> = {
     x: 88,
     y: 55,
     route: '/skills',
-    description: 'Local skill registry catalog',
+    description: 'Skill registry, manifest integrity and the full radar-vibe-queue pack',
     availability: 'implemented',
   },
   knowledge: {
     x: 79,
     y: 74,
     route: '/knowledge',
-    description: 'Workspace context and decision records (not persisted)',
+    description: 'Knowledge cues the model is grounded in',
     availability: 'implemented',
   },
   tasks: {
     x: 61,
     y: 85,
     route: '/tasks',
-    description: 'Demo task records with planning and approval gates',
+    description: 'Planning, approval and execution states',
     availability: 'implemented',
   },
   ide: {
@@ -87,7 +87,7 @@ export const neuralNodeLayout: Record<NeuralScreenId, NeuralNodeLayout> = {
     x: 21,
     y: 74,
     route: '/connections',
-    description: 'Provider connection status (read-only view)',
+    description: 'Integration catalogue and live connector checks',
     availability: 'implemented',
   },
   operator: {

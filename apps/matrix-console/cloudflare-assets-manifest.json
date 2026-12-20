@@ -23,14 +23,14 @@
       "size": 300970
     },
     {
-      "path": "/assets/index-i3VQojtJ.css",
-      "hash": "787a8d5514be49a898809ae59336b0ec",
-      "size": 61040
+      "path": "/assets/index-CDQw6FoQ.css",
+      "hash": "d2b5d69a1962db1d65b0045175a282fb",
+      "size": 61389
     },
     {
-      "path": "/assets/index-VH_KgSAC.js",
-      "hash": "b77bd096980c068e5117ff9da56b1a50",
-      "size": 546105
+      "path": "/assets/index-DrnFys39.js",
+      "hash": "387771a2d6c036788bfa09c886865c46",
+      "size": 546690
     },
     {
       "path": "/assets/MatrixIDE-CpBMCcfM.css",
@@ -38,8 +38,8 @@
       "size": 13847
     },
     {
-      "path": "/assets/MatrixIDE-Hs-pOFIz.js",
-      "hash": "9bb1fed1a0362d3130c9cb732042b2eb",
+      "path": "/assets/MatrixIDE-D_H5OpOv.js",
+      "hash": "aec23f38226d1e05e63210943ceb0c07",
       "size": 31485
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "path": "/index.html",
-      "hash": "ef3f4357e80aeebed5e9d2b9589abb88",
+      "hash": "8f514c5ea0919779baa7ca2cd80e9820",
       "size": 1018
     },
     {
@@ -94,7 +94,7 @@
     },
     {
       "path": "/sw.js",
-      "hash": "f530587a123440cc0a888562df29dff5",
+      "hash": "d8bf312ed610a0e5f9e9f668cabcdaaa",
       "size": 3968
     },
     {
@@ -120,20 +120,20 @@
       "hash": "d220451e1212c9bec8f4cf5d6c69302d",
       "size": 300970
     },
-    "/assets/index-i3VQojtJ.css": {
-      "hash": "787a8d5514be49a898809ae59336b0ec",
-      "size": 61040
+    "/assets/index-CDQw6FoQ.css": {
+      "hash": "d2b5d69a1962db1d65b0045175a282fb",
+      "size": 61389
     },
-    "/assets/index-VH_KgSAC.js": {
-      "hash": "b77bd096980c068e5117ff9da56b1a50",
-      "size": 546105
+    "/assets/index-DrnFys39.js": {
+      "hash": "387771a2d6c036788bfa09c886865c46",
+      "size": 546690
     },
     "/assets/MatrixIDE-CpBMCcfM.css": {
       "hash": "467b1c24ee3ea07d1a1dd870b991012d",
       "size": 13847
     },
-    "/assets/MatrixIDE-Hs-pOFIz.js": {
-      "hash": "9bb1fed1a0362d3130c9cb732042b2eb",
+    "/assets/MatrixIDE-D_H5OpOv.js": {
+      "hash": "aec23f38226d1e05e63210943ceb0c07",
       "size": 31485
     },
     "/assets/vendor-codemirror-core-Cg5tkGpy.js": {
@@ -161,7 +161,7 @@
       "size": 35297
     },
     "/index.html": {
-      "hash": "ef3f4357e80aeebed5e9d2b9589abb88",
+      "hash": "8f514c5ea0919779baa7ca2cd80e9820",
       "size": 1018
     },
     "/manifest.webmanifest": {
@@ -177,7 +177,7 @@
       "size": 1218
     },
     "/sw.js": {
-      "hash": "f530587a123440cc0a888562df29dff5",
+      "hash": "d8bf312ed610a0e5f9e9f668cabcdaaa",
       "size": 3968
     },
     "/THIRD-PARTY-NOTICES.txt": {

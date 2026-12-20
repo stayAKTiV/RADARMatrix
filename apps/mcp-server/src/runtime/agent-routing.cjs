@@ -140,6 +140,7 @@ function planTask(goal, category) {
   const selected = primary
     ? candidates
       .filter((candidate, index) => index === 0 || candidate.matches.length >= Math.max(1, Math.ceil(primary.matches.length / 2)))
+      .filter((candidate, index, list) => list.findIndex((c) => c.route.agentId === candidate.route.agentId) === index)
       .slice(0, registry.limits.maxSpecialists)
     : [];
   const coordinator = publicAgent(agentsById.get('radar_orchestrator'));

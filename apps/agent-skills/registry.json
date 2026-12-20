@@ -165,7 +165,9 @@
         "universal-agent-architect",
         "agent-continuation"
       ],
-      "categories": [],
+      "categories": [
+        "agent_continuation"
+      ],
       "coordinator": true,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -179,7 +181,10 @@
         "radar-meta"
       ],
       "categories": [
-        "radar_social"
+        "radar_social",
+        "radarmeta_following_hygiene",
+        "radarmeta_intelligence_modes",
+        "radarmeta_monitoring_cycle"
       ],
       "coordinator": false,
       "accessMode": "plan_only",
@@ -213,7 +218,8 @@
         "code-language"
       ],
       "categories": [
-        "application_engineering"
+        "application_engineering",
+        "code_language"
       ],
       "coordinator": false,
       "accessMode": "plan_only",
@@ -228,6 +234,8 @@
         "web-development"
       ],
       "categories": [
+        "immersive_image_animation",
+        "radar_release_portal",
         "web_development"
       ],
       "coordinator": false,
@@ -453,6 +461,106 @@
         "typescript",
         "node.js",
         "refactor"
+      ]
+    },
+    {
+      "category": "radarmeta_monitoring_cycle",
+      "agentId": "radar_social_intelligence",
+      "label": "RADARMeta monitoring cycle",
+      "priority": 28,
+      "keywords": [
+        "monitoring cycle",
+        "monitor account",
+        "weekly review",
+        "performance review",
+        "account review",
+        "reporting cycle"
+      ]
+    },
+    {
+      "category": "radarmeta_following_hygiene",
+      "agentId": "radar_social_intelligence",
+      "label": "RADARMeta following hygiene",
+      "priority": 27,
+      "keywords": [
+        "following hygiene",
+        "followers audit",
+        "following list",
+        "unfollow",
+        "clean up following",
+        "account hygiene"
+      ]
+    },
+    {
+      "category": "radarmeta_intelligence_modes",
+      "agentId": "radar_social_intelligence",
+      "label": "RADARMeta intelligence modes",
+      "priority": 26,
+      "keywords": [
+        "intelligence mode",
+        "signal report",
+        "trend report",
+        "audience insight",
+        "content intelligence",
+        "social listening"
+      ]
+    },
+    {
+      "category": "radar_release_portal",
+      "agentId": "web_engineer",
+      "label": "RADAR release portal",
+      "priority": 25,
+      "keywords": [
+        "release portal",
+        "release page",
+        "music release",
+        "drop page",
+        "pre-save",
+        "release announcement"
+      ]
+    },
+    {
+      "category": "agent_continuation",
+      "agentId": "radar_orchestrator",
+      "label": "Agent continuation / handoff",
+      "priority": 24,
+      "keywords": [
+        "handoff",
+        "continue work",
+        "resume task",
+        "agent continuation",
+        "pick up where",
+        "session handoff"
+      ]
+    },
+    {
+      "category": "code_language",
+      "agentId": "application_engineer",
+      "label": "Code and language engineering",
+      "priority": 23,
+      "keywords": [
+        "migration",
+        "language version",
+        "typescript",
+        "unicode",
+        "concurrency",
+        "semantics",
+        "port code",
+        "translate code"
+      ]
+    },
+    {
+      "category": "immersive_image_animation",
+      "agentId": "web_engineer",
+      "label": "Immersive image animation",
+      "priority": 22,
+      "keywords": [
+        "animate image",
+        "image to video",
+        "immersion loop",
+        "animate still",
+        "motion loop",
+        "bring image to life"
       ]
     }
   ],
