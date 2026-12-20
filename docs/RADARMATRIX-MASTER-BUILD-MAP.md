@@ -358,3 +358,26 @@ A provider may be connected but not authorized for a requested action. A feature
 ---
 
 **Master direction:** RADARMatrix should become the reliable operating brain of REM: one verified picture of the organisation, a specialist workforce that can reason and prepare work, secure connectors to the systems that matter, and an approval-aware execution layer that can carry approved work through to verified completion.
+
+---
+
+## 9. Project Intelligence layer (added 2026-12-20, commit 34b388d5)
+
+**Status: IMPLEMENTED + TESTED (local, Node 22.18.0); CI-VERIFIED on 34b388d5.**
+
+- `apps/mcp-server/src/runtime/project-intelligence.cjs` — read-only service over the
+  canonical project catalogue: list, get, search (name/domain/classification/repository),
+  relationship resolution (agents, skills, integrations), integrity issue detection
+  (duplicate repository bindings, invalid references, stale/unverified records),
+  evidence-gated delivery states, project→agent assignments, routing with escalation,
+  and a health report that never fabricates GitHub state.
+- `apps/brand-studio/server.mjs` — read-only `/api/projects*` routes; mutations rejected
+  with 405, cross-workspace access rejected with 403.
+- `apps/matrix-console/src/ProjectExplorer.tsx` — Project Explorer backed by the live
+  API only; 11-state vocabulary (DEMO, LOCAL, PLANNED, IMPLEMENTED, TESTED, CONNECTED,
+  AUTHORIZED, DEPLOYED, VERIFIED, BLOCKED, UNKNOWN).
+- `tests/project-intelligence.test.mjs` — 26 checks; registered in the test runner.
+
+**Still PLANNED:** wiring the GitHub read-only adapter into `/api/projects/:id/health`
+for live repository metadata, branches, commits, PRs, issues, workflow runs, releases
+and dependencies; per-project agent assignment records in the catalogue.
