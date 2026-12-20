@@ -25,15 +25,21 @@
  */
 
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, readdirSync, createReadStream, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { isAuthConfigured, verifyTotp, createSessionToken, verifySessionToken, sessionCookie, clearSessionCookie, sessionFromCookie } from './auth.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
 const skillsRoot = resolve(repoRoot, 'apps/agent-skills');
+const consoleDistRoot = resolve(repoRoot, 'apps/matrix-console/dist');
+const totpSecret = process.env.RADARMATRIX_TOTP_SECRET || '';
+const sessionSecret = process.env.RADARMATRIX_SESSION_SECRET || '';
+const authConfigured = isAuthConfigured({ totpSecret, sessionSecret });
+const loginAttempts = new Map();
 
 const eco = require('../mcp-server/src/runtime/agent-ecosystem.cjs');
 const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
@@ -88,8 +94,81 @@ async function invokeVerifiedModel(messages, maxTokens = 700) {
 const port = Number(process.env.PORT || 4180);
 const host = process.env.HOST || '0.0.0.0';
 const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
-const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
+
+function authenticated(request) {
+  const token = sessionFromCookie(request.headers.cookie || '');
+  return authConfigured && verifySessionToken(token, sessionSecret);
+}
+
+function clientAddress(request) {
+  return request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
+}
+
+function serveConsole(request, response, pathname) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { allow: 'GET, HEAD' });
+    response.end();
+    return;
+  }
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    response.writeHead(400);
+    response.end('Bad path');
+    return;
+  }
+  if (decoded.includes('\\0') || decoded.split('/').includes('..')) {
+    response.writeHead(400);
+    response.end('Bad path');
+    return;
+  }
+  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\\/+/, '');
+  let target = resolve(consoleDistRoot, relative);
+  if (!target.startsWith(`${consoleDistRoot}/`)) {
+    response.writeHead(400);
+    response.end('Bad path');
+    return;
+  }
+  if (!existsSync(target) || !statSync(target).isFile()) {
+    if (!(request.headers.accept || '').includes('text/html')) {
+      response.writeHead(404);
+      response.end('Not found');
+      return;
+    }
+    target = resolve(consoleDistRoot, 'index.html');
+  }
+  if (!existsSync(target)) {
+    response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    response.end('RADARMatrix console build is not present. Build apps/matrix-console before starting the API server.');
+    return;
+  }
+  const extension = target.split('.').pop()?.toLowerCase() || '';
+  const contentTypes = {
+    html: 'text/html; charset=utf-8',
+    js: 'text/javascript; charset=utf-8',
+    css: 'text/css; charset=utf-8',
+    svg: 'image/svg+xml',
+    png: 'image/png',
+    ico: 'image/x-icon',
+    webmanifest: 'application/manifest+json',
+    json: 'application/json; charset=utf-8',
+    woff: 'font/woff',
+    woff2: 'font/woff2',
+  };
+  const isHtml = extension === 'html';
+  response.writeHead(200, {
+    'content-type': contentTypes[extension] || 'application/octet-stream',
+    'cache-control': isHtml ? 'no-store' : 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  if (request.method === 'HEAD') response.end();
+  else createReadStream(target).pipe(response);
+}
 
 function readJsonFile(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -232,11 +311,58 @@ const server = createServer(async (request, response) => {
   }
 
   if (!url.pathname.startsWith('/api/')) {
-    sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'Matrix API: use /api/*' } });
+    serveConsole(request, response, url.pathname);
     return;
   }
 
   try {
+    if (request.method === 'GET' && url.pathname === '/api/auth/status') {
+      sendJson(request, response, 200, {
+        success: true,
+        data: { configured: authConfigured, authenticated: authenticated(request) },
+      });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/auth/login') {
+      if (!authConfigured) {
+        sendJson(request, response, 503, { success: false, error: { code: 'AUTH_NOT_CONFIGURED', message: 'Google Authenticator is not configured on the API host.' } });
+        return;
+      }
+      const address = clientAddress(request);
+      const now = Date.now();
+      const record = loginAttempts.get(address) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+      if (record.resetAt <= now) { record.count = 0; record.resetAt = now + 15 * 60 * 1000; }
+      if (record.count >= 8) {
+        sendJson(request, response, 429, { success: false, error: { code: 'LOGIN_RATE_LIMITED', message: 'Too many attempts. Wait 15 minutes and try again.' } });
+        return;
+      }
+      const body = await readJson(request);
+      if (!verifyTotp(body.code, totpSecret)) {
+        record.count += 1;
+        loginAttempts.set(address, record);
+        sendJson(request, response, 401, { success: false, error: { code: 'INVALID_AUTHENTICATOR_CODE', message: 'That six-digit code is invalid or has expired.' } });
+        return;
+      }
+      loginAttempts.delete(address);
+      const token = createSessionToken(sessionSecret);
+      const secure = process.env.NODE_ENV === 'production' || request.headers['x-forwarded-proto'] === 'https';
+      response.setHeader('set-cookie', sessionCookie(token, { secure }));
+      sendJson(request, response, 200, { success: true, data: { authenticated: true, expiresIn: 43200 } });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/auth/logout') {
+      const secure = process.env.NODE_ENV === 'production' || request.headers['x-forwarded-proto'] === 'https';
+      response.setHeader('set-cookie', clearSessionCookie({ secure }));
+      sendJson(request, response, 200, { success: true, data: { authenticated: false } });
+      return;
+    }
+
+    if (url.pathname !== '/api/health' && !authenticated(request)) {
+      sendJson(request, response, 401, { success: false, error: { code: 'AUTHENTICATION_REQUIRED', message: 'Unlock RADARMatrix with your Google Authenticator code.' } });
+      return;
+    }
     if (request.method === 'GET' && url.pathname === '/api/health') {
       sendJson(request, response, 200, {
         success: true,
@@ -247,6 +373,7 @@ const server = createServer(async (request, response) => {
           memoryError,
           model: 'keyless-catalog',
           mutations_paused: true,
+          authentication: authConfigured ? 'configured' : 'not_configured',
         },
       });
       return;
