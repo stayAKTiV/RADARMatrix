@@ -235,7 +235,7 @@ function App() {
 
     {activeScreen === null && <NeuralHomeStatus live={live} />}
 
-    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} onEnter={() => go(focusedScreen)} />}
+    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
 
     {current && <NeuralModulePanel
       title={current.label}
@@ -265,7 +265,7 @@ function App() {
 
 /** A restrained local contour label and region description shown after the first tap.
  *  A second activation enters the region; labels stay local to the selected node. */
-function NeuralRegionFocus({ screen, onEnter }: { screen: Screen; onEnter: () => void }) {
+function NeuralRegionFocus({ screen }: { screen: Screen }) {
   const item = nav.find((entry) => entry.id === screen)!;
   const layout = neuralNodeLayout[screen];
   const x = layout.x;
@@ -278,7 +278,7 @@ function NeuralRegionFocus({ screen, onEnter }: { screen: Screen; onEnter: () =>
     <div className="neural-region-tooltip">
       <strong>{item.label}</strong>
       <p>{layout.description}</p>
-      <button type="button" onClick={onEnter}>ENTER REGION <span>↗</span></button>
+      <small>SELECT THIS REGION AGAIN TO ENTER</small>
     </div>
   </div>;
 }
