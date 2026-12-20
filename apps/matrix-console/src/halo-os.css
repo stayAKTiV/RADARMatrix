@@ -274,3 +274,8 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-wallpaper.is-portrait.is-stadium{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,#050505,#0d0d0d)}
 .halo-reduce-motion *{animation:none!important;transition:none!important}
 @media(max-width:760px){.halo-gallery{grid-template-columns:1fr}}
+
+/* Device-fixed Halo viewport; scroll stays inside the active window, not the page. */
+.halo-shell{height:100dvh;min-height:0;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+.halo-window-content,.halo-start-panel,.halo-quick-panel,.halo-install-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){.halo-window{max-height:calc(100% - 112px);overflow:hidden}.halo-window-content{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.halo-search input,.halo-settings-preview input,.halo-settings-preview select,.halo-quick-panel input{font-size:16px!important}.halo-taskbar{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 16px)}}
