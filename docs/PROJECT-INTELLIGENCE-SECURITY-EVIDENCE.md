@@ -1,0 +1,83 @@
+# Project Intelligence Security and Evidence Contract
+
+**Scope:** RADARMatrix Project Intelligence and Project Explorer.
+**Current implementation:** feature branch `feat/instagram-remradar-readonly-pilot`.
+**Release state:** not merged and not production deployed.
+
+## Project API authentication boundary
+
+The Project Intelligence HTTP routes are read-only. In production they fail closed unless the server composition supplies a trusted `authenticateRequest(request)` adapter.
+
+The adapter must return a verified context with:
+
+```js
+{
+  caller_id: "stable authenticated subject",
+  workspace_id: "workspace resolved from verified membership",
+  permissions: ["projects:read"]
+}
+```
+
+The adapter must validate the actual authentication credential (including signature, issuer, audience, expiry and applicable not-before claims), resolve the caller's workspace membership, and derive permissions from trusted server-side authorization data. It must not accept caller identity, workspace or permissions from request headers or body fields.
+
+The project API enforces:
+- a non-empty authenticated caller and workspace;
+- explicit `projects:read` permission (or a trusted wildcard permission);
+- equality between the authenticated workspace and the server-configured project workspace;
+- GET-only access; all project mutations return 405.
+
+When no trusted adapter is supplied in production, the project routes return `PROJECT_AUTHENTICATOR_UNAVAILABLE` (503). This is intentional. It is not an OAuth implementation and it does not claim that production authentication is configured.
+
+Development mode retains the existing local identity shim for local tests only. It must never be enabled in production.
+
+## Evidence contract
+
+A delivery-state label is not evidence. A gated state is downgraded to `UNKNOWN` unless at least one evidence record has both a supported evidence kind and the required fields.
+
+Every accepted evidence record also requires a trusted source attestation:
+- `sourceVerified: true`
+- non-empty `verifiedBy`
+- parseable `verifiedAt`
+
+State-specific minimum fields:
+
+| State | Required evidence |
+|---|---|
+| IMPLEMENTED | Repository, 40-character commit SHA and recorded timestamp; or a merged PR with repository, merge commit SHA and merged timestamp |
+| TESTED | CI/test run ID, successful conclusion, exact commit SHA and completion timestamp |
+| CONNECTED | Provider, connected/operational result and check timestamp |
+| DEPLOYED | Environment, successful deployment result, exact commit SHA and deployment timestamp |
+| VERIFIED | Independent verification, passed checks, verifier identity and verification timestamp |
+
+The service performs structural validation. **It does not itself query GitHub, Cloudflare or provider APIs to prove the attestation.** Only a trusted server-side evidence verifier may write `sourceVerified` records. The GitHub read-only adapter is currently a separate, delegated-authority component and is not wired into Project Intelligence. Until that integration is implemented and tested, do not treat catalogue attestation fields as cryptographic proof or claim live upstream verification.
+
+## Integration readiness vocabulary
+
+Project views distinguish:
+- `ADAPTER_NOT_IMPLEMENTED`
+- `ACCESS_DENIED`
+- `AUTHORIZATION_REQUIRED`
+- `CONNECTION_UNKNOWN`
+- `CONNECTION_FAILED`
+- `OPERATIONAL`
+- `UNKNOWN_INTEGRATION`
+
+An integration is operational only when its adapter is implemented, discovery is complete, authorization is verified and connection state is available. Catalogue presence alone never means connected.
+
+## Repository ownership
+
+A repository may legitimately host a primary project plus extension scaffolds, subprojects or documentation/skill homes. Duplicate-binding warnings are raised only when multiple projects claim the same repository as their primary source. Shared non-primary bindings are not treated as accidental duplicates.
+
+## Verification and release boundary
+
+The automated tests cover:
+- trusted identity overriding caller-supplied identity headers;
+- missing identity and missing read permission;
+- cross-workspace denial;
+- production fail-closed behaviour when no trusted authenticator exists;
+- rejection of evidence labels without source attestation;
+- evidence requirements for successful CI and independent verification;
+- integration readiness distinctions;
+- primary repository collision detection.
+
+Passing tests does not constitute production authentication, upstream evidence verification, live GitHub integration, merge approval or deployment approval.
