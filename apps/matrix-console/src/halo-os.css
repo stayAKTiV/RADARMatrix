@@ -279,3 +279,9 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-shell{height:100dvh;min-height:0;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
 .halo-window-content,.halo-start-panel,.halo-quick-panel,.halo-install-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-width:760px){.halo-window{max-height:calc(100% - 112px);overflow:hidden}.halo-window-content{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.halo-search input,.halo-settings-preview input,.halo-settings-preview select,.halo-quick-panel input{font-size:16px!important}.halo-taskbar{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 16px)}}
+
+/* Halo and the Matrix Console share one canonical neural-brain renderer. */
+.halo-brain-backdrop{position:absolute;inset:0;z-index:-1;opacity:.62;overflow:hidden;pointer-events:auto}
+.halo-brain-backdrop>div{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+.halo-brain-backdrop canvas{width:100%!important;height:100%!important;opacity:.9}
+.halo-wallpaper-shade{pointer-events:none}
