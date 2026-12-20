@@ -11,6 +11,13 @@ for (const marker of ['/favicon.png', '/favicon.ico']) {
   if (!html.includes(marker)) throw new Error(`missing favicon reference: ${marker}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
+const iconRegistry = readFileSync(join(root, 'src/design/radar-icons.tsx'), 'utf8');
+const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+if (!packageJson.dependencies['@hugeicons/react'] || !packageJson.dependencies['@hugeicons/core-free-icons']) throw new Error('Hugeicons dependencies missing');
+for (const marker of ['Home01Icon', 'UserIcon', 'SearchIcon', 'Settings01Icon', 'NotificationIcon']) {
+  if (!iconRegistry.includes(marker)) throw new Error(`missing Hugeicons registry entry: ${marker}`);
+}
+if (!source.includes("import { radarIcons } from './design/radar-icons'")) throw new Error('Matrix Console is not using the shared Hugeicons registry');
 for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'DEMO MODE', 'MODEL OFFLINE']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
