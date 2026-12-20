@@ -582,3 +582,33 @@
 .neural-nodes .neural-node:hover span,.neural-nodes .neural-node:focus-visible span,.neural-nodes .neural-node.active span{opacity:1}
 .neural-brain-field:has(~ .neural-nodes .neural-node:hover),.neural-brain-field:has(~ .neural-nodes .neural-node:focus-visible),.neural-brain-field:has(~ .neural-nodes .neural-node.active){filter:brightness(1.16) drop-shadow(0 0 24px rgba(255,255,255,.18));transition:filter 220ms ease}
 @media(max-width:760px){.neural-nodes .neural-node{width:52px;height:52px}.neural-nodes .neural-node span{font-size:8px}.neural-home-metrics span{padding:0 10px}.neural-home-metrics strong{font-size:16px}}
+
+
+/* Region discovery + immersion: the canvas remains mounted as the shared neural
+   environment; the selected application occupies the full viewport. */
+.neural-profile-wrap{position:relative;pointer-events:auto}
+.neural-profile-trigger{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(0,0,0,.42);color:rgba(255,255,255,.72);backdrop-filter:blur(10px)}
+.neural-profile-trigger:hover,.neural-profile-trigger:focus-visible{color:#fff;border-color:rgba(255,255,255,.55)}
+.neural-profile-menu{position:absolute;right:0;top:43px;z-index:8;width:220px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(5,5,5,.94);backdrop-filter:blur(20px);box-shadow:0 18px 55px rgba(0,0,0,.55)}
+.neural-profile-menu small{display:block;padding:3px 7px 9px;color:rgba(255,255,255,.38);font:8px ui-monospace,monospace;letter-spacing:.15em}
+.neural-profile-menu button{display:block;width:100%;padding:9px 7px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:rgba(255,255,255,.78);text-align:left;font-size:11px}
+.neural-profile-menu button:hover,.neural-profile-menu button:focus-visible{color:#fff;background:rgba(255,255,255,.06)}
+.neural-profile-menu p{margin:8px 7px 2px;color:rgba(255,255,255,.32);font-size:9px;line-height:1.5}
+.neural-region-focus{position:absolute;z-index:5;width:1px;height:1px;pointer-events:none}
+.neural-region-contour{position:absolute;width:clamp(150px,18vw,220px);height:auto;left:50%;top:-75px;transform:translateX(-50%);overflow:visible}
+.neural-region-contour text{fill:rgba(255,255,255,.84);font:600 9px 'Telegraf',ui-sans-serif,sans-serif;letter-spacing:2.5px;text-shadow:0 0 12px rgba(255,255,255,.35)}
+.neural-region-tooltip{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:min(230px,68vw);padding:10px 12px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.72);backdrop-filter:blur(12px);box-shadow:0 8px 30px rgba(0,0,0,.38);pointer-events:auto}
+.neural-region-tooltip strong{display:block;color:#fff;font-size:10px;letter-spacing:.04em}
+.neural-region-tooltip p{margin:5px 0 8px;color:rgba(255,255,255,.58);font-size:9px;line-height:1.45}
+.neural-region-tooltip button{border:0;padding:0;background:none;color:rgba(255,255,255,.86);font:8px ui-monospace,monospace;letter-spacing:.12em}
+.neural-region-tooltip button span{padding-left:7px}
+.neural-nodes .neural-node[aria-pressed="true"]{outline:1px solid rgba(255,255,255,.52);outline-offset:-7px;background:radial-gradient(circle,rgba(255,255,255,.24),transparent 72%);box-shadow:0 0 36px rgba(255,255,255,.22),inset 0 0 24px rgba(255,255,255,.16)}
+.neural-brain-field{transform-origin:50% 50%;transition:transform 680ms cubic-bezier(.2,.8,.2,1),filter 420ms ease,opacity 420ms ease}
+.neural-brain-field.is-immersed{transform:scale(1.18);filter:brightness(1.25) contrast(1.08);opacity:.9}
+.neural-panel-immersive{inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;width:100%!important;max-height:none!important;border:0!important;border-radius:0!important;background:rgba(0,0,0,.62);backdrop-filter:blur(5px) saturate(.88);box-shadow:none;animation:neural-immersion-in 620ms cubic-bezier(.2,.8,.2,1) both}
+.neural-panel-immersive .neural-panel-head{padding:18px 26px;border-bottom-color:rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(0,0,0,.72),transparent)}
+.neural-panel-immersive .neural-panel-body{padding:clamp(22px,4vw,54px);background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.12))}
+.neural-panel-home{font-size:20px}
+@keyframes neural-immersion-in{from{opacity:0;clip-path:inset(18% 20% 18% 20%);transform:scale(.96)}to{opacity:1;clip-path:inset(0);transform:scale(1)}}
+@media(max-width:720px){.neural-region-tooltip{width:min(190px,62vw)}.neural-panel-immersive .neural-panel-head{padding:12px 16px}.neural-panel-immersive .neural-panel-body{padding:18px 14px 28px}}
+@media(prefers-reduced-motion:reduce){.neural-brain-field,.neural-panel-immersive{transition:none;animation:none}}
