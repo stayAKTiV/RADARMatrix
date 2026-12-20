@@ -110,6 +110,7 @@ import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtim
 import { runAllTests as runLocalOllamaAgentTests } from "./local-ollama-agent.test.mjs";
 import { runAllTests as runLocalOllamaIntegrationTests } from "./local-ollama-agent.integration.test.mjs";
 import { runAllTests as runLocalRagTests } from "./local-rag.test.mjs";
+import { runAllTests as runMatrixApiAuthTests } from "./matrix-api-auth.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -152,6 +153,7 @@ const suites = [
   { name: "▶ Local Ollama Agent Tests (local runtime, tool sandbox, approval gate)", run: runLocalOllamaAgentTests },
   { name: "▶ Local Ollama HTTP Integration Tests (Docker-free mocked endpoint)", run: runLocalOllamaIntegrationTests },
   { name: "▶ Local RAG Source and Retrieval Tests (sandboxed connectors, chunks, citations)", run: runLocalRagTests },
+  { name: "▶ Matrix API Google Authenticator & Session Tests", run: runMatrixApiAuthTests },
 ];
 
 const results = [];
