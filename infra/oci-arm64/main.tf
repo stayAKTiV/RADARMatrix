@@ -20,8 +20,8 @@ resource "oci_core_vcn" "matrix" {
 resource "oci_core_internet_gateway" "matrix" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.matrix.id
-  display_name  = "radarmatrix-internet-gateway"
-  enabled       = true
+  display_name   = "radarmatrix-internet-gateway"
+  enabled        = true
 }
 
 resource "oci_core_route_table" "matrix" {
@@ -85,7 +85,9 @@ resource "oci_core_instance" "matrix" {
   }
 
   metadata = {
-    user_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", { ssh_public_key = var.ssh_public_key }))
+    user_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
+      ssh_public_key = var.ssh_public_key
+    }))
   }
 
   preserve_boot_volume = true
