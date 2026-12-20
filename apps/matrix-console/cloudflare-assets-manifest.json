@@ -23,9 +23,9 @@
       "size": 300970
     },
     {
-      "path": "/assets/index-lAMRaHa8.js",
-      "hash": "57afc063c2ad614a740776899cabcf50",
-      "size": 540755
+      "path": "/assets/index-CpEuQXEL.js",
+      "hash": "8234161dc623b6a1fc52a571ad094923",
+      "size": 540796
     },
     {
       "path": "/assets/index-ysoEP164.css",
@@ -33,14 +33,14 @@
       "size": 57865
     },
     {
+      "path": "/assets/MatrixIDE-Be1gcsP3.js",
+      "hash": "12b20ae2396fcf4f9ae88237b2b37dfd",
+      "size": 31485
+    },
+    {
       "path": "/assets/MatrixIDE-CpBMCcfM.css",
       "hash": "467b1c24ee3ea07d1a1dd870b991012d",
       "size": 13847
-    },
-    {
-      "path": "/assets/MatrixIDE-DiG5byDr.js",
-      "hash": "037e80b1792b867dd2c44526c3dd9115",
-      "size": 31485
     },
     {
       "path": "/assets/vendor-codemirror-core-Cg5tkGpy.js",
@@ -74,7 +74,7 @@
     },
     {
       "path": "/index.html",
-      "hash": "88e2da1ffb9fa17efb98112d3683b05e",
+      "hash": "4bfef2f003034e4c2746f3e278a39b55",
       "size": 1018
     },
     {
@@ -120,21 +120,21 @@
       "hash": "d220451e1212c9bec8f4cf5d6c69302d",
       "size": 300970
     },
-    "/assets/index-lAMRaHa8.js": {
-      "hash": "57afc063c2ad614a740776899cabcf50",
-      "size": 540755
+    "/assets/index-CpEuQXEL.js": {
+      "hash": "8234161dc623b6a1fc52a571ad094923",
+      "size": 540796
     },
     "/assets/index-ysoEP164.css": {
       "hash": "7ef59061d3c8d8057e4ada7dba987224",
       "size": 57865
     },
+    "/assets/MatrixIDE-Be1gcsP3.js": {
+      "hash": "12b20ae2396fcf4f9ae88237b2b37dfd",
+      "size": 31485
+    },
     "/assets/MatrixIDE-CpBMCcfM.css": {
       "hash": "467b1c24ee3ea07d1a1dd870b991012d",
       "size": 13847
-    },
-    "/assets/MatrixIDE-DiG5byDr.js": {
-      "hash": "037e80b1792b867dd2c44526c3dd9115",
-      "size": 31485
     },
     "/assets/vendor-codemirror-core-Cg5tkGpy.js": {
       "hash": "d53fa860af6aa8ed91d5d7296d5894ec",
@@ -161,7 +161,7 @@
       "size": 35297
     },
     "/index.html": {
-      "hash": "88e2da1ffb9fa17efb98112d3683b05e",
+      "hash": "4bfef2f003034e4c2746f3e278a39b55",
       "size": 1018
     },
     "/manifest.webmanifest": {

@@ -12,7 +12,9 @@ import type { NeuralBrainProps } from './NeuralBrainCore';
  */
 export const neuralBrainConfig: NeuralBrainProps = {
   backgroundColor: '#050505',
-  particleColor: '#D9DEE8',
+  particleColor: '#E8E8E8',
+  meshColor: '#FFFFFF',
+  pulseColor: '#FFFFFF',
   brainScale: 1.35,
   nodeBrightness: 0.9,
   lineBrightness: 0.46,
