@@ -2319,7 +2319,9 @@ export const routingRegistry = {
           "repository": "stayAKTiV/RADARMatrix",
           "role": "project knowledge registration and specialist skill home",
           "commit": null,
-          "note": "Authoritative project record and skill live here. Implementation repository not yet registered."
+          "note": "RADARMatrix repository existence is verified; this is the project knowledge/skill home, not a verified audio implementation repository.",
+          "verificationState": "VERIFIED",
+          "verifiedRef": "feat/instagram-remradar-readonly-pilot"
         }
       ],
       "implementationHistory": [
@@ -2344,7 +2346,8 @@ export const routingRegistry = {
         "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
         "knowledgeHome": "apps/agent-skills/registry.json -> projects",
         "skillVersion": "1.0.0"
-      }
+      },
+      "deliveryState": "DOCUMENTATION_ONLY"
     },
     {
       "id": "radarsite",
