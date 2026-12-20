@@ -61,14 +61,67 @@ const EVIDENCE_GATED_STATES = Object.freeze([
   'IMPLEMENTED', 'TESTED', 'CONNECTED', 'DEPLOYED', 'VERIFIED',
 ]);
 
-/** Evidence kinds that justify each gated state. */
+/** Evidence kinds accepted for each gated state. A kind match alone is never sufficient. */
 const EVIDENCE_REQUIREMENTS = Object.freeze({
   IMPLEMENTED: ['implementation', 'commit', 'pull_request'],
   TESTED: ['test', 'ci_run'],
   CONNECTED: ['connection', 'integration_check'],
   DEPLOYED: ['deployment', 'release'],
-  VERIFIED: ['verification', 'commit', 'ci_run'],
+  VERIFIED: ['verification'],
 });
+
+function hasText(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function validTimestamp(value) {
+  return hasText(value) && Number.isFinite(Date.parse(value));
+}
+
+function validCommitSha(value) {
+  return typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value);
+}
+
+/** Validate the result and provenance, not just the evidence label. */
+function validateEvidenceRecord(state, item) {
+  if (!item || typeof item !== 'object') return { valid: false, reason: 'evidence record is not an object' };
+  if (state === 'IMPLEMENTED') {
+    if (item.kind === 'pull_request') {
+      const valid = item.merged === true && hasText(item.repository)
+        && validCommitSha(item.mergeCommitSha) && validTimestamp(item.mergedAt);
+      return { valid, reason: valid ? null : 'merged PR evidence requires repository, merged=true, mergeCommitSha and mergedAt' };
+    }
+    const valid = ['implementation', 'commit'].includes(item.kind)
+      && hasText(item.repository) && validCommitSha(item.commitSha)
+      && validTimestamp(item.recordedAt);
+    return { valid, reason: valid ? null : 'implementation evidence requires repository, 40-character commitSha and recordedAt' };
+  }
+  if (state === 'TESTED') {
+    const valid = ['test', 'ci_run'].includes(item.kind)
+      && hasText(item.runId) && item.conclusion === 'success'
+      && validCommitSha(item.commitSha) && validTimestamp(item.completedAt);
+    return { valid, reason: valid ? null : 'test evidence requires runId, successful conclusion, commitSha and completedAt' };
+  }
+  if (state === 'CONNECTED') {
+    const valid = ['connection', 'integration_check'].includes(item.kind)
+      && hasText(item.provider) && ['connected', 'operational'].includes(item.status)
+      && validTimestamp(item.checkedAt);
+    return { valid, reason: valid ? null : 'connection evidence requires provider, connected/operational status and checkedAt' };
+  }
+  if (state === 'DEPLOYED') {
+    const valid = ['deployment', 'release'].includes(item.kind)
+      && hasText(item.environment) && item.status === 'success'
+      && validCommitSha(item.commitSha) && validTimestamp(item.deployedAt);
+    return { valid, reason: valid ? null : 'deployment evidence requires environment, successful status, commitSha and deployedAt' };
+  }
+  if (state === 'VERIFIED') {
+    const valid = item.kind === 'verification' && item.independent === true
+      && item.checksPassed === true && hasText(item.verifier)
+      && validTimestamp(item.verifiedAt);
+    return { valid, reason: valid ? null : 'verification evidence requires independent=true, checksPassed=true, verifier and verifiedAt' };
+  }
+  return { valid: false, reason: 'unsupported evidence state' };
+}
 
 class ProjectIntelligenceError extends Error {
   constructor(code, message, status = 400) {
@@ -97,21 +150,27 @@ function evidenceGatedState(project) {
   const declared = project.deliveryState || 'UNKNOWN';
   const evidence = Array.isArray(project.evidence) ? project.evidence : [];
   if (!EVIDENCE_GATED_STATES.includes(declared)) {
-    return { state: declared, declaredState: declared, gated: false, reason: null, evidence };
+    return { state: declared, declaredState: declared, gated: false, reason: null, evidence, evidenceValidation: [] };
   }
   const required = EVIDENCE_REQUIREMENTS[declared] || [];
-  const kinds = new Set(evidence.map((e) => e && e.kind).filter(Boolean));
-  const matched = required.filter((kind) => kinds.has(kind));
-  if (matched.length === 0) {
+  const evaluated = evidence.map((item) => {
+    const result = required.includes(item && item.kind)
+      ? validateEvidenceRecord(declared, item)
+      : { valid: false, reason: 'evidence kind does not support the declared state' };
+    return { kind: item && item.kind || null, ref: item && item.ref || null, valid: result.valid, reason: result.reason };
+  });
+  const matched = evaluated.some((item) => item.valid);
+  if (!matched) {
     return {
       state: 'UNKNOWN',
       declaredState: declared,
       gated: true,
-      reason: `declared ${declared} without supporting evidence (${required.join(' or ')})`,
+      reason: `declared ${declared} without valid supporting evidence (${required.join(' or ')})`,
       evidence,
+      evidenceValidation: evaluated,
     };
   }
-  return { state: declared, declaredState: declared, gated: true, reason: null, evidence };
+  return { state: declared, declaredState: declared, gated: true, reason: null, evidence, evidenceValidation: evaluated };
 }
 
 /** Repository verification summary for a project. */
@@ -218,6 +277,7 @@ function projectView(project, ctx) {
     dependencies: project.dependencies || [],
     implementationHistory: project.implementationHistory || [],
     evidence: state.evidence,
+    evidenceValidation: state.evidenceValidation || [],
     documentation: project.documentation || [],
     productRequirements: project.productRequirements || [],
   };
