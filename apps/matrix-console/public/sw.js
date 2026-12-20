@@ -1,10 +1,11 @@
 /* Halo PWA service worker. Bump CACHE_VERSION when the shell/cache contract changes. */
 const CACHE_PREFIX = 'radarmatrix-halo-';
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const ROOT_URL = `${self.location.origin}/`;
 const REQUIRED_FILES = [
   '/manifest.webmanifest',
+  '/favicon.svg',
   '/offline.html',
   '/icons/halo-180.png',
   '/icons/halo-192.png',
@@ -86,6 +87,7 @@ self.addEventListener('fetch', (event) => {
   const isAppAsset = requestUrl.pathname.startsWith('/assets/')
     || requestUrl.pathname.startsWith('/icons/')
     || requestUrl.pathname === '/manifest.webmanifest'
+    || requestUrl.pathname === '/favicon.svg'
     || requestUrl.pathname === '/offline.html';
   if (!isAppAsset) return;
 
