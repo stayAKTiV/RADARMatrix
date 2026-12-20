@@ -3,18 +3,18 @@
   "source_directory": "apps/matrix-console/dist",
   "files": [
     {
-      "path": "/assets/index-BTtEVmy0.js",
-      "hash": "f7386155ecc4bb47c20706b6d1d8da87",
-      "size": 465934
+      "path": "/assets/index-BAgoEmHp.css",
+      "hash": "9ee82294cfe29a9eaa85e210e9de5233",
+      "size": 26278
     },
     {
-      "path": "/assets/index-F4yVFbi9.css",
-      "hash": "28fc608872d0e6db9c7ee2f841ac35b2",
-      "size": 20304
+      "path": "/assets/index-Bojeu1zo.js",
+      "hash": "427710713b4894639b410e0991786283",
+      "size": 468138
     },
     {
-      "path": "/assets/MatrixIDE-C6xKBBSF.js",
-      "hash": "5d0697e4dfe4fd6b354bf14a80208e6a",
+      "path": "/assets/MatrixIDE-CJ_CfMVh.js",
+      "hash": "fbeef269a65e4d6ac032c3486f0caac6",
       "size": 683925
     },
     {
@@ -34,7 +34,7 @@
     },
     {
       "path": "/index.html",
-      "hash": "92d7e527a99dcf0232d37eed776b0db9",
+      "hash": "b2a12a42b5f71d7b505097a18d1f7543",
       "size": 670
     },
     {
@@ -44,16 +44,16 @@
     }
   ],
   "manifest": {
-    "/assets/index-BTtEVmy0.js": {
-      "hash": "f7386155ecc4bb47c20706b6d1d8da87",
-      "size": 465934
+    "/assets/index-BAgoEmHp.css": {
+      "hash": "9ee82294cfe29a9eaa85e210e9de5233",
+      "size": 26278
     },
-    "/assets/index-F4yVFbi9.css": {
-      "hash": "28fc608872d0e6db9c7ee2f841ac35b2",
-      "size": 20304
+    "/assets/index-Bojeu1zo.js": {
+      "hash": "427710713b4894639b410e0991786283",
+      "size": 468138
     },
-    "/assets/MatrixIDE-C6xKBBSF.js": {
-      "hash": "5d0697e4dfe4fd6b354bf14a80208e6a",
+    "/assets/MatrixIDE-CJ_CfMVh.js": {
+      "hash": "fbeef269a65e4d6ac032c3486f0caac6",
       "size": 683925
     },
     "/assets/MatrixIDE-DWahGCgv.css": {
@@ -69,7 +69,7 @@
       "size": 34523
     },
     "/index.html": {
-      "hash": "92d7e527a99dcf0232d37eed776b0db9",
+      "hash": "b2a12a42b5f71d7b505097a18d1f7543",
       "size": 670
     },
     "/manus-routes.json": {
