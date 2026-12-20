@@ -1,0 +1,353 @@
+/* RADARMatrix neural console.
+   The migrated NeuralBrain renderer fills the console; module nodes are
+   anchored around it and existing screens open in floating glass panels.
+   Reuses console design tokens (--panel, --line, --gold, …) from styles.css. */
+
+.neural-console {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050505;
+  color: var(--text);
+}
+
+.neural-brain-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.neural-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px;
+  pointer-events: none;
+}
+
+.neural-topbar .brand-lockup {
+  padding: 0;
+}
+
+.neural-topbar .quiet-status {
+  pointer-events: auto;
+}
+
+/* --- Neural module nodes ------------------------------------------------ */
+
+.neural-nodes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.neural-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.neural-node b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(13 15 18 / 0.55);
+  backdrop-filter: blur(6px);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--dim);
+  transition: color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.neural-node span {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+  text-shadow: 0 1px 6px #050505;
+  transition: color 160ms ease;
+}
+
+.neural-node em {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0;
+  background: var(--gold);
+}
+
+.neural-node.unavailable em {
+  background: var(--red);
+}
+
+.neural-node:hover b,
+.neural-node:focus-visible b {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.neural-node:hover span,
+.neural-node:focus-visible span {
+  color: var(--text);
+}
+
+.neural-node:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.neural-node.active b {
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgb(217 183 107 / 0.35), inset 0 0 8px rgb(217 183 107 / 0.15);
+}
+
+.neural-node.active span {
+  color: var(--gold);
+}
+
+.neural-node.planned b,
+.neural-node.unavailable b {
+  opacity: 0.55;
+}
+
+/* --- Restraint status elements on the default brain view ---------------- */
+
+.neural-home-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 74px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.neural-home-hint {
+  margin: 0;
+  color: var(--dim);
+  font: 10px ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.neural-home-metrics {
+  display: flex;
+  gap: 34px;
+}
+
+.neural-home-metrics span {
+  text-align: center;
+}
+
+.neural-home-metrics small {
+  display: block;
+  color: var(--dim);
+  font: 9px ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+
+.neural-home-metrics strong {
+  display: block;
+  margin-top: 3px;
+  font: 600 22px var(--display);
+  color: var(--text);
+}
+
+/* --- Truth note ---------------------------------------------------------- */
+
+.neural-truth {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 20px;
+  pointer-events: none;
+}
+
+.neural-truth p {
+  margin: 0;
+  max-width: 560px;
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* --- Floating module panel ---------------------------------------------- */
+
+.neural-panel {
+  position: absolute;
+  top: 84px;
+  bottom: 64px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 48px));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(10 12 14 / 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.55), 0 0 24px rgb(217 183 107 / 0.06);
+  animation: neural-panel-in 220ms ease-out both;
+}
+
+.neural-panel-right {
+  right: 26px;
+}
+
+.neural-panel-left {
+  left: 26px;
+}
+
+@keyframes neural-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.neural-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line2);
+}
+
+.neural-panel-head h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.neural-panel-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.neural-panel-close:hover,
+.neural-panel-close:focus-visible {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.neural-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 20px 28px;
+}
+
+.neural-panel-body .page-header {
+  margin-bottom: 22px;
+}
+
+.neural-panel-body h1 {
+  font-size: clamp(28px, 3.4vw, 40px);
+}
+
+/* --- Responsive ---------------------------------------------------------- */
+
+@media (max-width: 1050px) {
+  .neural-node span {
+    display: none;
+  }
+
+  .neural-home-metrics {
+    gap: 22px;
+  }
+}
+
+@media (max-width: 720px) {
+  .neural-topbar {
+    padding: 12px 16px;
+  }
+
+  .neural-node b {
+    width: 44px;
+    height: 44px;
+  }
+
+  .neural-panel,
+  .neural-panel-left,
+  .neural-panel-right {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 74vh;
+  }
+
+  .neural-home-status {
+    bottom: 84px;
+  }
+
+  .neural-home-metrics {
+    gap: 18px;
+  }
+
+  .neural-home-metrics strong {
+    font-size: 18px;
+  }
+
+  .neural-truth p {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neural-panel {
+    animation: none;
+  }
+
+  .neural-node b,
+  .neural-node span {
+    transition: none;
+  }
+}
