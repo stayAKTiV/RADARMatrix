@@ -26,7 +26,8 @@ import {
   Sparkles,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Home01Icon, UserIcon, SearchIcon, Settings01Icon, NotificationIcon } from '@hugeicons/core-free-icons';
 import { NeuralBrain } from './neural/NeuralBrain';
 import { CommandPromptMark } from './CommandPromptMark';
 
@@ -37,16 +38,16 @@ const MatrixIDE = lazy(() => import('./ide/MatrixIDE').then((module) => ({ defau
 type Screen = 'overview' | 'chat' | 'agents' | 'skills' | 'knowledge' | 'tasks' | 'connections' | 'operator' | 'ide' | 'cloud' | 'halo' | 'control';
 type Status = 'Implemented' | 'Connected' | 'Planned' | 'Unavailable' | 'Demo only';
 
-const nav: { id: Screen; label: string; icon: LucideIcon; group: string }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
+const nav: { id: Screen; label: string; icon: ReactNode; group: string }[] = [
+  { id: 'overview', label: 'Overview', icon: <HugeiconsIcon icon={Home01Icon} size={17} strokeWidth={1.5} />, group: 'Workspace' },
   { id: 'chat', label: 'RADAR Chat', icon: MessageSquare, group: 'Workspace' },
-  { id: 'agents', label: 'Agent Network', icon: Network, group: 'Workspace' },
-  { id: 'skills', label: 'Skills Library', icon: Library, group: 'Workspace' },
+  { id: 'agents', label: 'Agent Network', icon: <HugeiconsIcon icon={UserIcon} size={17} strokeWidth={1.5} />, group: 'Workspace' },
+  { id: 'skills', label: 'Skills Library', icon: <HugeiconsIcon icon={SearchIcon} size={17} strokeWidth={1.5} />, group: 'Workspace' },
   { id: 'knowledge', label: 'Knowledge Centre', icon: BookOpen, group: 'Workspace' },
   { id: 'tasks', label: 'Task Centre', icon: Check, group: 'Workspace' },
   { id: 'ide', label: 'Matrix IDE', icon: Code, group: 'Workspace' },
   { id: 'connections', label: 'Connections', icon: Plug, group: 'System' },
-  { id: 'control', label: 'Control Centre', icon: SlidersHorizontal, group: 'System' },
+  { id: 'control', label: 'Control Centre', icon: <HugeiconsIcon icon={Settings01Icon} size={17} strokeWidth={1.5} />, group: 'System' },
   { id: 'operator', label: 'Operator Screen', icon: Orbit, group: 'Future surfaces' },
   { id: 'cloud', label: 'Cloud Computer', icon: Cloud, group: 'Future surfaces' },
   { id: 'halo', label: 'Halo OS', icon: Hexagon, group: 'Future surfaces' },
@@ -128,12 +129,12 @@ function App() {
     <aside className="sidebar">
       <div className="brand-lockup"><div className="radar-mark" aria-hidden="true"><CommandPromptMark /></div><div><strong>RADAR<span>MATRIX</span></strong><small>OPERATING ENVIRONMENT</small></div></div>
       <div className="workspace-card"><div className="status-ring" /><div><small>WORKSPACE</small><strong>RADARCharts / Demo</strong></div><span><ChevronDown size={14} /></span></div>
-      <nav>{(['Workspace', 'System', 'Future surfaces'] as const).map((group) => <div className="nav-group" key={group}><p>{group}</p>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => go(item.id)}><b><item.icon size={16} strokeWidth={1.5} /></b><span>{item.label}</span>{item.id === 'tasks' && <em>03</em>}</button>)}</div>)}</nav>
+      <nav>{(['Workspace', 'System', 'Future surfaces'] as const).map((group) => <div className="nav-group" key={group}><p>{group}</p>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => go(item.id)}><b>{item.icon}</b><span>{item.label}</span>{item.id === 'tasks' && <em>03</em>}</button>)}</div>)}</nav>
       <div className="sidebar-foot"><div className="truth-note"><Badge tone="gold">DEMO MODE</Badge><p>Local presentation data only. No live agents, model, memory or integrations are attached.</p></div><div className="profile"><div className="avatar">RM</div><div><strong>RADARCharts</strong><small>Owner workspace</small></div><span><MoreHorizontal size={16} /></span></div></div>
     </aside>
 
     <main className="main-content">
-      <header className="topbar"><div className="crumb"><span>RADARMatrix</span><b>/</b><strong>{current.label}</strong></div><div className="top-actions"><span className="quiet-status"><i /> Local prototype</span><button className="top-icon" aria-label="Notifications"><Bell size={16} /><sup>3</sup></button><button className="top-icon" aria-label="Help"><HelpCircle size={16} /></button></div></header>
+      <header className="topbar"><div className="crumb"><span>RADARMatrix</span><b>/</b><strong>{current.label}</strong></div><div className="top-actions"><span className="quiet-status"><i /> Local prototype</span><button className="top-icon" aria-label="Notifications"><HugeiconsIcon icon={NotificationIcon} size={17} strokeWidth={1.5} /><sup>3</sup></button><button className="top-icon" aria-label="Help"><HelpCircle size={16} /></button></div></header>
       <div className="content">
         {screen === 'overview' && <Overview go={go} />}
         {screen === 'chat' && <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} />}
