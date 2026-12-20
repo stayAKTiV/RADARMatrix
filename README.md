@@ -1,32 +1,31 @@
-# RADARMatrix
-
-**RADARMatrix** is the cloud intelligence and memory layer for RADARCharts by REM.
-
-## Purpose
-
-RADARMatrix provides a foundation for integrating knowledge management, context retrieval, and decision auditing into AI-powered workflows via Model Context Protocol (MCP) contracts. It establishes secure, workspace-scoped boundaries between ChatGPT, MCP applications, and a canonically-authored data and retrieval engine.
-
 ## Current Status
 
-⚠️ **Integration Foundation v0.8** — This repository contains:
+**Repository baseline: 0.9.0 foundation with an active ecosystem expansion branch.** The codebase contains substantial local foundations, but implementation, tests, provider authorization, connection health and deployment are separate states.
 
-- ✅ MCP gateway architecture with authentication, authorization, and workspace isolation
-- ✅ Authentication/authorization boundaries with role-based access control (RBAC)
-- ✅ Workspace isolation model with audit trails
-- ✅ Nine MCP tool contracts: seven foundation tools plus two read-only agent directory/routing tools
-- ✅ Versioned RADAR specialist skill registry and deterministic, plan-only task routing in Brand Studio
-- ✅ Sandboxed live-preview UI and explicit-consent browser-control integration point
-- ✅ Comprehensive security model (read/write separation, immutability, audit events)
-- ✅ OAuth protected resource definition
-- ✅ Existing foundation checks plus agent-router and BrandGateway API regression tests
-- ✅ Local-only Cloudflare D1 transaction schema/runtime and Wrangler binding configuration; consequential execution remains disabled
-- ⏳ **NOT**: Production Cloudflare (D1/R2/Vectorize) provisioning or deployment
-- ⏳ **NOT**: Live MCP endpoint
-- ⏳ **NOT**: Live ChatGPT connection
-- ⏳ **NOT**: Live OAuth/OIDC validation
-- ⏳ **NOT**: D1 wiring through the existing gateway's trusted authentication and authorization pipeline
+The repository currently includes:
+- MCP gateway and tool contracts; authentication, authorization, workspace-isolation and audit foundations.
+- Agent/skill registries, workforce map, routing, master-intelligence, bounded worker loop, task queue, scheduler and approval governance.
+- Model/provider catalogue and routing, memory/project binding, integration catalogue and gateway.
+- Webhook/event-gateway modules, D1 migrations and local durable-execution test infrastructure.
+- Matrix Console/IDE, Brand Studio, browser-extension scaffold, GitHub read-only adapter and RADAR Sonic skill.
+- A first Instagram `@remradar` read-only OAuth scaffold on the active feature branch.
 
-Production connectivity, deployment infrastructure, and live credential validation are not yet implemented.
+**Important limitations verified during the 2026-12-20 repository review:**
+- The Matrix Console source still identifies itself as a local demo/prototype; it is not proof of a live connected control plane.
+- The agent registry contains 14 profiles: 2 partially verified, 1 configured and 11 proposed. Proposed agents are not operational agents.
+- The department catalogue contains 18 departments; some departments still lack accountable agent leads.
+- The integration catalogue contains 14 records. Seven are marked as having adapters implemented and seven are not implemented; current connection states must be checked independently.
+- The project registry is not yet a complete verified inventory of REM projects and repositories.
+- The Instagram helper is not yet wired to production routes, authenticated session/CSRF controls, durable one-time state, encrypted token storage, revocation or a live Meta consent canary.
+- Cloudflare resource provisioning, production identity, provider authorization and deployment must be verified separately. Placeholder bindings and local tests do not prove production readiness.
+- Tests must be run against the exact commit before any test-passing claim is made.
+
+The active branch `feat/instagram-remradar-readonly-pilot` contains the ecosystem charter, Instagram read-only scaffold and the comprehensive master build map. These changes have not been merged or deployed.
+
+**Master product scope:** [docs/RADARMATRIX-MASTER-BUILD-MAP.md](docs/RADARMATRIX-MASTER-BUILD-MAP.md)  
+**Ecosystem operating charter:** [docs/RADARMATRIX-ECOSYSTEM-OPERATING-CHARTER.md](docs/RADARMATRIX-ECOSYSTEM-OPERATING-CHARTER.md)
+
+Use the following states precisely: PLANNED, IMPLEMENTED, TESTED, CONNECTED, AUTHORIZED, DEPLOYED and VERIFIED. The existence of code, a registry record or a workflow does not by itself establish any later state.
 
 ## Architecture
 
