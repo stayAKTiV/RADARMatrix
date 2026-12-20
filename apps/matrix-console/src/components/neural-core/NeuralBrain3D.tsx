@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
-  brainMeshVertices,
-  brainMeshFaces,
   brainWireVertices,
   brainWireFaces,
 } from './brainData.js';
@@ -89,7 +87,7 @@ export default function NeuralBrain3D({
   lineWidth = 0.6,
   meshOpacity = 0.045,
   edgeGlow = 0.8,
-  connectionDensity = 0.82,
+  connectionDensity = 1,
   dissolveAmount = 0.6,
   densifyAmount = 0.5,
   autoRotation = true,
