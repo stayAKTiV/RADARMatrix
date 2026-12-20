@@ -27,6 +27,10 @@ The active branch `feat/instagram-remradar-readonly-pilot` contains the ecosyste
 
 Use the following states precisely: PLANNED, IMPLEMENTED, TESTED, CONNECTED, AUTHORIZED, DEPLOYED and VERIFIED. The existence of code, a registry record or a workflow does not by itself establish any later state.
 
+## REM Project Catalogue
+
+The canonical organisational project inventory is maintained in `apps/agent-skills/registry.json` under `projects`. It currently records the RADARCharts/Royal Empire Management ecosystem, including RADARSite, RADARMatrix, RADARMe, dUMb, RADAR Sonic Engine, Halo OS, RADAR Everywhere, RADARKit, RADARMusic and The Motherland RDR. Repository references carry explicit verification states; founder-reported repository names are not treated as live-verified until checked against GitHub. Project registration does not grant runtime access or imply implementation, deployment or authorization. The Worker registry bundle is generated from this source with `npm run registry:bundle`.
+
 ## Architecture
 
 RADARMatrix enforces these boundaries:
