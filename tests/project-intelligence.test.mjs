@@ -322,6 +322,16 @@ export async function runAllTests() {
     assert.equal(body.data.workspaceId, 'w_dev');
   });
 
+  await checkAsync('GitHub project health endpoint reports unavailable until a delegated adapter is supplied', async () => {
+    const res = makeResponse();
+    await handler(makeRequest('GET', '/api/projects/github-health'), res);
+    const body = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(body.success, true);
+    assert.equal(body.data.available, false);
+    assert.equal(body.data.status, 'ADAPTER_UNAVAILABLE');
+  });
+
   await checkAsync('project detail and search endpoints serve registry data', async () => {
     const detail = makeResponse();
     await handler(makeRequest('GET', '/api/projects/radarmatrix'), detail);
