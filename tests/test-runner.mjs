@@ -140,6 +140,7 @@ import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs"
 import { runAllTests as runProjectCatalogueTests } from "./project-catalogue.test.mjs";
 import { runAllTests as runProjectIntelligenceTests } from "./project-intelligence.test.mjs";
 import { runAllTests as runGitHubProjectHealthTests } from "./github-project-health.test.mjs";
+import { runAllTests as runCloudflareAccessTests } from "./cloudflare-access-auth.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -212,6 +213,7 @@ const suites = [
   { name: "▶ REM Project Catalogue Tests (canonical inventory, repository provenance, honest delivery states)", run: runProjectCatalogueTests },
   { name: "▶ Project Intelligence Tests (read-only service, evidence gating, agent coverage, Control Centre API)", run: runProjectIntelligenceTests },
   { name: "▶ GitHub Project Health Tests (delegated read-only repository inspection, fail-closed authority)", run: runGitHubProjectHealthTests },
+  { name: "▶ Cloudflare Access Authentication Tests (signed JWT, issuer, audience, authorization)", run: runCloudflareAccessTests },
 ];
 
 const results = [];
