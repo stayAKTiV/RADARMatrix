@@ -159,7 +159,7 @@ export default function NeuralBrain3D({
 
     // Each neural connection is layered with close parallel filaments to create
     // a fine, woven, wool-thread / nerve-fibre appearance rather than a wire cage.
-    const fibreStrands = 3;
+    const fibreStrands = Math.max(2, Math.min(6, 2 + Math.round(densifyAmount * 4)));
     const linePositions = new Float32Array(edges.length * fibreStrands * 6);
     edges.forEach(([a, b], index) => {
       const start = wireVertices[a];
@@ -172,7 +172,7 @@ export default function NeuralBrain3D({
       const ny = dx / length;
       const nz = (dx - dy) / length * 0.35;
       for (let strand = 0; strand < fibreStrands; strand += 1) {
-        const offset = (strand - 1) * 0.0018;
+        const offset = (strand - (fibreStrands - 1) / 2) * 0.0018 * Math.max(0.4, lineWidth);
         const base = (index * fibreStrands + strand) * 6;
         linePositions.set([start[0] + nx * offset, start[1] + ny * offset, start[2] + nz * offset,
           end[0] + nx * offset, end[1] + ny * offset, end[2] + nz * offset], base);
@@ -344,8 +344,9 @@ export default function NeuralBrain3D({
 
     const render = () => {
       frame = requestAnimationFrame(render);
-      const elapsed = clock.getElapsedTime();
-      if (!pointer.down && autoRotation && !reducedMotion) pointer.yaw += autoRotationSpeed * 0.18;
+      const delta = clock.getDelta();
+      const elapsed = clock.elapsedTime;
+      if (!pointer.down && autoRotation && !reducedMotion) pointer.yaw += autoRotationSpeed * 0.18 * delta * 60;
       root.rotation.y = pointer.yaw;
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
 
