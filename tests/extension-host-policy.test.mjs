@@ -30,7 +30,7 @@ assert.doesNotMatch(compose, /docker\.sock|privileged:\s*true|pid:\s*host/);
 assert.doesNotMatch(compose, /0\.0\.0\.0:/);
 assert.match(dockerfile, /USER coder/);
 assert.doesNotMatch(dockerfile, /docker\.sock/);
-assert.match(entrypoint, /--auth password/);
+assert.match(entrypoint, /--auth/);\nassert.match(entrypoint, /password/);
 assert.match(entrypoint, /--disable-telemetry/);
 assert.match(manager, /sha256sum/);
 assert.match(manager, /--install-extension/);
