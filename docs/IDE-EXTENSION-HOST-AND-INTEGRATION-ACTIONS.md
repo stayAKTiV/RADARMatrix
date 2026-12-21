@@ -54,9 +54,10 @@ The Integration Gateway remains the source of truth. Its dispatcher accepts only
 - the caller has an assignment with the exact required scopes;
 - input is validated against the adapter's schema;
 - delegated authority and rate limits pass;
-- write actions have explicit approval and, where required, user consent.
+- write actions have a server-verifiable, single-use, scope-bound approval token; a client boolean or confirmation dialog is not approval;
+- consent-gated actions have a server-verifiable consent token.
 
-Credentials remain server-side and are referenced by environment-variable name only. The browser may receive action descriptions and redacted results, never raw credentials or unrestricted provider tokens. Every attempt, denial, timeout and result must be auditable.
+Credentials remain server-side and are referenced by environment-variable name only. The browser may receive action descriptions and redacted results, never raw credentials or unrestricted provider tokens. Every attempt, denial, timeout and result must be auditable. The dispatcher fails closed when approval/consent verifiers are not configured; the current IDE does not fabricate tokens or enable write actions through a browser prompt.
 
 ## Delivery sequence
 
