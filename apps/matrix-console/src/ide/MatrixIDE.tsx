@@ -15,17 +15,12 @@ import {
   FilePlus2,
   FolderMinus,
   GitBranch,
-  Boxes,
-  PanelLeft,
-  Plug,
-  Power,
   Save,
-  Search,
-  SquareTerminal,
   Trash2,
   X,
 } from 'lucide-react';
 import { CodeEditor } from './CodeEditor';
+import { Codicon } from './Codicon';
 import { CommandPromptMark } from '../CommandPromptMark';
 import {
   basename,
@@ -169,7 +164,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
         return next;
       });
     },
-    [workspace, flash],
+    [workspace, flash, remoteMode, remoteProject],
   );
 
   const saveActive = useCallback(() => {
@@ -187,7 +182,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
     );
     setTreeVersion((value) => value + 1);
     flash(`Saved ${basename(activeTab.path)} to the virtual workspace`);
-  }, [activeTab, workspace, flash]);
+  }, [activeTab, workspace, flash, remoteMode, remoteProject]);
 
   const closeTab = useCallback(
     (path: string) => {
@@ -282,7 +277,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
       appendTerminal(result);
       setTreeVersion((value) => value + 1);
     },
-    [workspace, cwd, history, appendTerminal],
+    [workspace, cwd, history, appendTerminal, remoteMode, remoteProject],
   );
 
   // Keep the terminal pinned to the bottom.
@@ -326,14 +321,14 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
     <div className="ide-root" data-surface="matrix-ide">
       <div className="ide-activity" role="toolbar" aria-label="IDE activity bar">
         <div className="ide-activity-brand" aria-hidden="true"><CommandPromptMark size={20} /></div>
-        <button type="button" className={`ide-activity-btn ${sidePanel === 'explorer' ? 'active' : ''}`} aria-label="Explorer" title="Explorer" onClick={() => { setSidebarOpen(true); setSidePanel('explorer'); }}><PanelLeft size={16} /></button>
-        <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}><Search size={16} /></button>
-        <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}><SquareTerminal size={16} /></button>
-        <button type="button" className={`ide-activity-btn ${sidePanel === 'extensions' ? 'active' : ''}`} aria-label="Extensions" title="Extensions" onClick={() => { setSidebarOpen(true); setSidePanel('extensions'); }}><Boxes size={16} /></button>
-        <button type="button" className={`ide-activity-btn ${sidePanel === 'integrations' ? 'active' : ''}`} aria-label="Integrations" title="Integrations" onClick={() => { setSidebarOpen(true); setSidePanel('integrations'); }}><Plug size={16} /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'explorer' ? 'active' : ''}`} aria-label="Explorer" title="Explorer" onClick={() => { setSidebarOpen(true); setSidePanel('explorer'); }}><Codicon name="files" /></button>
+        <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}><Codicon name="search" /></button>
+        <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}><Codicon name="terminal" /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'extensions' ? 'active' : ''}`} aria-label="Extensions" title="Extensions" onClick={() => { setSidebarOpen(true); setSidePanel('extensions'); }}><Codicon name="extensions" /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'integrations' ? 'active' : ''}`} aria-label="Integrations" title="Integrations" onClick={() => { setSidebarOpen(true); setSidePanel('integrations'); }}><Codicon name="plug" /></button>
         <div className="ide-activity-spacer" />
         {onExit && (
-          <button type="button" className="ide-activity-btn" aria-label="Exit to console" title="Exit to console" onClick={onExit}><Power size={16} /></button>
+          <button type="button" className="ide-activity-btn" aria-label="Exit to console" title="Exit to console" onClick={onExit}><Codicon name="power" /></button>
         )}
       </div>
 
