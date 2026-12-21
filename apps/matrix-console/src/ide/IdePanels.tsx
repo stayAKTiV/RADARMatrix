@@ -195,16 +195,22 @@ export function IntegrationsPanel() {
       return;
     }
     const writeAction = item.writeActions?.includes(action) === true;
-    const approved = writeAction
-      ? window.confirm(`Approve this write action?\n${item.provider} · ${action}\nAssignment: ${assignment.type} ${assignment.targetId}`)
-      : false;
-    if (writeAction && !approved) return;
+    const consentAction = item.consentActions?.includes(action) === true;
+    if (writeAction || consentAction) {
+      const gate = writeAction && !item.approvalReady
+        ? 'The server approval verifier is not configured.'
+        : consentAction && !item.consentReady
+          ? 'The server consent verifier is not configured.'
+          : 'The IDE approval-token issuance flow is not implemented yet.';
+      setActionResult(`${item.id}:${gate}`);
+      return;
+    }
 
     const key = `${item.id}:${action}`;
     setBusyAction(key);
     setActionResult(null);
     try {
-      const result = await remoteWorkspace.integrationAction(item.id, action, input, assignment, approved);
+      const result = await remoteWorkspace.integrationAction(item.id, action, input, assignment);
       setActionResult(`${item.id}:Completed ${action} · request ${result.requestId}`);
     } catch (err) {
       setActionResult(`${item.id}:${err instanceof Error ? err.message : `Action failed: ${action}`}`);
@@ -277,7 +283,7 @@ export function IntegrationsPanel() {
                   {(item.supportedActions || []).map((action) => (
                     <span key={action} className="ide-int-action">
                       {action}
-                      {executable && item.assignments?.length > 0 && (
+                      {executable && item.assignments?.length > 0 && !item.writeActions?.includes(action) && !item.consentActions?.includes(action) && (
                         <button
                           type="button"
                           className="ide-int-run"
@@ -287,6 +293,9 @@ export function IntegrationsPanel() {
                           {busyAction === `${item.id}:${action}` ? 'Running…' : 'Run'}
                         </button>
                       )}
+                      {(item.writeActions?.includes(action) || item.consentActions?.includes(action)) && (
+                        <span className="ide-int-gated">{item.writeActions?.includes(action) ? 'approval-gated' : 'consent-gated'}</span>
+                      )}}
                     </span>
                   ))}
                 </div>
