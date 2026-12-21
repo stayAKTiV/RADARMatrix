@@ -1,0 +1,5 @@
+# RADARMatrix cloud desktop daily volume backup.
+# Install with: sudo crontab /path/to/this/file
+# Adjust the repository path if the deployment checkout differs.
+
+30 2 * * * RADARMATRIX_BACKUP_CONFIG=/etc/radarmatrix/cloud-desktop-backup.conf /opt/radarmatrix/RADARMatrix/infra/cloud-desktop/scripts/backup-volumes.sh >>/var/log/radarmatrix-cloud-desktop-backup.log 2>&1

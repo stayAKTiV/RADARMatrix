@@ -1,0 +1,98 @@
+/* RADARMatrix global design tokens — single source for Matrix Console, Halo OS and all surfaces.
+   Monochrome theme: black surfaces, white ink, neutral greys. The neural brain is the
+   main view; every surface is built around it. No accent hue — contrast carries hierarchy. */
+:root {
+  /* Typography — terminal mono */
+  --font-display: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-body: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --text-xs: 9px; --text-sm: 10px; --text-base: 12px; --text-md: 13px;
+  --text-lg: 16px; --text-xl: 26px; --text-2xl: 36px; --text-hero: clamp(38px, 5vw, 65px);
+
+  /* Surfaces — black */
+  --bg: #050505; --sidebar: #080808; --panel: #0d0d0d; --panel-2: #131313;
+  --surface-raised: #1a1a1a; --surface-input: #0a0a0a;
+
+  /* Lines */
+  --line: #262626; --line-2: #171717; --line-strong: #3a3a3a;
+
+  /* Text — white ink */
+  --text: #f2f2f0; --muted: #a3a3a0; --dim: #6b6b68;
+
+  /* Accent — white (monochrome). Legacy token names kept so consumers stay valid. */
+  --lime: #ffffff; --lime-hover: #e6e6e6; --lime-mid: #cfcfcf; --lime-deep: #8a8a8a;
+  --lime-soft: #1f1f1f; --lime-line: #3a3a3a; --lime-wash: #141414;
+
+  /* Neural brain palette — black field, silver fibres, blush-pink haze, white electricity. */
+  --neural-field: #000000;
+  --neural-fibre: #d9dee8;
+  --neural-haze: #d8a8b0;
+  --neural-pulse: #ffffff;
+  --neural-glass: rgba(4, 4, 4, 0.86);
+  --neural-glass-soft: rgba(4, 4, 4, 0.62);
+  --neural-hairline: rgba(255, 255, 255, 0.14);
+  --neural-hairline-strong: rgba(255, 255, 255, 0.34);
+  --neural-ink: #f4f5f7;
+  --neural-ink-dim: rgba(244, 245, 247, 0.46);
+  --neural-glow: 0 0 22px rgba(255, 255, 255, 0.16);
+  --neural-font: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --gold: var(--lime); --gold-2: var(--lime-wash); --gold-line: var(--lime-line);
+  --gold2: var(--lime-wash); --line2: var(--line-2); --panel2: var(--panel-2);
+  --green2: var(--green-2); --blue2: var(--blue-2); --violet2: var(--violet-2); --red2: var(--red-2);
+  --green: #d0d0cc; --green-2: #1c1c1c;
+  --blue: #c4c4c0; --blue-2: #1a1a1a;
+  --violet: #b8b8b4; --violet-2: #1d1d1d;
+  --red: #e0e0dc; --red-2: #242424;
+
+  /* Radius — sharp geometry */
+  --radius-sm: 0px; --radius-md: 2px; --radius-lg: 4px; --radius-pill: 999px;
+  /* Spacing */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 21px; --space-6: 28px; --space-7: 48px;
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-2: 0 8px 24px rgba(0,0,0,.55);
+
+  /* Motion */
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+
+  /* Focus */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--lime);
+
+  /* Breakpoints (documented; used in media queries) */
+  --bp-mobile: 720px; --bp-tablet: 1050px; --bp-tv: 1600px;
+
+  /* Halo OS aliases — Halo consumes the same tokens, never its own palette */
+  --h-gold: var(--lime);
+  --h-white: var(--text);
+  --h-muted: var(--muted);
+  --h-bg: var(--bg);
+  --h-panel: var(--panel);
+  --h-line: var(--line);
+  --h-lime: var(--lime);
+  --h-lime-soft: var(--lime-soft);
+  --h-lime-line: var(--lime-line);
+  --h-lime-wash: var(--lime-wash);
+  --h-glass: rgba(13,13,13,.72);
+  --h-glass-strong: rgba(13,13,13,.9);
+  --h-glass-soft: rgba(13,13,13,.46);
+  --h-hairline: rgba(255,255,255,.14);
+  --h-hairline-strong: rgba(255,255,255,.28);
+  --h-text-soft: rgba(242,242,240,.72);
+  --h-text-dim: rgba(242,242,240,.5);
+  --h-text-faint: rgba(242,242,240,.32);
+  --h-shadow: 0 14px 42px rgba(0,0,0,.5);
+  --h-shadow-strong: 0 24px 70px rgba(0,0,0,.6);
+  --h-blur: blur(24px) saturate(140%);
+  --h-radius-sm: var(--radius-sm);
+  --h-radius-md: var(--radius-md);
+  --h-radius-lg: var(--radius-lg);
+  --h-radius-pill: var(--radius-pill);
+  --h-font-display: var(--font-display);
+  --h-font-body: var(--font-body);
+  --h-font-mono: var(--font-mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}

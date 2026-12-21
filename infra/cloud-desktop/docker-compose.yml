@@ -1,0 +1,46 @@
+services:
+  cloud-desktop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: radarmatrix/cloud-desktop:local
+    container_name: radarmatrix-cloud-desktop
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLOUD_DESKTOP_PORT:-8080}:8080"
+    environment:
+      PASSWORD: ${CLOUD_DESKTOP_PASSWORD:?Set CLOUD_DESKTOP_PASSWORD in .env}
+      TZ: ${TZ:-UTC}
+    command:
+      - code-server
+      - --bind-addr
+      - 0.0.0.0:8080
+      - --auth
+      - password
+      - --disable-telemetry
+      - /workspace
+    volumes:
+      - cloud-desktop-workspace:/workspace
+      - cloud-desktop-config:/home/coder/.config
+      - cloud-desktop-local:/home/coder/.local
+    networks:
+      - radarmatrix-internal
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+
+volumes:
+  cloud-desktop-workspace:
+    name: radarmatrix-cloud-desktop-workspace
+  cloud-desktop-config:
+    name: radarmatrix-cloud-desktop-config
+  cloud-desktop-local:
+    name: radarmatrix-cloud-desktop-local
+
+networks:
+  radarmatrix-internal:
+    external: true
+    name: radarmatrix-internal

@@ -5,12 +5,17 @@
   "type": "module",
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
-    "test": "RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
+    "test": "node tests/totp-auth.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
     "test:gateway": "RADARMATRIX_RUNTIME_MODE=test node tests/v0.7-gateway.test.mjs",
     "test:contract": "node tests/v0.8-chatgpt-contract.test.mjs",
     "test:agents": "RADARMATRIX_RUNTIME_MODE=test node tests/agent-routing.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/brand-gateway-routing.test.mjs",
     "brand:dev": "node apps/brand-studio/server.mjs",
     "brand:start": "node apps/brand-studio/server.mjs",
+    "local:ollama:up": "docker compose -f infra/ollama/docker-compose.yml up -d",
+    "local:ollama:down": "docker compose -f infra/ollama/docker-compose.yml down",
+    "test:local-ollama": "node tests/local-ollama-agent.test.mjs",
+    "test:local-ollama:integration": "node tests/local-ollama-agent.integration.test.mjs",
+    "test:local-rag": "node tests/local-rag.test.mjs",
     "test:deployment": "RADARMATRIX_RUNTIME_MODE=production RADARMATRIX_NO_LISTEN=1 node tests/deployment-smoke.mjs",
     "test:d1-local": "node tests/d1-worker-local.test.mjs",
     "test:event-gateway-worker-local": "node tests/event-gateway-worker-local.test.mjs",
@@ -45,7 +50,8 @@
     "test:tutoring": "RADARMATRIX_RUNTIME_MODE=test node tests/data-metrics-tutoring.test.mjs",
     "tutor:run": "node scripts/run-data-metrics-tutor.mjs",
     "founder:sources": "node scripts/founder-feed-sources.mjs",
-    "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs"
+    "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs",
+    "start:matrix": "node apps/matrix-api/server.mjs"
   },
   "keywords": [
     "radarmatrix",

@@ -12,12 +12,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
-  FileCode2,
   FilePlus2,
-  Folder,
   FolderMinus,
   GitBranch,
+  Boxes,
   PanelLeft,
+  Plug,
   Power,
   Save,
   Search,
@@ -38,6 +38,9 @@ import {
   type VirtualWorkspace,
 } from './workspace';
 import { runCommand, type TerminalResult } from './terminal';
+import { remoteWorkspace, type RemoteTreeNode, type RemoteWorkspaceStatus } from './remoteWorkspace';
+import { ExtensionsPanel, IntegrationsPanel } from './IdePanels';
+import { FileIcon, TreeRow, RemoteTreeRow } from './IdeTree';
 import './ide.css';
 
 interface Tab {
@@ -58,80 +61,6 @@ const BANNER: TerminalLine[] = [
   { kind: 'banner', text: 'Bound to the browser-local virtual workspace — no host process, no network, no persistence.' },
   { kind: 'banner', text: 'Type `help` for the command list.' },
 ];
-
-function FileIcon({ name, kind }: { name: string; kind: 'file' | 'dir' }) {
-  if (kind === 'dir') return <span className="ide-fi ide-fi-dir" aria-hidden="true"><Folder size={13} /></span>;
-  const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
-  const tone =
-    ext === 'tsx' || ext === 'ts' ? 'ts'
-      : ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'jsx' ? 'js'
-        : ext === 'json' ? 'json'
-          : ext === 'md' ? 'md'
-            : ext === 'css' ? 'css'
-              : ext === 'html' ? 'html'
-                : ext === 'sh' ? 'sh'
-                  : 'txt';
-  return <span className={`ide-fi ide-fi-${tone}`} aria-hidden="true"><FileCode2 size={13} /></span>;
-}
-
-function TreeRow({
-  node,
-  depth,
-  activePath,
-  expanded,
-  onToggle,
-  onOpen,
-}: {
-  node: TreeNode;
-  depth: number;
-  activePath: string | null;
-  expanded: Set<string>;
-  onToggle: (path: string) => void;
-  onOpen: (path: string) => void;
-}) {
-  const isOpen = expanded.has(node.path);
-  const isActive = activePath === node.path;
-  if (node.kind === 'dir') {
-    return (
-      <div className="ide-tree-branch">
-        <button
-          type="button"
-          className="ide-tree-row ide-tree-dir"
-          style={{ paddingLeft: `${8 + depth * 12}px` }}
-          onClick={() => onToggle(node.path)}
-          aria-expanded={isOpen}
-        >
-          <span className={`ide-caret ${isOpen ? 'open' : ''}`} aria-hidden="true"><ChevronRight size={12} /></span>
-          <FileIcon name={node.name} kind="dir" />
-          <span className="ide-tree-label">{node.name}</span>
-        </button>
-        {isOpen && node.children.map((child) => (
-          <TreeRow
-            key={child.path}
-            node={child}
-            depth={depth + 1}
-            activePath={activePath}
-            expanded={expanded}
-            onToggle={onToggle}
-            onOpen={onOpen}
-          />
-        ))}
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className={`ide-tree-row ide-tree-file ${isActive ? 'active' : ''}`}
-      style={{ paddingLeft: `${8 + depth * 12 + 14}px` }}
-      onClick={() => onOpen(node.path)}
-      title={node.path}
-    >
-      <FileIcon name={node.name} kind="file" />
-      <span className="ide-tree-label">{node.name}</span>
-    </button>
-  );
-}
 
 export interface MatrixIDEProps {
   /** Return to the console shell. */
@@ -159,9 +88,41 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
+  const [remoteStatus, setRemoteStatus] = useState<RemoteWorkspaceStatus | null>(null);
+  const [remoteProject, setRemoteProject] = useState<string | null>(null);
+  const [remoteTree, setRemoteTree] = useState<RemoteTreeNode[]>([]);
+  const [remoteGit, setRemoteGit] = useState<{ branch?: string; changes?: { status: string; path: string }[] } | null>(null);
+  const [sidePanel, setSidePanel] = useState<'explorer' | 'extensions' | 'integrations'>('explorer');
 
   const terminalScroll = useRef<HTMLDivElement | null>(null);
   const terminalInput = useRef<HTMLInputElement | null>(null);
+
+  // Probe the authenticated Matrix workspace API. If the server has a
+  // registered project root, the IDE switches to the real workspace; if not,
+  // it stays on the clearly-labelled browser-local fallback.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const status = await remoteWorkspace.status();
+        if (cancelled) return;
+        setRemoteStatus(status);
+        if (status.connected && status.projects.length > 0) {
+          const projectId = status.projects[0].id;
+          setRemoteProject(projectId);
+          const treeData = await remoteWorkspace.tree(projectId);
+          if (!cancelled) setRemoteTree(treeData.children);
+          const git = await remoteWorkspace.gitStatus(projectId).catch(() => null);
+          if (!cancelled && git) setRemoteGit(git);
+        }
+      } catch {
+        if (!cancelled) setRemoteStatus({ connected: false, mode: 'local-fallback', projects: [], error: null, capabilities: { browse: false, read: false, write: false, git: false, terminal: false } });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const remoteMode = Boolean(remoteStatus?.connected && remoteProject);
 
   const tree = useMemo(() => workspace.tree('/workspace'), [workspace, treeVersion]);
   const activeTab = tabs.find((tab) => tab.path === activePath) ?? null;
@@ -174,6 +135,17 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
 
   const openFile = useCallback(
     (path: string) => {
+      if (remoteMode && remoteProject) {
+        const rel = path.replace(/^\/workspace\//, '').replace(/^\//, '');
+        void remoteWorkspace.readFile(remoteProject, rel).then((file) => {
+          setTabs((current) => {
+            if (current.some((tab) => tab.path === rel)) return current;
+            return [...current, { path: rel, saved: file.content, draft: file.content }];
+          });
+          setActivePath(rel);
+        }).catch((err) => flash(err instanceof Error ? err.message : 'Could not open file'));
+        return;
+      }
       const target = normalizePath(path);
       const content = workspace.read(target);
       if (content === null) {
@@ -202,6 +174,13 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
 
   const saveActive = useCallback(() => {
     if (!activeTab) return;
+    if (remoteMode && remoteProject) {
+      void remoteWorkspace.writeFile(remoteProject, activeTab.path, activeTab.draft).then(() => {
+        setTabs((current) => current.map((tab) => (tab.path === activeTab.path ? { ...tab, saved: tab.draft } : tab)));
+        flash(`Saved ${basename(activeTab.path)} to the server workspace`);
+      }).catch((err) => flash(err instanceof Error ? err.message : 'Save failed'));
+      return;
+    }
     workspace.write(activeTab.path, activeTab.draft);
     setTabs((current) =>
       current.map((tab) => (tab.path === activeTab.path ? { ...tab, saved: tab.draft } : tab)),
@@ -255,6 +234,18 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
       setTerminalLines((current) => [...current, { kind: 'input', text: `${cwd} $ ${input}` }]);
       setHistory((current) => [...current, input]);
       setHistoryIndex(null);
+      if (remoteMode && remoteProject) {
+        void remoteWorkspace.terminal(remoteProject, input).then((res) => {
+          const lines = [res.stdout, res.stderr].filter(Boolean).join('\n').split('\n').filter(Boolean);
+          setTerminalLines((current) => [
+            ...current,
+            ...lines.map((text) => ({ kind: res.exitCode === 0 ? 'output' as const : 'error' as const, text })),
+          ]);
+        }).catch((err) => {
+          setTerminalLines((current) => [...current, { kind: 'error', text: err instanceof Error ? err.message : 'Command failed' }]);
+        });
+        return;
+      }
       const result = runCommand(
         {
           workspace,
@@ -335,16 +326,24 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
     <div className="ide-root" data-surface="matrix-ide">
       <div className="ide-activity" role="toolbar" aria-label="IDE activity bar">
         <div className="ide-activity-brand" aria-hidden="true"><CommandPromptMark size={20} /></div>
-        <button type="button" className="ide-activity-btn active" aria-label="Explorer" title="Explorer" onClick={() => setSidebarOpen(true)}><PanelLeft size={16} /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'explorer' ? 'active' : ''}`} aria-label="Explorer" title="Explorer" onClick={() => { setSidebarOpen(true); setSidePanel('explorer'); }}><PanelLeft size={16} /></button>
         <button type="button" className="ide-activity-btn" aria-label="Search files" title="Search files (Ctrl/Cmd+P)" onClick={() => { setPaletteOpen(true); setPaletteQuery(''); }}><Search size={16} /></button>
         <button type="button" className="ide-activity-btn" aria-label="Terminal" title="Toggle terminal (Ctrl/Cmd+`)" onClick={() => setTerminalOpen((value) => !value)}><SquareTerminal size={16} /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'extensions' ? 'active' : ''}`} aria-label="Extensions" title="Extensions" onClick={() => { setSidebarOpen(true); setSidePanel('extensions'); }}><Boxes size={16} /></button>
+        <button type="button" className={`ide-activity-btn ${sidePanel === 'integrations' ? 'active' : ''}`} aria-label="Integrations" title="Integrations" onClick={() => { setSidebarOpen(true); setSidePanel('integrations'); }}><Plug size={16} /></button>
         <div className="ide-activity-spacer" />
         {onExit && (
           <button type="button" className="ide-activity-btn" aria-label="Exit to console" title="Exit to console" onClick={onExit}><Power size={16} /></button>
         )}
       </div>
 
-      {sidebarOpen && (
+      {sidebarOpen && sidePanel === 'extensions' && (
+        <aside className="ide-sidebar" aria-label="Extensions"><ExtensionsPanel /></aside>
+      )}
+      {sidebarOpen && sidePanel === 'integrations' && (
+        <aside className="ide-sidebar" aria-label="Integrations"><IntegrationsPanel /></aside>
+      )}
+      {sidebarOpen && sidePanel === 'explorer' && (
         <aside className="ide-sidebar" aria-label="Explorer">
           <div className="ide-sidebar-head">
             <span>EXPLORER</span>
@@ -361,12 +360,15 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
             </div>
           </div>
           <div className="ide-workspace-label">
-            <span className="ide-ws-dot" aria-hidden="true" />
-            <span>RADARMATRIX</span>
-            <em>virtual</em>
+            <span className={`ide-ws-dot ${remoteMode ? 'connected' : ''}`} aria-hidden="true" />
+            <span>{remoteMode ? (remoteProject || 'RADARMATRIX').toUpperCase() : 'RADARMATRIX'}</span>
+            <em>{remoteMode ? 'connected' : 'local fallback'}</em>
           </div>
           <div className="ide-tree" role="tree" aria-label="Workspace files">
-            {tree.children.map((child) => (
+            {remoteMode && remoteTree.map((node) => (
+              <RemoteTreeRow key={node.path} node={node} depth={0} onOpen={openFile} />
+            ))}
+            {!remoteMode && tree.children.map((child) => (
               <TreeRow
                 key={child.path}
                 node={child}
@@ -441,7 +443,9 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
                 <div><kbd>Ctrl</kbd><kbd>S</kbd><span>Save to the virtual workspace</span></div>
               </div>
               <p className="ide-welcome-note">
-                This workspace is browser-local and in-memory. Nothing is cloned, pushed or executed on a host.
+                {remoteMode
+                  ? 'Connected to the private Matrix workspace API. Files are read and saved on the server; the terminal is a read-only allowlist.'
+                  : 'This workspace is browser-local and in-memory. Nothing is cloned, pushed or executed on a host.'}
               </p>
             </div>
           )}
@@ -511,9 +515,13 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
 
         <div className="ide-status">
           <div className="ide-status-left">
-            <span className="ide-status-branch"><GitBranch size={13} /> virtual-workspace</span>
+            <span className="ide-status-branch"><GitBranch size={13} /> {remoteMode ? (remoteGit?.branch || 'git') : 'virtual-workspace'}</span>
             <span className="ide-status-item">{dirty.length ? `${dirty.length} unsaved` : 'All changes saved'}</span>
-            <span className="ide-status-item ide-status-warn">No remote · no process execution</span>
+            {remoteMode ? (
+              <span className="ide-status-item ide-status-ok">Connected · server workspace</span>
+            ) : (
+              <span className="ide-status-item ide-status-warn">Local fallback · no remote workspace</span>
+            )}
           </div>
           <div className="ide-status-right">
             {activeTab && <span className="ide-status-item">{languageLabel(languageFor(activeTab.path))}</span>}
