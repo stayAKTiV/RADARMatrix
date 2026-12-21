@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "policy": "offline-vsix-sha256-pinned",
+  "extensions": []
+}
