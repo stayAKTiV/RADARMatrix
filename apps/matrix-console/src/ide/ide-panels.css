@@ -25,3 +25,9 @@
 .ide-state-pill.idle { color: #a9a9a4; background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.08); }
 .ide-ws-dot.connected { background: #c8f56a; box-shadow: 0 0 6px rgba(190,255,60,.6); }
 .ide-status-ok { color: #c8f56a; }
+
+.ide-ext-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+.ide-ext-actions button { border: 1px solid rgba(190,255,60,.22); border-radius: 4px; padding: 4px 7px; background: rgba(190,255,60,.06); color: #d9e9b4; font-size: 10px; cursor: pointer; }
+.ide-ext-actions button:hover:not(:disabled) { background: rgba(190,255,60,.13); border-color: rgba(190,255,60,.42); }
+.ide-ext-actions button.quiet { border-color: rgba(255,255,255,.1); background: transparent; color: #898985; }
+.ide-ext-actions button:disabled { opacity: .45; cursor: wait; }
