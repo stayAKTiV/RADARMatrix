@@ -30,7 +30,7 @@ function authorized(request, env) {
 }
 
 function snapshotKey(id) {
-  return PREFIX + id + ".tar.zst";
+  return PREFIX + id + ".tar.zst.age";
 }
 
 export default {
@@ -70,10 +70,13 @@ export default {
         return json({ error: "content-length must be between 1 byte and 50 MiB" }, 413);
       }
       if (!SHA256.test(sha256)) return json({ error: "valid x-snapshot-sha256 header required" }, 400);
+      if (request.headers.get("x-snapshot-encryption") !== "age-v1") {
+        return json({ error: "client-side age encryption is required" }, 400);
+      }
       if (!request.body) return json({ error: "snapshot body required" }, 400);
       await env.BACKUPS.put(key, request.body, {
-        httpMetadata: { contentType: "application/zstd" },
-        customMetadata: { sha256, uploadedAt: new Date().toISOString(), format: "tar.zst" }
+        httpMetadata: { contentType: "application/octet-stream" },
+        customMetadata: { sha256, uploadedAt: new Date().toISOString(), format: "tar.zst.age", encryption: "age-v1" }
       });
       return json({ id, size, sha256, stored: true }, 201);
     }
@@ -85,8 +88,8 @@ export default {
       if (!object) return json({ error: "snapshot not found" }, 404);
       const headers = new Headers({
         "cache-control": "private, no-store",
-        "content-type": "application/zstd",
-        "content-disposition": `attachment; filename="radarmatrix-${id}.tar.zst"`,
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename="radarmatrix-${id}.tar.zst.age"`,
         "x-content-type-options": "nosniff"
       });
       if (object.customMetadata?.sha256) headers.set("x-snapshot-sha256", object.customMetadata.sha256);
