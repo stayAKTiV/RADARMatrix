@@ -245,6 +245,9 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     if (!adapter.actions.includes(action) || !rec.supportedActions.includes(action)) {
       throw new IntegrationGatewayError('ACTION_NOT_SUPPORTED', `Action is not registered for ${id}: ${action}`, 404);
     }
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new IntegrationGatewayError('INVALID_ACTION_INPUT', 'Action input must be a JSON object', 400);
+    }
     if (rec.authorizationState !== 'AUTHORIZED_VERIFIED') {
       throw new IntegrationGatewayError('AUTHORIZATION_UNVERIFIED', 'Integration authorization is not verified', 403);
     }
