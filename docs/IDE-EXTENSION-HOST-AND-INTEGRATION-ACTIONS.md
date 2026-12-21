@@ -7,7 +7,7 @@ Status: design and readiness boundary only. This document does not claim that an
 - The IDE reads the authenticated extension registry and records governed metadata transitions.
 - The registry does not download VSIX packages, resolve dependencies, or execute extension code.
 - The IDE reads the shared Integration Gateway catalogue, including adapter names, permission scopes and supported action identifiers.
-- The Integration Gateway has no adapter execution dispatcher wired into the Matrix API. The API therefore reports executionReady=false and executionReason=NO_ADAPTER_DISPATCHER for every integration.
+- The Integration Gateway now has a fail-closed server-side action dispatcher and authenticated Matrix API route. No production provider adapters are registered in the Matrix API composition yet, so every integration currently reports executionReady=false and executionReason=NO_ADAPTER_REGISTERED; action requests return 503 rather than simulating execution.
 - Catalogue entries and declared supported actions are not evidence that a provider is connected, authorized, operational, or executable.
 
 ## Extension host target
@@ -43,7 +43,7 @@ Every response must include a request ID and structured status. The Matrix API v
 
 ## Integration action execution gate
 
-The Integration Gateway remains the source of truth. An action may be dispatched only when all conditions are true:
+The Integration Gateway remains the source of truth. Its dispatcher accepts only explicitly registered trusted server adapters. An action may be dispatched only when all conditions are true:
 
 - a concrete server-side adapter is registered for the integration;
 - executionReady=true is reported by that registered adapter, not inferred from the catalogue;
@@ -63,7 +63,7 @@ Credentials remain server-side and are referenced by environment-variable name o
 1. Implement and test the isolated extension-host service and authenticated Matrix API adapter.
 2. Configure a private host endpoint and secret references in the chosen deployment environment; do not publish the host directly.
 3. Add marketplace discovery, package digest review, install/update and runtime lifecycle UI.
-4. Wire one integration adapter at a time, beginning with a read-only provider and its delegated-grant tests.
+4. Register one provider adapter at a time, beginning with a read-only provider and its delegated-grant tests.
 5. Add scoped assignments, health checks, audit views and approval-gated writes.
 6. Run unit, API integration, security, browser and mobile-device tests before merging or deploying.
 
