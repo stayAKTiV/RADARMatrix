@@ -232,6 +232,34 @@ export async function runAllTests() {
     );
   });
 
+  await checkAsync('registered adapters still require verified provider authorization', async () => {
+    const { gw } = makeGateway();
+    gw.registerAdapter('github_readonly', {
+      actions: ['read_repo'],
+      execute: async () => ({ ok: true }),
+    });
+    await assert.rejects(
+      gw.executeAction('github_readonly', 'read_repo', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'AUTHORIZATION_UNVERIFIED',
+    );
+  });
+
+  await checkAsync('write action remains blocked when no server approval verifier exists', async () => {
+    const { gw } = makeGateway({ verifyApproval: null });
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      writeActions: ['deploy'],
+      execute: async () => ({ ok: true }),
+    });
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['deploy'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, {
+        type: 'project', targetId: 'radarsite', approvalToken: 'unverifiable-token',
+      }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_REQUIRED',
+    );
+  });
+
   await checkAsync('write actions require a server-verifiable approval token and audit execution', async () => {
     const { gw } = makeGateway();
     let receivedContext;
