@@ -94,7 +94,7 @@ export function RemoteTreeRow({ node, depth, onOpen }: { node: RemoteTreeNode; d
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
         >
-          <span className={`ide-caret ${open ? 'open' : ''}`} aria-hidden="true"><ChevronRight size={12} /></span>
+          <span className={`ide-caret ${open ? 'open' : ''}`} aria-hidden="true"><Codicon name="chevron-right" /></span>
           <FileIcon name={node.name} kind="dir" />
           <span className="ide-tree-label">{node.name}</span>
         </button>
