@@ -288,7 +288,8 @@ export async function runAllTests() {
     });
     assert.equal(result.result.deployment, 'staging');
     assert.equal(receivedContext.actorId, 'founder');
-    assert.deepEqual(receivedContext.credentialRefs, []);
+    assert.deepEqual(receivedContext.credentialRefs, ['CLOUDFLARE_API_TOKEN']);
+    assert.equal(Object.hasOwn(receivedContext, 'credentialValue'), false);
     assert.equal(gw.audit({ integrationId: 'cloudflare_workers', event: 'action_executed' }).length, 1);
   });
 
