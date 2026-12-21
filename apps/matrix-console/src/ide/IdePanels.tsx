@@ -1,10 +1,10 @@
 /**
  * Matrix IDE — Extensions and Integrations panels.
  *
- * Both panels read the SAME server-side registries the Matrix Console uses:
- * the extension registry (apps/mcp-server/src/runtime/extensions.cjs) and the
- * shared Integration Gateway catalogue. Nothing is executed in the browser;
- * extension lifecycle actions are shown as server-managed state only.
+ * Both panels read the same server-side registries used by Matrix Console.
+ * Extension actions advance the governed registry lifecycle only; the registry
+ * deliberately does not download or execute extension code. Integrations are
+ * displayed from the shared gateway catalogue and retain its authorization state.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -134,7 +134,7 @@ export function ExtensionsPanel() {
                 {ext.lifecycle === 'INSTALLED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'configure')}>Configure</button>}
                 {(ext.lifecycle === 'CONFIGURED' || ext.lifecycle === 'DISABLED') && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'enable')}>Enable state</button>}
                 {ext.lifecycle === 'ENABLED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'disable')}>Disable</button>}
-                {ext.lifecycle !== 'ENABLED' && <button type="button" className="quiet" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'remove')}>Remove</button>}
+                {ext.lifecycle !== 'ENABLED' && ext.lifecycle !== 'DISCOVERED' && <button type="button" className="quiet" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'remove')}>Remove</button>}
                 {busyId === ext.id && <span className="ide-panel-note">Saving…</span>}
               </div>
             )}
