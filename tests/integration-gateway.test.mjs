@@ -86,7 +86,7 @@ const testCatalogue = {
 function makeGateway(overrides = {}) {
   let current = new Date('2026-12-18T20:00:00.000Z').getTime();
   const clock = { now: () => new Date(current), advance: (ms) => { current += ms; } };
-  const gw = createIntegrationGateway({ catalogueData: testCatalogue, now: clock.now, env: {}, ...overrides });
+  const gw = createIntegrationGateway({ catalogueData: testCatalogue, now: clock.now, env: {}, verifyApproval: async (token) => ({ valid: token === 'signed-approval' }), ...overrides });
   return { gw, clock };
 }
 
@@ -232,7 +232,7 @@ export async function runAllTests() {
     );
   });
 
-  await checkAsync('write actions require explicit approval and audit successful execution', async () => {
+  await checkAsync('write actions require a server-verifiable approval token and audit execution', async () => {
     const { gw } = makeGateway();
     let receivedContext;
     gw.registerAdapter('cloudflare_workers', {
@@ -249,8 +249,14 @@ export async function runAllTests() {
       gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, { type: 'project', targetId: 'radarsite' }),
       (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_REQUIRED',
     );
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, {
+        type: 'project', targetId: 'radarsite', actorId: 'founder', approvalToken: 'forged-token',
+      }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_INVALID',
+    );
     const result = await gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, {
-      type: 'project', targetId: 'radarsite', actorId: 'founder', approval: { approved: true },
+      type: 'project', targetId: 'radarsite', actorId: 'founder', approvalToken: 'signed-approval',
     });
     assert.equal(result.result.deployment, 'staging');
     assert.equal(receivedContext.actorId, 'founder');
