@@ -237,7 +237,7 @@ export function IntegrationsPanel() {
         <span><strong>{available}</strong> available state</span>
         <span><strong>{operational}</strong> executable</span>
       </div>
-      <div className="ide-host-boundary"><Codicon name="shield" /> Shared catalogue connected · action dispatch is not yet wired</div>
+      <div className="ide-host-boundary"><Codicon name="shield" /> Shared catalogue connected · no provider action adapters registered</div>
       <input
         className="ide-panel-search"
         value={query}
@@ -298,7 +298,7 @@ export function IntegrationsPanel() {
                 {executable
                   ? 'Execution is gated by server-side adapter and scope checks.'
                   : item.executionReason === 'NO_ADAPTER_REGISTERED'
-                    ? 'Action names are catalogue metadata; no server dispatcher is registered.'
+                    ? 'Action names are catalogue metadata; no trusted server adapter is registered.'
                     : 'Execution requires a verified adapter, authorization and live connection.'}
               </div>
             </div>
