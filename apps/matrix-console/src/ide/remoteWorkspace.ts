@@ -59,8 +59,19 @@ export interface RemoteIntegration {
   lifecycleState: string;
   connectionState: string;
   adapterImplemented: boolean;
+  adapter?: string | null;
+  permissionScope?: string;
+  supportedActions?: string[];
+  inputSchema?: Record<string, unknown> | null;
+  outputSchema?: Record<string, unknown> | null;
+  executionReady: boolean;
+  executionReason?: string;
+  credentialRefs?: string[];
+  assignments?: { type: string; targetId: string; scopes?: string[] }[];
   authorizationState?: string;
   discoveryState?: string;
+  lastHealthCheck?: string | null;
+  lastHealthResult?: { available: boolean; latencyMs?: number | null; detail?: string | null } | null;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
