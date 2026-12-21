@@ -183,6 +183,15 @@ try {
     assert(Array.isArray(res.body.data.integrations), 'integrations array');
     assert(res.body.data.summary.totalIntegrations > 0, 'catalogue should not be empty');
   });
+
+  await check('integration action route refuses execution when no trusted adapter is registered', async () => {
+    const res = await api('/api/integrations/radar_mcp_tools/actions/radar.list_agents', {
+      method: 'POST',
+      body: JSON.stringify({ input: { category: 'engineering' }, targetType: 'project', targetId: 'radarmatrix' }),
+    });
+    assert(res.status === 503, `expected 503, got ${res.status}`);
+    assert(res.body.error.code === 'ADAPTER_NOT_REGISTERED', `unexpected error: ${JSON.stringify(res.body.error)}`);
+  });
 } finally {
   child.kill('SIGTERM');
   rmSync(tempRoot, { recursive: true, force: true });
