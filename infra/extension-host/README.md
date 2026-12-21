@@ -20,6 +20,7 @@ Copy `.env.example` to `.env`, set a unique strong `EXTENSION_HOST_PASSWORD`, an
 
 ```bash
 cp .env.example .env
+cp approved-extensions.example.json approved-extensions.json
 chmod 600 .env
 # Edit .env and set EXTENSION_HOST_PASSWORD.
 docker compose -f docker-compose.yml up -d --build
@@ -62,15 +63,15 @@ Stage a package into the dedicated inbox volume and install only the exact appro
 
 ```bash
 chmod 0755 scripts/manage-extension-host.sh
-scripts/manage-extension-host.sh stage ./publisher.extension-1.2.3.vsix
-scripts/manage-extension-host.sh install publisher.extension 1.2.3 publisher.extension-1.2.3.vsix
-scripts/manage-extension-host.sh list
+./scripts/manage-extension-host.sh stage ./publisher.extension-1.2.3.vsix
+./scripts/manage-extension-host.sh install publisher.extension 1.2.3 publisher.extension-1.2.3.vsix
+./scripts/manage-extension-host.sh list
 ```
 
 Uninstall requires an explicit confirmation flag and interactive confirmation:
 
 ```bash
-scripts/manage-extension-host.sh uninstall publisher.extension --confirm
+./scripts/manage-extension-host.sh uninstall publisher.extension --confirm
 ```
 
 Do not install directly from a marketplace URL inside the container. The digest-pinned offline workflow prevents a mutable marketplace response from silently changing the approved package.
