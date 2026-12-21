@@ -151,6 +151,8 @@ export function IntegrationsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [actionResult, setActionResult] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -166,6 +168,51 @@ export function IntegrationsPanel() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const runAction = async (item: RemoteIntegration, action: string) => {
+    if (!item.executionReady || !item.assignments?.length) return;
+    let assignment = item.assignments[0];
+    if (item.assignments.length > 1) {
+      const choices = item.assignments.map((entry, index) => `${index + 1}. ${entry.type}: ${entry.targetId} [${(entry.scopes || []).join(', ')}]`).join('\\n');
+      const selected = window.prompt(`Choose assignment number:\\n${choices}`, '1');
+      if (selected === null) return;
+      const index = Number(selected) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= item.assignments.length) {
+        setActionResult('Invalid assignment selection.');
+        return;
+      }
+      assignment = item.assignments[index];
+    }
+    const raw = window.prompt(`JSON input for ${action} (use {} when no input is required):`, '{}');
+    if (raw === null) return;
+    let input: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Input must be a JSON object.');
+      input = parsed as Record<string, unknown>;
+    } catch (err) {
+      setActionResult(err instanceof Error ? err.message : 'Invalid JSON input.');
+      return;
+    }
+    const writeAction = item.writeActions?.includes(action) === true;
+    const approved = writeAction
+      ? window.confirm(`Approve this write action?\\n${item.provider} · ${action}\\nAssignment: ${assignment.type} ${assignment.targetId}`)
+      : false;
+    if (writeAction && !approved) return;
+
+    const key = `${item.id}:${action}`;
+    setBusyAction(key);
+    setActionResult(null);
+    try {
+      const result = await remoteWorkspace.integrationAction(item.id, action, input, assignment, approved);
+      setActionResult(`Completed ${action} · request ${result.requestId}`);
+    } catch (err) {
+      setActionResult(err instanceof Error ? err.message : `Action failed: ${action}`);
+    } finally {
+      setBusyAction(null);
+      await load();
+    }
+  };
 
   const filtered = integrations.filter((item) =>
     !query || item.provider.toLowerCase().includes(query.toLowerCase()) ||
@@ -227,14 +274,30 @@ export function IntegrationsPanel() {
               </div>
               {(item.supportedActions || []).length > 0 && (
                 <div className="ide-int-actions" aria-label={`Supported actions for ${item.provider}`}>
-                  {(item.supportedActions || []).map((action) => <span key={action} className="ide-int-action">{action}</span>)}
+                  {(item.supportedActions || []).map((action) => (
+                    <span key={action} className="ide-int-action">
+                      {action}
+                      {executable && item.assignments?.length > 0 && (
+                        <button
+                          type="button"
+                          className="ide-int-run"
+                          disabled={busyAction === `${item.id}:${action}`}
+                          onClick={() => void runAction(item, action)}
+                        >
+                          {busyAction === `${item.id}:${action}` ? 'Running…' : 'Run'}
+                        </button>
+                      )}
+                    </span>
+                  ))}
                 </div>
               )}
+              {executable && !item.assignments?.length && <div className="ide-int-foot">Assign this integration to a project, department or agent before running actions.</div>}
+              {actionResult && <div className="ide-int-result" role="status">{actionResult}</div>}
               <div className="ide-int-foot">
                 <Codicon name="shield" />
                 {executable
                   ? 'Execution is gated by server-side adapter and scope checks.'
-                  : item.executionReason === 'NO_ADAPTER_DISPATCHER'
+                  : item.executionReason === 'NO_ADAPTER_REGISTERED'
                     ? 'Action names are catalogue metadata; no server dispatcher is registered.'
                     : 'Execution requires a verified adapter, authorization and live connection.'}
               </div>
