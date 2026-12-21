@@ -66,6 +66,7 @@ export interface RemoteIntegration {
   outputSchema?: Record<string, unknown> | null;
   executionReady: boolean;
   executionReason?: string;
+  executableActions?: string[];
   writeActions?: string[];
   consentActions?: string[];
   approvalReady?: boolean;
