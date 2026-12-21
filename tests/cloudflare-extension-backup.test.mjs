@@ -56,7 +56,7 @@ assert.deepEqual((await response.json()).snapshots, []);
 
 response = await call(`/v1/snapshots/${ID}`, {
   method: "PUT",
-  headers: { ...auth, "content-length": "7", "x-snapshot-sha256": sha },
+  headers: { ...auth, "content-length": "7", "x-snapshot-sha256": sha, "x-snapshot-encryption": "age-v1" },
   body: "archive"
 });
 assert.equal(response.status, 201);
@@ -89,7 +89,7 @@ assert.equal(response.status, 400, "uploads must include a SHA-256 digest");
 
 response = await call(`/v1/snapshots/${ID}`, {
   method: "PUT",
-  headers: { ...auth, "content-length": String(50 * 1024 * 1024 + 1), "x-snapshot-sha256": sha },
+  headers: { ...auth, "content-length": String(50 * 1024 * 1024 + 1), "x-snapshot-sha256": sha, "x-snapshot-encryption": "age-v1" },
   body: "archive"
 });
 assert.equal(response.status, 413);
