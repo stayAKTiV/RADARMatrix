@@ -97,6 +97,10 @@ export async function runAllTests() {
     try { fn(); passed += 1; }
     catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
   };
+  const checkAsync = async (name, fn) => {
+    try { await fn(); passed += 1; }
+    catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+  };
 
   // --- catalogue to lifecycle mapping -----------------------------------------
   check('catalogueToLifecycle maps unauthorized to AUTHENTICATION_REQUIRED', () => {
@@ -198,6 +202,67 @@ export async function runAllTests() {
     assert.throws(
       () => gw.transition('unimplemented_thing', 'AVAILABLE'),
       (e) => e instanceof IntegrationGatewayError && e.code === 'INVALID_TRANSITION',
+    );
+  });
+
+  // --- server-side action dispatcher -------------------------------------------
+  await checkAsync('action dispatch fails closed without a registered adapter', async () => {
+    const { gw } = makeGateway();
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'ADAPTER_NOT_REGISTERED' && error.status === 503,
+    );
+  });
+
+  await checkAsync('action dispatch requires an exact project assignment and scopes', async () => {
+    const { gw } = makeGateway();
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      requiredScopes: { deploy: ['deploy'] },
+      execute: async () => ({ ok: true }),
+    });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'ASSIGNMENT_REQUIRED',
+    );
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['read'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'SCOPE_DENIED',
+    );
+  });
+
+  await checkAsync('write actions require explicit approval and audit successful execution', async () => {
+    const { gw } = makeGateway();
+    let receivedContext;
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      requiredScopes: { deploy: ['deploy'] },
+      writeActions: ['deploy'],
+      execute: async (_action, input, context) => {
+        receivedContext = context;
+        return { deployment: input.environment };
+      },
+    });
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['deploy'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_REQUIRED',
+    );
+    const result = await gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, {
+      type: 'project', targetId: 'radarsite', actorId: 'founder', approval: { approved: true },
+    });
+    assert.equal(result.result.deployment, 'staging');
+    assert.equal(receivedContext.actorId, 'founder');
+    assert.deepEqual(receivedContext.credentialRefs, []);
+    assert.equal(gw.audit({ integrationId: 'cloudflare_workers', event: 'action_executed' }).length, 1);
+  });
+
+  await checkAsync('adapter cannot register actions absent from the catalogue', async () => {
+    const { gw } = makeGateway();
+    assert.throws(
+      () => gw.registerAdapter('cloudflare_workers', { actions: ['delete_everything'], execute: async () => ({}) }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'UNDECLARED_ACTION',
     );
   });
 
