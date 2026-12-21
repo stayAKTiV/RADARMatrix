@@ -182,6 +182,11 @@ try {
     assert(res.status === 200, `status ${res.status}`);
     assert(Array.isArray(res.body.data.integrations), 'integrations array');
     assert(res.body.data.summary.totalIntegrations > 0, 'catalogue should not be empty');
+    const internalTools = res.body.data.integrations.find((item) => item.id === 'radar_mcp_tools');
+    assert(internalTools && internalTools.executionReady === false, 'unregistered adapters must not be reported executable');
+    assert(internalTools.executionReason === 'NO_ADAPTER_REGISTERED', 'honest adapter readiness reason');
+    assert(Array.isArray(internalTools.supportedActions), 'supported action metadata should be available');
+    assert(!JSON.stringify(res.body.data).includes('GEMINI_API_KEY='), 'credential values must not appear in API output');
   });
 
   await check('integration action route refuses execution when no trusted adapter is registered', async () => {
