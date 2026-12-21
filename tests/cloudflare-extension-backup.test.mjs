@@ -82,6 +82,13 @@ assert.equal(response.status, 404);
 
 response = await call(`/v1/snapshots/${ID}`, {
   method: "PUT",
+  headers: { ...auth, "content-length": "7", "x-snapshot-sha256": sha },
+  body: "archive"
+});
+assert.equal(response.status, 400, "plaintext uploads must be rejected");
+
+response = await call(`/v1/snapshots/${ID}`, {
+  method: "PUT",
   headers: { ...auth, "content-length": "7" },
   body: "archive"
 });
