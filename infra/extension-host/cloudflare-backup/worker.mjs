@@ -49,7 +49,7 @@ export default {
       const result = await env.BACKUPS.list({ prefix: PREFIX, limit: 100 });
       return json({
         snapshots: (result.objects || []).map((object) => ({
-          id: object.key.slice(PREFIX.length).replace(/\.tar\.zst$/, ""),
+          id: object.key.slice(PREFIX.length).replace(/\.tar\.zst\.age$/, ""),
           size: object.size,
           uploaded: object.uploaded,
           sha256: object.customMetadata?.sha256 || null
