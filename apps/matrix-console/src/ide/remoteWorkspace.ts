@@ -92,5 +92,7 @@ export const remoteWorkspace = {
   terminal: (projectId: string, command: string) =>
     request<RemoteTerminalResult>('/api/workspace/terminal', { method: 'POST', body: JSON.stringify({ projectId, command }) }),
   extensions: () => request<{ extensions: RemoteExtension[]; permissionReview: unknown[] }>('/api/extensions'),
+  extensionAction: (id: string, action: 'review' | 'install' | 'configure' | 'enable' | 'disable' | 'remove', body: Record<string, unknown> = {}) =>
+    request<{ extension: RemoteExtension }>(`/api/extensions/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: JSON.stringify(body) }),
   integrations: () => request<{ integrations: RemoteIntegration[]; summary: { totalIntegrations: number; stateCounts: Record<string, number> } }>('/api/integrations'),
 };
