@@ -211,12 +211,17 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     if (writeActions.some((action) => !adapter.actions.includes(action))) {
       throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'writeActions must be a subset of registered adapter actions');
     }
+    const consentActions = adapter.consentActions || [];
+    if (consentActions.some((action) => !adapter.actions.includes(action))) {
+      throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'consentActions must be a subset of registered adapter actions');
+    }
     const requiredScopes = adapter.requiredScopes || {};
     if (Object.entries(requiredScopes).some(([action, scopes]) => !adapter.actions.includes(action) || !Array.isArray(scopes) || scopes.some((scope) => typeof scope !== 'string' || !scope))) {
       throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'requiredScopes must map registered actions to arrays of scope names');
     }
     adapterRegistry.set(id, adapter);
     rec.writeActions = [...writeActions];
+    rec.consentActions = [...consentActions];
     rec.requiredScopes = Object.fromEntries(Object.entries(requiredScopes).map(([action, scopes]) => [action, [...scopes]]));
     rec.approvalReady = typeof verifyApproval === 'function';
     rec.consentReady = typeof verifyConsent === 'function';
