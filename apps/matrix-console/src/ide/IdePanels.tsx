@@ -23,23 +23,28 @@ const LIFECYCLE_LABEL: Record<string, string> = {
 };
 
 const INTEGRATION_STATE_LABEL: Record<string, string> = {
-  DISCOVERED: 'Available',
-  AUTHORIZED: 'Connected',
-  AUTHORIZED_VERIFIED: 'Connected',
+  DISCOVERED: 'Discovered',
+  ADAPTER_IMPLEMENTED: 'Adapter implemented',
+  AUTHENTICATION_REQUIRED: 'Authentication required',
+  AUTHENTICATED: 'Authenticated',
+  AUTHORIZATION_REQUIRED: 'Authorization required',
+  AUTHORIZED: 'Authorized',
+  CONNECTION_TESTED: 'Connection tested',
+  AVAILABLE: 'Available',
   PENDING_AUTHORIZATION: 'Pending authorization',
   DISABLED: 'Disabled',
   DEGRADED: 'Degraded',
   UNAVAILABLE: 'Unavailable',
   REVOKED: 'Revoked',
+  AUTHORIZED_VERIFIED: 'Authorized',
 };
 
 function stateTone(state: string): string {
-  if (state === 'ENABLED' || state === 'AUTHORIZED' || state === 'AUTHORIZED_VERIFIED') return 'ok';
+  if (state === 'ENABLED' || state === 'AVAILABLE' || state === 'AUTHORIZED' || state === 'AUTHORIZED_VERIFIED') return 'ok';
   if (state === 'DISABLED' || state === 'REVOKED' || state === 'UNAVAILABLE') return 'off';
-  if (state === 'DEGRADED' || state === 'PENDING_AUTHORIZATION') return 'warn';
+  if (state === 'DEGRADED' || state === 'PENDING_AUTHORIZATION' || state === 'AUTHENTICATION_REQUIRED' || state === 'AUTHORIZATION_REQUIRED') return 'warn';
   return 'idle';
 }
-
 export function ExtensionsPanel() {
   const [extensions, setExtensions] = useState<RemoteExtension[]>([]);
   const [loading, setLoading] = useState(true);
@@ -265,7 +270,7 @@ export function IntegrationsPanel() {
             <div key={item.id} className="ide-int-card">
               <div className="ide-int-top">
                 <span className="ide-int-name">{item.provider}</span>
-                <span className={`ide-state-pill ${executable ? 'ok' : 'warn'}`}>
+                <span className={`ide-state-pill ${executable ? 'ok' : stateTone(item.lifecycleState)}`}>
                   {executable ? 'Executable' : 'Catalogue only'}
                 </span>
               </div>
