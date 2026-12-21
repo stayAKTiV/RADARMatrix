@@ -228,7 +228,7 @@ export function IntegrationsPanel() {
     (item.supportedActions || []).some((action) => action.toLowerCase().includes(query.toLowerCase())),
   );
   const operational = integrations.filter((item) =>
-    item.executionReady && item.adapterImplemented &&
+    item.executionReady && (item.executableActions || []).length > 0 && item.adapterImplemented &&
     item.authorizationState === 'AUTHORIZED_VERIFIED' &&
     item.connectionState === 'AVAILABLE' && item.lifecycleState === 'AVAILABLE',
   ).length;
@@ -258,7 +258,7 @@ export function IntegrationsPanel() {
       {!loading && !error && filtered.length === 0 && <div className="ide-panel-note">No integrations match.</div>}
       <div className="ide-panel-list">
         {filtered.map((item) => {
-          const executable = item.executionReady && item.adapterImplemented &&
+          const executable = item.executionReady && (item.executableActions || []).length > 0 && item.adapterImplemented &&
             item.authorizationState === 'AUTHORIZED_VERIFIED' &&
             item.connectionState === 'AVAILABLE' && item.lifecycleState === 'AVAILABLE';
           return (
@@ -285,7 +285,7 @@ export function IntegrationsPanel() {
                   {(item.supportedActions || []).map((action) => (
                     <span key={action} className="ide-int-action">
                       {action}
-                      {executable && item.assignments?.length > 0 && !item.writeActions?.includes(action) && !item.consentActions?.includes(action) && (
+                      {executable && item.assignments?.length > 0 && item.executableActions?.includes(action) && !item.writeActions?.includes(action) && !item.consentActions?.includes(action) && (
                         <button
                           type="button"
                           className="ide-int-run"
@@ -298,6 +298,7 @@ export function IntegrationsPanel() {
                       {(item.writeActions?.includes(action) || item.consentActions?.includes(action)) && (
                         <span className="ide-int-gated">{item.writeActions?.includes(action) ? 'approval-gated' : 'consent-gated'}</span>
                       )}
+                      {!item.executableActions?.includes(action) && <span className="ide-int-gated">not wired</span>}
                     </span>
                   ))}
                 </div>
