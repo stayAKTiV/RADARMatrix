@@ -5,23 +5,22 @@
  */
 
 import { useState } from 'react';
-import { ChevronRight, FileCode2, Folder } from 'lucide-react';
+import { Codicon, type CodiconName } from './Codicon';
 import type { TreeNode } from './workspace';
 import type { RemoteTreeNode } from './remoteWorkspace';
 
 export function FileIcon({ name, kind }: { name: string; kind: 'file' | 'dir' }) {
-  if (kind === 'dir') return <span className="ide-fi ide-fi-dir" aria-hidden="true"><Folder size={13} /></span>;
+  if (kind === 'dir') return <span className="ide-fi ide-fi-dir"><Codicon name="folder" /></span>;
   const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
-  const tone =
-    ext === 'tsx' || ext === 'ts' ? 'ts'
-      : ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'jsx' ? 'js'
-        : ext === 'json' ? 'json'
-          : ext === 'md' ? 'md'
-            : ext === 'css' ? 'css'
-              : ext === 'html' ? 'html'
-                : ext === 'sh' ? 'sh'
-                  : 'txt';
-  return <span className={`ide-fi ide-fi-${tone}`} aria-hidden="true"><FileCode2 size={13} /></span>;
+  const icon: CodiconName =
+    ext === 'tsx' || ext === 'ts' || ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'jsx'
+      ? 'file-code'
+      : ext === 'json' ? 'json'
+        : ext === 'md' ? 'markdown'
+          : ext === 'css' ? 'file-css'
+            : ext === 'html' ? 'file-html'
+              : 'file';
+  return <span className={`ide-fi ide-fi-${ext || 'default'}`}><Codicon name={icon} /></span>;
 }
 
 export function TreeRow({
@@ -51,7 +50,7 @@ export function TreeRow({
           onClick={() => onToggle(node.path)}
           aria-expanded={isOpen}
         >
-          <span className={`ide-caret ${isOpen ? 'open' : ''}`} aria-hidden="true"><ChevronRight size={12} /></span>
+          <span className={`ide-caret ${isOpen ? 'open' : ''}`} aria-hidden="true"><Codicon name="chevron-right" /></span>
           <FileIcon name={node.name} kind="dir" />
           <span className="ide-tree-label">{node.name}</span>
         </button>
