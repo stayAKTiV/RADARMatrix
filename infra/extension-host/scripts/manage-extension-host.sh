@@ -8,7 +8,6 @@ COMPOSE_FILE="${ROOT_DIR}/docker-compose.yml"
 APPROVAL_FILE="${ROOT_DIR}/approved-extensions.json"
 SERVICE="extension-host"
 VOLUME="radarmatrix-extension-host-vsix"
-CONTAINER="radarmatrix-extension-host"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 
 usage() {
@@ -42,14 +41,15 @@ case "${1:-}" in
     ;;
   stage)
     [[ $# -eq 2 && -f "$2" ]] || { usage >&2; exit 2; }
-    filename="$(basename "$2")"
+    source_path="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+    filename="$(basename "$source_path")"
     [[ "$filename" =~ ^[A-Za-z0-9._-]+\.vsix$ ]] || {
       echo "Refusing unsafe VSIX filename" >&2; exit 2;
     }
     "$DOCKER_BIN" volume inspect "$VOLUME" >/dev/null
     "$DOCKER_BIN" run --rm \
       -v "$VOLUME:/inbox" \
-      -v "$2:/source.vsix:ro" \
+      -v "$source_path:/source.vsix:ro" \
       alpine:3.20 sh -eu -c 'cp /source.vsix "/inbox/'"$filename"'" && chmod 0444 "/inbox/'"$filename"'"'
     echo "Staged $filename. It is not installed or trusted until its manifest entry is approved."
     ;;
@@ -80,7 +80,7 @@ case "${1:-}" in
           "$APPROVAL_FILE" >/tmp/approved-extension.json
         expected="$(jq -r ".sha256" /tmp/approved-extension.json)"
         [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]] || { echo "Manifest digest is invalid" >&2; exit 4; }
-        actual="$(sha256sum "$file" | awk "{print \\$1}")"
+        actual="$(sha256sum "$file" | cut -d " " -f 1)"
         [[ "$actual" == "$expected" ]] || { echo "VSIX SHA-256 does not match approved manifest" >&2; exit 5; }
         code-server --extensions-dir /home/coder/.local/share/code-server/extensions --install-extension "$file" --force
       '
