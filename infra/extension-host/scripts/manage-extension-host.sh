@@ -76,7 +76,7 @@ case "${1:-}" in
         id="$EXTENSION_ID"; version="$EXTENSION_VERSION"; file="/var/lib/radarmatrix/vsix/$VSIX_FILENAME"
         [[ -f "$file" ]] || { echo "VSIX package is not staged" >&2; exit 3; }
         jq -e --arg id "$id" --arg version "$version" \
-          ".extensions[] | select(.id == \\$id and .version == \\$version)" \
+          ".extensions[] | select(.id == \$id and .version == \$version)" \
           "$APPROVAL_FILE" >/tmp/approved-extension.json
         expected="$(jq -r ".sha256" /tmp/approved-extension.json)"
         [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]] || { echo "Manifest digest is invalid" >&2; exit 4; }
