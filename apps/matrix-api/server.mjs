@@ -679,6 +679,49 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (request.method === 'POST' && url.pathname.startsWith('/api/extensions/')) {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 4) {
+        sendJson(request, response, 404, { success: false, error: { code: 'EXTENSION_ROUTE_NOT_FOUND', message: 'Extension action route not found' } });
+        return;
+      }
+      const extensionId = decodeURIComponent(parts[2]);
+      const action = parts[3];
+      const body = await readJson(request);
+      // Matrix is a single-founder instance. Identity is derived server-side;
+      // callers cannot nominate an approver or actor.
+      const actorId = 'founder';
+      let extension;
+      switch (action) {
+        case 'review':
+          extension = extensionRegistry.review(extensionId, { actorId, trustLevel: body.trustLevel || null, note: body.note || 'Reviewed in Matrix IDE' });
+          break;
+        case 'install':
+          extension = extensionRegistry.install(extensionId, { actorId });
+          break;
+        case 'configure':
+          extension = extensionRegistry.configure(extensionId, { actorId, configuration: body.configuration || {} });
+          break;
+        case 'enable':
+          extension = extensionRegistry.enable(extensionId, {
+            actorId,
+            approval: body.approved === true ? { approved: true, approvedBy: actorId } : null,
+          });
+          break;
+        case 'disable':
+          extension = extensionRegistry.disable(extensionId, { actorId });
+          break;
+        case 'remove':
+          extension = extensionRegistry.remove(extensionId, { actorId });
+          break;
+        default:
+          sendJson(request, response, 404, { success: false, error: { code: 'EXTENSION_ACTION_NOT_FOUND', message: 'Unsupported extension action' } });
+          return;
+      }
+      sendJson(request, response, 200, { success: true, data: { extension } });
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/extensions') {
       sendJson(request, response, 200, { success: true, data: { extensions: extensionRegistry.list(), permissionReview: extensionRegistry.permissionReview() } });
       return;
@@ -691,6 +734,11 @@ const server = createServer(async (request, response) => {
 
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
+    if (error && error.name === 'ExtensionError') {
+      const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
+      sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
+      return;
+    }
     if (error instanceof WorkspaceError) {
       sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
       return;
