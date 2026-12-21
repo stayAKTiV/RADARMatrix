@@ -290,7 +290,7 @@ export function IntegrationsPanel() {
                   {(item.supportedActions || []).map((action) => (
                     <span key={action} className="ide-int-action">
                       {action}
-                      {executable && item.assignments?.length > 0 && item.executableActions?.includes(action) && !item.writeActions?.includes(action) && !item.consentActions?.includes(action) && (
+                      {executable && (item.assignments?.length ?? 0) > 0 && item.executableActions?.includes(action) && !item.writeActions?.includes(action) && !item.consentActions?.includes(action) && (
                         <button
                           type="button"
                           className="ide-int-run"
