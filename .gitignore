@@ -19,6 +19,9 @@ apps/matrix-console/.ide-test-build/
 # Local environment files (secrets must never be committed)
 .env
 .env.*
+# ...but committed example templates are allowed
+!.env.example
+!.env.*.example
 
 # API vault local decrypted env
 api-vault/.env
