@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Boxes, Plug, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Codicon } from './Codicon';
 import { remoteWorkspace, type RemoteExtension, type RemoteIntegration } from './remoteWorkspace';
 import './ide-panels.css';
 
@@ -68,8 +68,8 @@ export function ExtensionsPanel() {
   return (
     <div className="ide-panel" data-panel="extensions">
       <div className="ide-panel-head">
-        <span className="ide-panel-title"><Boxes size={14} /> EXTENSIONS</span>
-        <button type="button" className="ide-panel-refresh" onClick={() => void load()} aria-label="Refresh extensions"><RefreshCw size={13} /></button>
+        <span className="ide-panel-title"><Codicon name="extensions" /> EXTENSIONS</span>
+        <button type="button" className="ide-panel-refresh" onClick={() => void load()} aria-label="Refresh extensions"><Codicon name="refresh" /></button>
       </div>
       <input
         className="ide-panel-search"
@@ -101,7 +101,7 @@ export function ExtensionsPanel() {
             )}
             {ext.note && <p className="ide-ext-note">{ext.note}</p>}
             <div className="ide-ext-foot">
-              <span className="ide-ext-boundary"><ShieldCheck size={12} /> Server-managed · no browser execution</span>
+              <span className="ide-ext-boundary"><Codicon name="shield" /> Server-managed · no browser execution</span>
             </div>
           </div>
         ))}
@@ -138,7 +138,7 @@ export function IntegrationsPanel() {
   return (
     <div className="ide-panel" data-panel="integrations">
       <div className="ide-panel-head">
-        <span className="ide-panel-title"><Plug size={14} /> INTEGRATIONS</span>
+        <span className="ide-panel-title"><Codicon name="plug" /> INTEGRATIONS</span>
         <button type="button" className="ide-panel-refresh" onClick={() => void load()} aria-label="Refresh integrations"><RefreshCw size={13} /></button>
       </div>
       <input
