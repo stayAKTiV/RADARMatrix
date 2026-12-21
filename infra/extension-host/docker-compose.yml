@@ -1,0 +1,47 @@
+services:
+  extension-host:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: radarmatrix/extension-host:local
+    container_name: radarmatrix-extension-host
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EXTENSION_HOST_PORT:-8090}:8080"
+    environment:
+      PASSWORD: ${EXTENSION_HOST_PASSWORD:?Set EXTENSION_HOST_PASSWORD in .env}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - extension-host-workspace:/workspace
+      - extension-host-config:/home/coder/.config
+      - extension-host-local:/home/coder/.local
+      - extension-host-vsix:/var/lib/radarmatrix/vsix:ro
+      - ./approved-extensions.json:/etc/radarmatrix/approved-extensions.json:ro
+    networks:
+      - extension-host-isolated
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+      - /run:rw,noexec,nosuid,size=16m
+
+volumes:
+  extension-host-workspace:
+    name: radarmatrix-extension-host-workspace
+  extension-host-config:
+    name: radarmatrix-extension-host-config
+  extension-host-local:
+    name: radarmatrix-extension-host-local
+  extension-host-vsix:
+    name: radarmatrix-extension-host-vsix
+
+networks:
+  extension-host-isolated:
+    name: radarmatrix-extension-host-isolated
+    internal: true
