@@ -173,12 +173,12 @@ export function IntegrationsPanel() {
     if (!item.executionReady || !item.assignments?.length) return;
     let assignment = item.assignments[0];
     if (item.assignments.length > 1) {
-      const choices = item.assignments.map((entry, index) => `${index + 1}. ${entry.type}: ${entry.targetId} [${(entry.scopes || []).join(', ')}]`).join('\\n');
-      const selected = window.prompt(`Choose assignment number:\\n${choices}`, '1');
+      const choices = item.assignments.map((entry, index) => `${index + 1}. ${entry.type}: ${entry.targetId} [${(entry.scopes || []).join(', ')}]`).join('\n');
+      const selected = window.prompt(`Choose assignment number:\n${choices}`, '1');
       if (selected === null) return;
       const index = Number(selected) - 1;
       if (!Number.isInteger(index) || index < 0 || index >= item.assignments.length) {
-        setActionResult('Invalid assignment selection.');
+        setActionResult(`${item.id}:Invalid assignment selection.`);
         return;
       }
       assignment = item.assignments[index];
@@ -191,12 +191,12 @@ export function IntegrationsPanel() {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Input must be a JSON object.');
       input = parsed as Record<string, unknown>;
     } catch (err) {
-      setActionResult(err instanceof Error ? err.message : 'Invalid JSON input.');
+      setActionResult(`${item.id}:${err instanceof Error ? err.message : 'Invalid JSON input.'}`);
       return;
     }
     const writeAction = item.writeActions?.includes(action) === true;
     const approved = writeAction
-      ? window.confirm(`Approve this write action?\\n${item.provider} · ${action}\\nAssignment: ${assignment.type} ${assignment.targetId}`)
+      ? window.confirm(`Approve this write action?\n${item.provider} · ${action}\nAssignment: ${assignment.type} ${assignment.targetId}`)
       : false;
     if (writeAction && !approved) return;
 
@@ -205,9 +205,9 @@ export function IntegrationsPanel() {
     setActionResult(null);
     try {
       const result = await remoteWorkspace.integrationAction(item.id, action, input, assignment, approved);
-      setActionResult(`Completed ${action} · request ${result.requestId}`);
+      setActionResult(`${item.id}:Completed ${action} · request ${result.requestId}`);
     } catch (err) {
-      setActionResult(err instanceof Error ? err.message : `Action failed: ${action}`);
+      setActionResult(`${item.id}:${err instanceof Error ? err.message : `Action failed: ${action}`}`);
     } finally {
       setBusyAction(null);
       await load();
@@ -292,7 +292,7 @@ export function IntegrationsPanel() {
                 </div>
               )}
               {executable && !item.assignments?.length && <div className="ide-int-foot">Assign this integration to a project, department or agent before running actions.</div>}
-              {actionResult && <div className="ide-int-result" role="status">{actionResult}</div>}
+              {actionResult?.startsWith(`${item.id}:`) && <div className="ide-int-result" role="status">{actionResult.slice(item.id.length + 1)}</div>}
               <div className="ide-int-foot">
                 <Codicon name="shield" />
                 {executable
