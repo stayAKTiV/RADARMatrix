@@ -143,6 +143,10 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
   const openFile = useCallback(
     (path: string) => {
       if (remoteMode && remoteProject) {
+        if (!remoteStatus?.capabilities.read) {
+          flash('The connected workspace does not grant file-read capability');
+          return;
+        }
         const rel = path.replace(/^\/workspace\//, '').replace(/^\//, '');
         void remoteWorkspace.readFile(remoteProject, rel).then((file) => {
           setTabs((current) => {
