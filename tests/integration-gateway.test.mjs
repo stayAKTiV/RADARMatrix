@@ -146,7 +146,7 @@ export async function runAllTests() {
     assert.equal(github.adapter, 'github-readonly');
     assert.deepEqual(github.supportedActions, ['read_repo', 'list_issues']);
     assert.equal(github.executionReady, false);
-    assert.equal(github.executionReason, 'NO_ADAPTER_DISPATCHER');
+    assert.equal(github.executionReason, 'NO_ADAPTER_REGISTERED');
   });
 
   check('gateway maps initial lifecycle states correctly', () => {
