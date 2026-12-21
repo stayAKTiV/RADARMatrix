@@ -740,8 +740,8 @@ const server = createServer(async (request, response) => {
         type: body.targetType,
         targetId: body.targetId,
         actorId: 'founder',
-        approval: body.approval?.approved === true ? { approved: true, approvedBy: 'founder' } : null,
-        consent: body.consent?.granted === true ? { granted: true } : null,
+        approvalToken: typeof body.approvalToken === 'string' ? body.approvalToken : null,
+        consentToken: typeof body.consentToken === 'string' ? body.consentToken : null,
       });
       sendJson(request, response, 200, { success: true, data: result });
       return;
