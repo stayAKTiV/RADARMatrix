@@ -136,6 +136,15 @@ export async function runAllTests() {
     assert.equal(summary.totalIntegrations, 3);
   });
 
+  check('gateway exposes action metadata without claiming an execution dispatcher', () => {
+    const { gw } = makeGateway();
+    const github = gw.getRecord('github_readonly');
+    assert.equal(github.adapter, 'github-readonly');
+    assert.deepEqual(github.supportedActions, ['read_repo', 'list_issues']);
+    assert.equal(github.executionReady, false);
+    assert.equal(github.executionReason, 'NO_ADAPTER_DISPATCHER');
+  });
+
   check('gateway maps initial lifecycle states correctly', () => {
     const { gw } = makeGateway();
     const github = gw.getRecord('github_readonly');
