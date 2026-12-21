@@ -96,7 +96,7 @@ function canTransition(from, to) {
  * @param {Function} [deps.now]          clock override for tests
  * @param {object} [deps.env]            environment override for tests (names only)
  */
-function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env, store = null } = {}) {
+function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env, store = null, adapters = {}, verifyApproval = null, verifyConsent = null } = {}) {
   const cat = catalogueData || catalogue.loadCatalogue();
   const validation = catalogue.validateCatalogue(cat);
   if (!validation.valid) {
@@ -108,6 +108,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
   const runtime = new Map();
   const auditLog = [];
   const assignments = new Map(); // integrationId → Set of { type, targetId }
+  const adapterRegistry = new Map(); // integrationId → trusted server-side adapter
 
   function log(event) {
     const entry = { at: now().toISOString(), ...event };
@@ -162,11 +163,18 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
         category: record.category,
         lifecycleState,
         adapterImplemented: record.adapterImplemented,
+        adapter: record.adapter || null,
+        permissionScope: record.permissionScope || 'unknown',
+        supportedActions: [...(record.supportedActions || [])],
+        inputSchema: record.inputSchema || null,
+        outputSchema: record.outputSchema || null,
         discoveryState: record.discoveryState,
         authorizationState: record.authorizationState,
         connectionState: record.connectionState || 'UNKNOWN',
         credentialRefs: [...(record.auth?.envVars || [])],
-        supportedActions: [...(record.supportedActions || [])],
+        executionReady: false,
+        executionReason: 'NO_ADAPTER_REGISTERED',
+        executableActions: [],
         rateLimits: record.rateLimits || null,
         lastHealthCheck: null,
         lastHealthResult: null,
@@ -182,6 +190,128 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     const rec = runtime.get(id);
     if (!rec) throw new IntegrationGatewayError('UNKNOWN_INTEGRATION', `Unknown integration: ${id}`, 404);
     return rec;
+  }
+
+  /**
+   * Register trusted server-side code for one integration. Catalogue metadata
+   * alone never creates an executable adapter.
+   */
+  function registerAdapter(id, adapter) {
+    const rec = getRecord(id);
+    if (rec.adapterImplemented !== true || !rec.adapter) {
+      throw new IntegrationGatewayError('ADAPTER_NOT_IMPLEMENTED', 'Catalogue does not declare an implemented adapter for this integration', 409);
+    }
+    if (!adapter || typeof adapter.execute !== 'function' || !Array.isArray(adapter.actions)) {
+      throw new IntegrationGatewayError('INVALID_ADAPTER', 'Adapter must provide an actions array and execute function');
+    }
+    const unknown = adapter.actions.filter((action) => !rec.supportedActions.includes(action));
+    if (unknown.length) {
+      throw new IntegrationGatewayError('UNDECLARED_ACTION', `Adapter declares actions absent from the catalogue: ${unknown.join(', ')}`);
+    }
+    const writeActions = adapter.writeActions || [];
+    if (writeActions.some((action) => !adapter.actions.includes(action))) {
+      throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'writeActions must be a subset of registered adapter actions');
+    }
+    const consentActions = adapter.consentActions || [];
+    if (consentActions.some((action) => !adapter.actions.includes(action))) {
+      throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'consentActions must be a subset of registered adapter actions');
+    }
+    const requiredScopes = adapter.requiredScopes || {};
+    if (Object.entries(requiredScopes).some(([action, scopes]) => !adapter.actions.includes(action) || !Array.isArray(scopes) || scopes.some((scope) => typeof scope !== 'string' || !scope))) {
+      throw new IntegrationGatewayError('INVALID_ACTION_POLICY', 'requiredScopes must map registered actions to arrays of scope names');
+    }
+    adapterRegistry.set(id, adapter);
+    rec.writeActions = [...writeActions];
+    rec.consentActions = [...consentActions];
+    rec.requiredScopes = Object.fromEntries(Object.entries(requiredScopes).map(([action, scopes]) => [action, [...scopes]]));
+    rec.approvalReady = typeof verifyApproval === 'function';
+    rec.consentReady = typeof verifyConsent === 'function';
+    rec.executionReady = true;
+    rec.executionReason = null;
+    rec.executableActions = [...adapter.actions];
+    rec.updatedAt = now().toISOString();
+    log({ event: 'adapter_registered', integrationId: id, actions: [...adapter.actions] });
+    return { id, executionReady: true, actions: [...adapter.actions] };
+  }
+
+  for (const [integrationId, adapter] of Object.entries(adapters || {})) {
+    registerAdapter(integrationId, adapter);
+  }
+
+  /**
+   * Dispatch only a declared action through registered trusted server code.
+   * Provider state, live connection, assignment scopes and write approvals are
+   * checked here; the caller cannot supply credentials or an actor identity.
+   */
+  async function executeAction(id, action, input = {}, authority = {}) {
+    const rec = getRecord(id);
+    const adapter = adapterRegistry.get(id);
+    if (!adapter || rec.executionReady !== true) {
+      throw new IntegrationGatewayError('ADAPTER_NOT_REGISTERED', 'No trusted execution adapter is registered for this integration', 503);
+    }
+    if (!adapter.actions.includes(action) || !rec.supportedActions.includes(action)) {
+      throw new IntegrationGatewayError('ACTION_NOT_SUPPORTED', `Action is not registered for ${id}: ${action}`, 404);
+    }
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new IntegrationGatewayError('INVALID_ACTION_INPUT', 'Action input must be a JSON object', 400);
+    }
+    if (rec.authorizationState !== 'AUTHORIZED_VERIFIED') {
+      throw new IntegrationGatewayError('AUTHORIZATION_UNVERIFIED', 'Integration authorization is not verified', 403);
+    }
+    if (rec.connectionState !== 'AVAILABLE' || rec.lifecycleState !== 'AVAILABLE') {
+      throw new IntegrationGatewayError('INTEGRATION_NOT_AVAILABLE', 'Integration has no verified available connection', 503);
+    }
+    const access = checkAccess(id, { type: authority.type, targetId: authority.targetId });
+    if (!access.allowed) throw new IntegrationGatewayError('ASSIGNMENT_REQUIRED', access.reason, 403);
+    const requiredScopes = (adapter.requiredScopes && adapter.requiredScopes[action]) || [];
+    const grantedScopes = access.assignment.scopes || [];
+    const missingScopes = requiredScopes.filter((scope) => !grantedScopes.includes(scope));
+    if (missingScopes.length) {
+      throw new IntegrationGatewayError('SCOPE_DENIED', `Missing integration scopes: ${missingScopes.join(', ')}`, 403);
+    }
+    if (typeof adapter.validateInput === 'function') {
+      const validation = await adapter.validateInput(action, input);
+      if (validation !== true) throw new IntegrationGatewayError('INVALID_ACTION_INPUT', typeof validation === 'string' ? validation : 'Action input failed adapter validation', 400);
+    }
+    const writeActions = adapter.writeActions || [];
+    if (writeActions.includes(action)) {
+      if (typeof verifyApproval !== 'function' || typeof authority.approvalToken !== 'string' || !authority.approvalToken) {
+        throw new IntegrationGatewayError('APPROVAL_REQUIRED', 'A server-verifiable, scoped approval token is required for this write action', 428);
+      }
+      const approval = await verifyApproval(authority.approvalToken, {
+        integrationId: id, action, actorId: authority.actorId || 'founder',
+        assignment: { type: access.assignment.type, targetId: access.assignment.targetId },
+      });
+      if (approval?.valid !== true) throw new IntegrationGatewayError('APPROVAL_INVALID', 'The approval token is invalid, expired, or out of scope', 403);
+    }
+    if ((adapter.consentActions || []).includes(action)) {
+      if (typeof verifyConsent !== 'function' || typeof authority.consentToken !== 'string' || !authority.consentToken) {
+        throw new IntegrationGatewayError('CONSENT_REQUIRED', 'A server-verifiable consent token is required for this action', 428);
+      }
+      const consent = await verifyConsent(authority.consentToken, {
+        integrationId: id, action, actorId: authority.actorId || 'founder',
+        assignment: { type: access.assignment.type, targetId: access.assignment.targetId },
+      });
+      if (consent?.valid !== true) throw new IntegrationGatewayError('CONSENT_INVALID', 'The consent token is invalid, expired, or out of scope', 403);
+    }
+
+    const requestId = `int_${require('node:crypto').randomUUID()}`;
+    const context = {
+      requestId,
+      integrationId: id,
+      action,
+      actorId: authority.actorId || 'founder',
+      assignment: { type: access.assignment.type, targetId: access.assignment.targetId, scopes: [...grantedScopes] },
+      credentialRefs: [...(rec.credentialRefs || [])],
+    };
+    try {
+      const result = await adapter.execute(action, input, context);
+      log({ event: 'action_executed', requestId, integrationId: id, action, actor: context.actorId, success: true });
+      return { requestId, integrationId: id, action, result };
+    } catch (error) {
+      log({ event: 'action_failed', requestId, integrationId: id, action, actor: context.actorId, success: false, errorCode: error?.code || 'ADAPTER_EXECUTION_FAILED' });
+      throw new IntegrationGatewayError('ADAPTER_EXECUTION_FAILED', 'The integration adapter failed to execute the action', 502);
+    }
   }
 
   function list({ category = null, state = null } = {}) {
@@ -392,6 +522,8 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
   return {
     list,
     getRecord,
+    registerAdapter,
+    executeAction,
     hydrate,
     transition,
     recordHealthCheck,

@@ -86,7 +86,7 @@ const testCatalogue = {
 function makeGateway(overrides = {}) {
   let current = new Date('2026-12-18T20:00:00.000Z').getTime();
   const clock = { now: () => new Date(current), advance: (ms) => { current += ms; } };
-  const gw = createIntegrationGateway({ catalogueData: testCatalogue, now: clock.now, env: {}, ...overrides });
+  const gw = createIntegrationGateway({ catalogueData: testCatalogue, now: clock.now, env: {}, verifyApproval: async (token) => ({ valid: token === 'signed-approval' }), ...overrides });
   return { gw, clock };
 }
 
@@ -95,6 +95,10 @@ export async function runAllTests() {
   let passed = 0;
   const check = (name, fn) => {
     try { fn(); passed += 1; }
+    catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+  };
+  const checkAsync = async (name, fn) => {
+    try { await fn(); passed += 1; }
     catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
   };
 
@@ -134,6 +138,15 @@ export async function runAllTests() {
     assert.equal(records.length, 3);
     const summary = gw.summary();
     assert.equal(summary.totalIntegrations, 3);
+  });
+
+  check('gateway exposes action metadata without claiming an execution dispatcher', () => {
+    const { gw } = makeGateway();
+    const github = gw.getRecord('github_readonly');
+    assert.equal(github.adapter, 'github-readonly');
+    assert.deepEqual(github.supportedActions, ['read_repo', 'list_issues']);
+    assert.equal(github.executionReady, false);
+    assert.equal(github.executionReason, 'NO_ADAPTER_REGISTERED');
   });
 
   check('gateway maps initial lifecycle states correctly', () => {
@@ -189,6 +202,102 @@ export async function runAllTests() {
     assert.throws(
       () => gw.transition('unimplemented_thing', 'AVAILABLE'),
       (e) => e instanceof IntegrationGatewayError && e.code === 'INVALID_TRANSITION',
+    );
+  });
+
+  // --- server-side action dispatcher -------------------------------------------
+  await checkAsync('action dispatch fails closed without a registered adapter', async () => {
+    const { gw } = makeGateway();
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'ADAPTER_NOT_REGISTERED' && error.status === 503,
+    );
+  });
+
+  await checkAsync('action dispatch requires an exact project assignment and scopes', async () => {
+    const { gw } = makeGateway();
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      requiredScopes: { deploy: ['deploy'] },
+      execute: async () => ({ ok: true }),
+    });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'ASSIGNMENT_REQUIRED',
+    );
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['read'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'SCOPE_DENIED',
+    );
+  });
+
+  await checkAsync('registered adapters still require verified provider authorization', async () => {
+    const { gw } = makeGateway();
+    gw.registerAdapter('github_readonly', {
+      actions: ['read_repo'],
+      execute: async () => ({ ok: true }),
+    });
+    await assert.rejects(
+      gw.executeAction('github_readonly', 'read_repo', {}, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'AUTHORIZATION_UNVERIFIED',
+    );
+  });
+
+  await checkAsync('write action remains blocked when no server approval verifier exists', async () => {
+    const { gw } = makeGateway({ verifyApproval: null });
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      writeActions: ['deploy'],
+      execute: async () => ({ ok: true }),
+    });
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['deploy'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', {}, {
+        type: 'project', targetId: 'radarsite', approvalToken: 'unverifiable-token',
+      }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_REQUIRED',
+    );
+  });
+
+  await checkAsync('write actions require a server-verifiable approval token and audit execution', async () => {
+    const { gw } = makeGateway();
+    let receivedContext;
+    gw.registerAdapter('cloudflare_workers', {
+      actions: ['deploy'],
+      requiredScopes: { deploy: ['deploy'] },
+      writeActions: ['deploy'],
+      execute: async (_action, input, context) => {
+        receivedContext = context;
+        return { deployment: input.environment };
+      },
+    });
+    gw.assign('cloudflare_workers', { type: 'project', targetId: 'radarsite', scopes: ['deploy'] });
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, { type: 'project', targetId: 'radarsite' }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_REQUIRED',
+    );
+    await assert.rejects(
+      gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, {
+        type: 'project', targetId: 'radarsite', actorId: 'founder', approvalToken: 'forged-token',
+      }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'APPROVAL_INVALID',
+    );
+    const result = await gw.executeAction('cloudflare_workers', 'deploy', { environment: 'staging' }, {
+      type: 'project', targetId: 'radarsite', actorId: 'founder', approvalToken: 'signed-approval',
+    });
+    assert.equal(result.result.deployment, 'staging');
+    assert.equal(receivedContext.actorId, 'founder');
+    assert.deepEqual(receivedContext.credentialRefs, ['CLOUDFLARE_API_TOKEN']);
+    assert.equal(Object.hasOwn(receivedContext, 'credentialValue'), false);
+    assert.equal(gw.audit({ integrationId: 'cloudflare_workers', event: 'action_executed' }).length, 1);
+  });
+
+  await checkAsync('adapter cannot register actions absent from the catalogue', async () => {
+    const { gw } = makeGateway();
+    assert.throws(
+      () => gw.registerAdapter('cloudflare_workers', { actions: ['delete_everything'], execute: async () => ({}) }),
+      (error) => error instanceof IntegrationGatewayError && error.code === 'UNDECLARED_ACTION',
     );
   });
 

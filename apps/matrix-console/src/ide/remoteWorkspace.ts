@@ -59,8 +59,25 @@ export interface RemoteIntegration {
   lifecycleState: string;
   connectionState: string;
   adapterImplemented: boolean;
+  adapter?: string | null;
+  permissionScope?: string;
+  supportedActions?: string[];
+  inputSchema?: Record<string, unknown> | null;
+  outputSchema?: Record<string, unknown> | null;
+  executionReady: boolean;
+  executionReason?: string;
+  executableActions?: string[];
+  writeActions?: string[];
+  consentActions?: string[];
+  approvalReady?: boolean;
+  consentReady?: boolean;
+  requiredScopes?: Record<string, string[]>;
+  credentialRefs?: string[];
+  assignments?: { type: string; targetId: string; scopes?: string[] }[];
   authorizationState?: string;
   discoveryState?: string;
+  lastHealthCheck?: string | null;
+  lastHealthResult?: { available: boolean; latencyMs?: number | null; detail?: string | null } | null;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -95,4 +112,15 @@ export const remoteWorkspace = {
   extensionAction: (id: string, action: 'review' | 'install' | 'configure' | 'enable' | 'disable' | 'remove', body: Record<string, unknown> = {}) =>
     request<{ extension: RemoteExtension }>(`/api/extensions/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: JSON.stringify(body) }),
   integrations: () => request<{ integrations: RemoteIntegration[]; summary: { totalIntegrations: number; stateCounts: Record<string, number> } }>('/api/integrations'),
+  integrationAction: (id: string, action: string, input: Record<string, unknown>, assignment: { type: string; targetId: string }, approvalToken?: string, consentToken?: string) =>
+    request<{ requestId: string; integrationId: string; action: string; result: unknown }>(`/api/integrations/${encodeURIComponent(id)}/actions/${encodeURIComponent(action)}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        input,
+        targetType: assignment.type,
+        targetId: assignment.targetId,
+        ...(approvalToken ? { approvalToken } : {}),
+        ...(consentToken ? { consentToken } : {}),
+      }),
+    }),
 };
