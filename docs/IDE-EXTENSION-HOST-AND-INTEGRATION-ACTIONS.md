@@ -1,6 +1,6 @@
 # Matrix IDE — Extension Host and Integration Action Boundary
 
-Status: design and readiness boundary only. This document does not claim that an extension host or connector action dispatcher is deployed.
+Status: the fail-closed integration action dispatcher and API route are implemented; no production provider adapter or isolated extension host is deployed. This document records the remaining readiness boundary.
 
 ## Current verified state
 
