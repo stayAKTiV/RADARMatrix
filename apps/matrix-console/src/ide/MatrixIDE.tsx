@@ -3,9 +3,9 @@
  *
  * Layout: activity bar · explorer · editor (tabs) · terminal · status bar.
  *
- * Truth boundary: the workspace is browser-local and in-memory. The IDE never
- * claims a remote repository, a container, a process or persistence. That
- * boundary is stated in the status bar, the terminal banner and the docs.
+ * Truth boundary: use the authenticated Matrix workspace when the API reports
+ * it available and authorized; otherwise use the clearly-labelled browser-local
+ * fallback. Terminal execution is only available when the server advertises it.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,8 +53,8 @@ interface TerminalLine {
 
 const BANNER: TerminalLine[] = [
   { kind: 'banner', text: 'RADARMatrix · Matrix IDE terminal' },
-  { kind: 'banner', text: 'Bound to the browser-local virtual workspace — no host process, no network, no persistence.' },
-  { kind: 'banner', text: 'Type `help` for the command list.' },
+  { kind: 'banner', text: 'Checking the authenticated Matrix workspace. Local fallback is used only when no server workspace is available.' },
+  { kind: 'banner', text: 'Type `help` for local commands; remote commands require the server terminal capability.' },
 ];
 
 export interface MatrixIDEProps {
@@ -103,6 +103,11 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
         if (cancelled) return;
         setRemoteStatus(status);
         if (status.connected && status.projects.length > 0) {
+          setTerminalLines([
+            { kind: 'banner', text: 'RADARMatrix · Matrix IDE terminal' },
+            { kind: 'banner', text: 'Connected to the authenticated Matrix workspace.' },
+            { kind: 'banner', text: status.capabilities.terminal ? 'Remote terminal capability is available.' : 'Remote terminal capability is not enabled for this workspace.' },
+          ]);
           const projectId = status.projects[0].id;
           setRemoteProject(projectId);
           const treeData = await remoteWorkspace.tree(projectId);
@@ -111,7 +116,14 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
           if (!cancelled && git) setRemoteGit(git);
         }
       } catch {
-        if (!cancelled) setRemoteStatus({ connected: false, mode: 'local-fallback', projects: [], error: null, capabilities: { browse: false, read: false, write: false, git: false, terminal: false } });
+        if (!cancelled) {
+          setRemoteStatus({ connected: false, mode: 'local-fallback', projects: [], error: null, capabilities: { browse: false, read: false, write: false, git: false, terminal: false } });
+          setTerminalLines([
+            { kind: 'banner', text: 'RADARMatrix · Matrix IDE terminal' },
+            { kind: 'banner', text: 'Browser-local virtual workspace — no remote host process or persistence.' },
+            { kind: 'banner', text: 'Type `help` for the local command list.' },
+          ]);
+        }
       }
     })();
     return () => { cancelled = true; };
@@ -164,12 +176,16 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
         return next;
       });
     },
-    [workspace, flash, remoteMode, remoteProject],
+    [workspace, flash, remoteMode, remoteProject, remoteStatus],
   );
 
   const saveActive = useCallback(() => {
     if (!activeTab) return;
     if (remoteMode && remoteProject) {
+      if (!remoteStatus?.capabilities.write) {
+        flash('The connected workspace does not grant file-write capability');
+        return;
+      }
       void remoteWorkspace.writeFile(remoteProject, activeTab.path, activeTab.draft).then(() => {
         setTabs((current) => current.map((tab) => (tab.path === activeTab.path ? { ...tab, saved: tab.draft } : tab)));
         flash(`Saved ${basename(activeTab.path)} to the server workspace`);
@@ -182,7 +198,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
     );
     setTreeVersion((value) => value + 1);
     flash(`Saved ${basename(activeTab.path)} to the virtual workspace`);
-  }, [activeTab, workspace, flash, remoteMode, remoteProject]);
+  }, [activeTab, workspace, flash, remoteMode, remoteProject, remoteStatus]);
 
   const closeTab = useCallback(
     (path: string) => {
@@ -230,6 +246,10 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
       setHistory((current) => [...current, input]);
       setHistoryIndex(null);
       if (remoteMode && remoteProject) {
+        if (!remoteStatus?.capabilities.terminal) {
+          setTerminalLines((current) => [...current, { kind: 'error', text: 'Remote terminal capability is not enabled for this workspace.' }]);
+          return;
+        }
         void remoteWorkspace.terminal(remoteProject, input).then((res) => {
           const lines = [res.stdout, res.stderr].filter(Boolean).join('\n').split('\n').filter(Boolean);
           setTerminalLines((current) => [
@@ -277,7 +297,7 @@ export function MatrixIDE({ onExit }: MatrixIDEProps) {
       appendTerminal(result);
       setTreeVersion((value) => value + 1);
     },
-    [workspace, cwd, history, appendTerminal, remoteMode, remoteProject],
+    [workspace, cwd, history, appendTerminal, remoteMode, remoteProject, remoteStatus],
   );
 
   // Keep the terminal pinned to the bottom.
