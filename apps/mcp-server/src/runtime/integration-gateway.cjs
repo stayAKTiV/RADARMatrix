@@ -174,6 +174,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
         credentialRefs: [...(record.auth?.envVars || [])],
         executionReady: false,
         executionReason: 'NO_ADAPTER_REGISTERED',
+        executableActions: [],
         rateLimits: record.rateLimits || null,
         lastHealthCheck: null,
         lastHealthResult: null,
@@ -227,6 +228,7 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     rec.consentReady = typeof verifyConsent === 'function';
     rec.executionReady = true;
     rec.executionReason = null;
+    rec.executableActions = [...adapter.actions];
     rec.updatedAt = now().toISOString();
     log({ event: 'adapter_registered', integrationId: id, actions: [...adapter.actions] });
     return { id, executionReady: true, actions: [...adapter.actions] };
