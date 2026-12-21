@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "infra/cloud-desktop/**"
+      - "infra/extension-host/**"
       - "infra/cloud-server/**"
       - ".github/workflows/cloud-compose-validate.yml"
   push:
@@ -28,5 +29,7 @@ jobs:
         run: docker compose --env-file infra/cloud-server/.env.example -f infra/cloud-server/docker-compose.yml config --quiet
       - name: Validate code-server stack
         run: docker compose --env-file infra/cloud-desktop/.env.example -f infra/cloud-desktop/docker-compose.yml config --quiet
+      - name: Validate isolated extension host stack
+        run: docker compose --env-file infra/extension-host/.env.example -f infra/extension-host/docker-compose.yml config --quiet
       - name: Validate graphical Linux desktop stack
         run: docker compose --env-file infra/cloud-desktop/.env.gui.example -f infra/cloud-desktop/docker-compose.gui.yml config --quiet
