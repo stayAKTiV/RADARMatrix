@@ -96,7 +96,7 @@ function canTransition(from, to) {
  * @param {Function} [deps.now]          clock override for tests
  * @param {object} [deps.env]            environment override for tests (names only)
  */
-function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env, store = null, adapters = {} } = {}) {
+function createIntegrationGateway({ catalogueData = null, now = () => new Date(), env = process.env, store = null, adapters = {}, verifyApproval = null, verifyConsent = null } = {}) {
   const cat = catalogueData || catalogue.loadCatalogue();
   const validation = catalogue.validateCatalogue(cat);
   if (!validation.valid) {
@@ -218,6 +218,8 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     adapterRegistry.set(id, adapter);
     rec.writeActions = [...writeActions];
     rec.requiredScopes = Object.fromEntries(Object.entries(requiredScopes).map(([action, scopes]) => [action, [...scopes]]));
+    rec.approvalReady = typeof verifyApproval === 'function';
+    rec.consentReady = typeof verifyConsent === 'function';
     rec.executionReady = true;
     rec.executionReason = null;
     rec.updatedAt = now().toISOString();
@@ -262,11 +264,25 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
       if (validation !== true) throw new IntegrationGatewayError('INVALID_ACTION_INPUT', typeof validation === 'string' ? validation : 'Action input failed adapter validation', 400);
     }
     const writeActions = adapter.writeActions || [];
-    if (writeActions.includes(action) && authority.approval?.approved !== true) {
-      throw new IntegrationGatewayError('APPROVAL_REQUIRED', 'Explicit founder approval is required for this write action', 428);
+    if (writeActions.includes(action)) {
+      if (typeof verifyApproval !== 'function' || typeof authority.approvalToken !== 'string' || !authority.approvalToken) {
+        throw new IntegrationGatewayError('APPROVAL_REQUIRED', 'A server-verifiable, scoped approval token is required for this write action', 428);
+      }
+      const approval = await verifyApproval(authority.approvalToken, {
+        integrationId: id, action, actorId: authority.actorId || 'founder',
+        assignment: { type: access.assignment.type, targetId: access.assignment.targetId },
+      });
+      if (approval?.valid !== true) throw new IntegrationGatewayError('APPROVAL_INVALID', 'The approval token is invalid, expired, or out of scope', 403);
     }
-    if ((adapter.consentActions || []).includes(action) && authority.consent?.granted !== true) {
-      throw new IntegrationGatewayError('CONSENT_REQUIRED', 'Explicit user consent is required for this action', 428);
+    if ((adapter.consentActions || []).includes(action)) {
+      if (typeof verifyConsent !== 'function' || typeof authority.consentToken !== 'string' || !authority.consentToken) {
+        throw new IntegrationGatewayError('CONSENT_REQUIRED', 'A server-verifiable consent token is required for this action', 428);
+      }
+      const consent = await verifyConsent(authority.consentToken, {
+        integrationId: id, action, actorId: authority.actorId || 'founder',
+        assignment: { type: access.assignment.type, targetId: access.assignment.targetId },
+      });
+      if (consent?.valid !== true) throw new IntegrationGatewayError('CONSENT_INVALID', 'The consent token is invalid, expired, or out of scope', 403);
     }
 
     const requestId = `int_${require('node:crypto').randomUUID()}`;
