@@ -174,7 +174,7 @@ export function IntegrationsPanel() {
     <div className="ide-panel" data-panel="integrations">
       <div className="ide-panel-head">
         <span className="ide-panel-title"><Codicon name="plug" /> INTEGRATIONS</span>
-        <button type="button" className="ide-panel-refresh" onClick={() => void load()} aria-label="Refresh integrations"><RefreshCw size={13} /></button>
+        <button type="button" className="ide-panel-refresh" onClick={() => void load()} aria-label="Refresh integrations"><Codicon name="refresh" /></button>
       </div>
       <input
         className="ide-panel-search"
