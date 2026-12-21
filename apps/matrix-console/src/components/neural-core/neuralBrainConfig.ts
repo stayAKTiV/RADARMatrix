@@ -3,16 +3,22 @@ import type { NeuralBrainProps } from './NeuralBrainCore';
 /**
  * Brain renderer configuration for the RADARMatrix neural console.
  *
- * These are the original RADARSite NeuralBrainCore.js source defaults, kept
- * verbatim so the Matrix brain preserves the RADARCharts visual identity:
- * deep black field, silver particles, the rose mesh haze (#D8A8B0), white
- * neural pulses, 4.4s pulse interval and 44 background particles.
- * Renderer defaults live in NeuralBrainCore.getResolvedProps().
+ * The 3D renderer is a faithful port of the original RADARSite
+ * NeuralBrainCore.js canvas view: the same wireframe topology, node size
+ * tiers, depth/rim alpha model, dissolve sweep, graph-propagated impulses,
+ * translucent mesh haze and drifting background particles. The palette follows
+ * the reference neural view — a white field with dark ink fibres and white-hot
+ * electrical flashes — while every motion/geometry default stays verbatim from
+ * the original source (brainScale 1.15, nodeSize 0.55, nodeBrightness 1.08,
+ * lineBrightness 0.55, lineWidth 0.6, pulseInterval 4.4, pulseSpeed 1,
+ * pulseBrightness 1, meshOpacity 0.045, edgeGlow 0.8, dissolve 0.6,
+ * densify 0.5, autoRotationSpeed 0.03, backgroundParticleCount 44,
+ * connectionDensity 1).
  */
 export const neuralBrainConfig: NeuralBrainProps = {
-  backgroundColor: '#000000',
-  particleColor: '#D9DEE8',
-  meshColor: '#D8A8B0',
+  backgroundColor: '#FFFFFF',
+  particleColor: '#0A0A0A',
+  meshColor: '#9A9A9A',
   pulseColor: '#FFFFFF',
   brainScale: 1.15,
   nodeSize: 0.55,

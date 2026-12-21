@@ -16,7 +16,7 @@ for (const marker of ['neural-panel-immersive', 'Return to the Matrix brain over
   if (!panelSource.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
 const neural3d = readFileSync(join(root, 'src', 'components', 'neural-core', 'NeuralBrain3D.tsx'), 'utf8');
-for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'triggerImpulse', 'adjacency', 'pulseInterval', 'connectionDensity', 'pointJitter', 'Raycaster', 'ShaderMaterial', 'uDissolveCenter', 'uHoverPoint', 'webglcontextlost', 'prefers-reduced-motion', 'enterAnimDuration', 'snapBackEnabled']) {
+for (const marker of ['three', 'WebGLRenderer', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'triggerImpulse', 'adjacency', 'pulseInterval', 'connectionDensity', 'pointJitter', 'Raycaster', 'ShaderMaterial', 'uHoverPoint', 'webglcontextlost', 'prefers-reduced-motion', 'enterAnimDuration', 'snapBackEnabled', 'ZOOM_FACTOR', 'zoomT', 'dissolveNorm', 'edgeFactor', 'densifyBoost']) {
   if (!neural3d.includes(marker)) throw new Error(`missing 3D neural renderer feature: ${marker}`);
 }
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
