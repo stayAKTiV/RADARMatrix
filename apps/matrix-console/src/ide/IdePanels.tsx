@@ -181,7 +181,9 @@ export function IntegrationsPanel() {
         setActionResult(`${item.id}:Invalid assignment selection.`);
         return;
       }
-      assignment = item.assignments[index];
+      const selectedAssignment = item.assignments[index];
+      if (!selectedAssignment) return;
+      assignment = selectedAssignment;
     }
     const raw = window.prompt(`JSON input for ${action} (use {} when no input is required):`, '{}');
     if (raw === null) return;
@@ -295,7 +297,7 @@ export function IntegrationsPanel() {
                       )}
                       {(item.writeActions?.includes(action) || item.consentActions?.includes(action)) && (
                         <span className="ide-int-gated">{item.writeActions?.includes(action) ? 'approval-gated' : 'consent-gated'}</span>
-                      )}}
+                      )}
                     </span>
                   ))}
                 </div>
