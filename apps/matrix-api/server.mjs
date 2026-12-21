@@ -727,6 +727,26 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (request.method === 'POST' && url.pathname.startsWith('/api/integrations/')) {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 5 || parts[0] !== 'api' || parts[1] !== 'integrations' || parts[3] !== 'actions') {
+        sendJson(request, response, 404, { success: false, error: { code: 'INTEGRATION_ACTION_ROUTE_NOT_FOUND', message: 'Integration action route not found' } });
+        return;
+      }
+      const integrationId = decodeURIComponent(parts[2]);
+      const action = decodeURIComponent(parts[4]);
+      const body = await readJson(request);
+      const result = await integrationGateway.executeAction(integrationId, action, body.input || {}, {
+        type: body.targetType,
+        targetId: body.targetId,
+        actorId: 'founder',
+        approval: body.approval?.approved === true ? { approved: true, approvedBy: 'founder' } : null,
+        consent: body.consent?.granted === true ? { granted: true } : null,
+      });
+      sendJson(request, response, 200, { success: true, data: result });
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/integrations') {
       sendJson(request, response, 200, { success: true, data: { integrations: integrationGateway.list(), summary: integrationGateway.summary() } });
       return;
@@ -734,6 +754,10 @@ const server = createServer(async (request, response) => {
 
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
+    if (error && error.name === 'IntegrationGatewayError') {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
     if (error && error.name === 'ExtensionError') {
       const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
       sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
