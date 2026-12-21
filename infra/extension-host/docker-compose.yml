@@ -11,6 +11,7 @@ services:
     environment:
       PASSWORD: ${EXTENSION_HOST_PASSWORD:?Set EXTENSION_HOST_PASSWORD in .env}
       TZ: ${TZ:-UTC}
+      XDG_CACHE_HOME: /tmp/.cache
     volumes:
       - extension-host-workspace:/workspace
       - extension-host-config:/home/coder/.config
