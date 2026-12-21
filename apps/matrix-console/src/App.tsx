@@ -228,7 +228,7 @@ function App() {
       </button>
       <div className="neural-profile-wrap">
         <button className="neural-profile-trigger" type="button" aria-label="Open RADAR profile menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
-          <img src="/assets/radar-profile.png" alt="RADAR" />
+          <img src="/assets/radar-moon.png" alt="RADAR" />
         </button>
         {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="RADAR profile menu">
           <p className="menu-md menu-title">RADAR</p>
@@ -246,7 +246,7 @@ function App() {
       </div>
     </header>
 
-    <nav className="neural-nodes" aria-label="Matrix modules">
+    {activeScreen === null && <nav className="neural-nodes" aria-label="Matrix modules">
       {nav.map((item) => {
         const layout = neuralNodeLayout[item.id];
         const active = activeScreen === item.id;
@@ -264,7 +264,7 @@ function App() {
           {layout.availability !== 'implemented' && <em>{layout.availability}</em>}
         </button>;
       })}
-    </nav>
+    </nav>}
 
     {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
 

@@ -57,7 +57,7 @@ const ENTER_ANIM_START_CENTER = -1.3;
 const IMPULSE_TRAIL_MS = 260;
 const IMPULSE_LEAD_MS = 110;
 const IDLE_RESUME_DELAY_MS = 850;
-const MAX_PITCH = (65 * Math.PI) / 180;
+const MAX_PITCH = Math.PI;
 const SIZE_TIERS = [0.5, 0.7, 1, 1.35, 1.75, 2.2, 2.8];
 const SIZE_WEIGHTS = [28, 24, 20, 13, 8, 5, 2];
 const SIZE_WEIGHT_TOTAL = SIZE_WEIGHTS.reduce((a, b) => a + b, 0);
