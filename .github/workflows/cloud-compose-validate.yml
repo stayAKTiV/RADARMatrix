@@ -12,6 +12,7 @@ on:
       - main
     paths:
       - "infra/cloud-desktop/**"
+      - "infra/extension-host/**"
       - "infra/cloud-server/**"
       - ".github/workflows/cloud-compose-validate.yml"
 
