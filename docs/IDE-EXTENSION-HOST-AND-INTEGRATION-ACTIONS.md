@@ -1,11 +1,11 @@
 # Matrix IDE — Extension Host and Integration Action Boundary
 
-Status: the fail-closed integration action dispatcher and API route are implemented; no production provider adapter or isolated extension host is deployed. This document records the remaining readiness boundary.
+Status: the fail-closed integration action dispatcher and API route are implemented; a separate Docker extension-host definition and offline, digest-pinned operator workflow now exist in `infra/extension-host/`. The host has not been deployed or connected to the Matrix API, and no production provider adapter is registered.
 
 ## Current verified state
 
 - The IDE reads the authenticated extension registry and records governed metadata transitions.
-- The registry does not download VSIX packages, resolve dependencies, or execute extension code.
+- The registry does not download VSIX packages, resolve dependencies, or execute extension code.\n- `infra/extension-host/` defines a separate non-root code-server container on an internal Docker network, loopback-only host port, isolated named volumes, read-only root filesystem, resource limits and no Docker socket.\n- The initial package workflow is offline: the operator stages a VSIX, records its exact ID/version/SHA-256 in an approval manifest, and invokes a host-side script. The manifest starts empty. No marketplace or general internet egress is granted to the container.\n- The Docker service is a build artifact only. It has not been started, health-checked, penetration-tested or connected to the Matrix API.
 - The IDE reads the shared Integration Gateway catalogue, including adapter names, permission scopes and supported action identifiers.
 - The Integration Gateway now has a fail-closed server-side action dispatcher and authenticated Matrix API route. No production provider adapters are registered in the Matrix API composition yet, so every integration currently reports executionReady=false and executionReason=NO_ADAPTER_REGISTERED; action requests return 503 rather than simulating execution.
 - Catalogue entries and declared supported actions are not evidence that a provider is connected, authorized, operational, or executable.
