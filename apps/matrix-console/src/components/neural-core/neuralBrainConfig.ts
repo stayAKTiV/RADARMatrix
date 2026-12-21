@@ -3,33 +3,32 @@ import type { NeuralBrainProps } from './NeuralBrainCore';
 /**
  * Brain renderer configuration for the RADARMatrix neural console.
  *
- * Starting values are migrated from the original RADARSite DuMb podcast
- * background (DimbCosmicBackground): deep black cosmic environment, silver
- * particles, slow automatic rotation and neural pulses. These are the
- * podcast background's starting configuration, not immutable Matrix values;
- * tune only after visual testing. Renderer defaults live in
- * NeuralBrainCore.getResolvedProps().
+ * These are the original RADARSite NeuralBrainCore.js source defaults, kept
+ * verbatim so the Matrix brain preserves the RADARCharts visual identity:
+ * deep black field, silver particles, the rose mesh haze (#D8A8B0), white
+ * neural pulses, 4.4s pulse interval and 44 background particles.
+ * Renderer defaults live in NeuralBrainCore.getResolvedProps().
  */
 export const neuralBrainConfig: NeuralBrainProps = {
-  // Original renderer colours restored: deep black field, silver particles,
-  // the brain's native rose mesh haze (#D8A8B0) and white neural pulses.
   backgroundColor: '#000000',
   particleColor: '#D9DEE8',
   meshColor: '#D8A8B0',
   pulseColor: '#FFFFFF',
-  brainScale: 1.35,
-  nodeBrightness: 0.9,
-  lineBrightness: 0.46,
-  lineWidth: 0.56,
+  brainScale: 1.15,
+  nodeSize: 0.55,
+  nodeBrightness: 1.08,
+  lineBrightness: 0.55,
+  lineWidth: 0.6,
   meshOpacity: 0.045,
-  edgeGlow: 0.68,
-  connectionDensity: 0.82,
-  dissolveAmount: 0.48,
-  densifyAmount: 0.28,
+  edgeGlow: 0.8,
+  connectionDensity: 1,
+  dissolveAmount: 0.6,
+  densifyAmount: 0.5,
   autoRotation: true,
-  autoRotationSpeed: 0.018,
+  autoRotationSpeed: 0.03,
   pulseEnabled: true,
-  pulseInterval: 5.8,
-  pulseBrightness: 0.72,
-  backgroundParticleCount: 88,
+  pulseInterval: 4.4,
+  pulseSpeed: 1,
+  pulseBrightness: 1,
+  backgroundParticleCount: 44,
 };

@@ -7,11 +7,16 @@ for (const relative of required) {
   if (!existsSync(join(root, relative))) throw new Error(`missing Matrix Console artifact: ${relative}`);
 }
 const source = readFileSync(join(root, 'src/App.tsx'), 'utf8');
-for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE', 'NeuralRegionFocus', 'focusedScreen === item.id', 'neural-panel-immersive', 'Return to the Matrix brain overview']) {
+for (const marker of ['RADAR Chat', 'Agent Network', 'Skills Library', 'Knowledge Centre', 'Task Centre', 'Connections', 'API OFFLINE', 'MODEL OFFLINE', 'NeuralRegionFocus', 'focusedScreen === item.id']) {
   if (!source.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
 }
+// The immersive panel class and its return control are rendered by NeuralModulePanel, not App.tsx.
+const panelSource = readFileSync(join(root, 'src', 'components', 'neural-core', 'NeuralModulePanel.tsx'), 'utf8');
+for (const marker of ['neural-panel-immersive', 'Return to the Matrix brain overview']) {
+  if (!panelSource.includes(marker)) throw new Error(`missing required screen/truth marker: ${marker}`);
+}
 const neural3d = readFileSync(join(root, 'src', 'components', 'neural-core', 'NeuralBrain3D.tsx'), 'utf8');
-for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'triggerImpulse', 'adjacency', 'pulseInterval', 'connectionDensity', 'pointJitter', 'Raycaster']) {
+for (const marker of ['three', 'WebGLRenderer', 'MeshPhysicalMaterial', 'LineSegments', 'brainMeshVertices', 'brainWireVertices', 'PerspectiveCamera', 'D8A8B0', 'D9DEE8', 'rebuildLightning', 'triggerImpulse', 'adjacency', 'pulseInterval', 'connectionDensity', 'pointJitter', 'Raycaster', 'ShaderMaterial', 'uDissolveCenter', 'uHoverPoint', 'webglcontextlost', 'prefers-reduced-motion', 'enterAnimDuration', 'snapBackEnabled']) {
   if (!neural3d.includes(marker)) throw new Error(`missing 3D neural renderer feature: ${marker}`);
 }
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
