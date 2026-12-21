@@ -45,6 +45,7 @@ export function ExtensionsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +61,29 @@ export function ExtensionsPanel() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const runLifecycle = async (ext: RemoteExtension, action: 'review' | 'install' | 'configure' | 'enable' | 'disable' | 'remove') => {
+    const warning = action === 'enable'
+      ? 'This changes the governed extension registry state only. It does not download or execute extension code. Continue?'
+      : action === 'remove'
+        ? 'Remove this extension from the Matrix registry?'
+        : `Proceed with extension action: ${action}?`;
+    if (!window.confirm(warning)) return;
+    setBusyId(ext.id);
+    setError(null);
+    try {
+      await remoteWorkspace.extensionAction(ext.id, action, {
+        ...(action === 'review' ? { note: 'Founder reviewed in Matrix IDE' } : {}),
+        ...(action === 'configure' ? { configuration: {} } : {}),
+        ...(action === 'enable' ? { approved: true } : {}),
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Extension action failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const filtered = extensions.filter((ext) =>
     !query || ext.name.toLowerCase().includes(query.toLowerCase()) || ext.id.toLowerCase().includes(query.toLowerCase()),
@@ -101,8 +125,19 @@ export function ExtensionsPanel() {
             )}
             {ext.note && <p className="ide-ext-note">{ext.note}</p>}
             <div className="ide-ext-foot">
-              <span className="ide-ext-boundary"><Codicon name="shield" /> Server-managed · no browser execution</span>
+              <span className="ide-ext-boundary"><Codicon name="shield" /> Governed registry · code is not executed</span>
             </div>
+            {ext.lifecycle !== 'REMOVED' && (
+              <div className="ide-ext-actions">
+                {ext.lifecycle === 'DISCOVERED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'review')}>Review</button>}
+                {ext.lifecycle === 'REVIEWED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'install')}>Record install</button>}
+                {ext.lifecycle === 'INSTALLED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'configure')}>Configure</button>}
+                {(ext.lifecycle === 'CONFIGURED' || ext.lifecycle === 'DISABLED') && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'enable')}>Enable state</button>}
+                {ext.lifecycle === 'ENABLED' && <button type="button" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'disable')}>Disable</button>}
+                {ext.lifecycle !== 'ENABLED' && <button type="button" className="quiet" disabled={busyId === ext.id} onClick={() => void runLifecycle(ext, 'remove')}>Remove</button>}
+                {busyId === ext.id && <span className="ide-panel-note">Saving…</span>}
+              </div>
+            )}
           </div>
         ))}
       </div>
