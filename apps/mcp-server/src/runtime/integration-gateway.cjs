@@ -197,6 +197,9 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
    */
   function registerAdapter(id, adapter) {
     const rec = getRecord(id);
+    if (rec.adapterImplemented !== true || !rec.adapter) {
+      throw new IntegrationGatewayError('ADAPTER_NOT_IMPLEMENTED', 'Catalogue does not declare an implemented adapter for this integration', 409);
+    }
     if (!adapter || typeof adapter.execute !== 'function' || !Array.isArray(adapter.actions)) {
       throw new IntegrationGatewayError('INVALID_ADAPTER', 'Adapter must provide an actions array and execute function');
     }
@@ -210,6 +213,10 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     rec.updatedAt = now().toISOString();
     log({ event: 'adapter_registered', integrationId: id, actions: [...adapter.actions] });
     return { id, executionReady: true, actions: [...adapter.actions] };
+  }
+
+  for (const [integrationId, adapter] of Object.entries(adapters || {})) {
+    registerAdapter(integrationId, adapter);
   }
 
   /**
