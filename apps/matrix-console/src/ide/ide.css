@@ -1,3 +1,5 @@
+@import url("https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.46-24/dist/codicon.css");
+
 /* Matrix IDE — workbench surface.
    Uses the console design tokens (--bg, --panel, --line, --gold, …) so the IDE
    reads as part of RADARMatrix rather than a bolted-on widget.
@@ -67,6 +69,7 @@
   z-index: 3;
 }
 
+.ide-activity .codicon { font-size: 19px; line-height: 1; }
 .ide-activity-brand {
   display: grid;
   place-items: center;
@@ -220,15 +223,14 @@
   color: var(--ide-dim);
   font-size: 8px;
   transition: transform 140ms ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
 }
 
 .ide-caret.open { transform: rotate(90deg); }
 
-.ide-fi { flex: 0 0 14px; width: 14px; text-align: center; font-size: 8px; line-height: 1; }
-.ide-fi svg { display: block; }
+.ide-fi { flex: 0 0 14px; width: 14px; display: inline-grid; place-items: center; font-size: 14px; line-height: 1; }
+.ide-fi .codicon { font-size: 14px; line-height: 1; }
+.ide-panel .codicon { font-size: 14px; line-height: 1; vertical-align: -1px; }
 .ide-fi-dir { color: #555555; font-size: 9px; }
 .ide-fi-ts { color: var(--ide-blue); }
 .ide-fi-js { color: #f7f7f2; }
@@ -355,9 +357,6 @@
 .ide-tabs-spacer { flex: 1; min-width: 8px; }
 
 .ide-tab-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: 0 0 auto;
   border: 0;
   background: none;
@@ -396,8 +395,6 @@
   text-align: center;
   overflow: auto;
 }
-
-.ide-welcome-mark svg { display: block; margin: 0 auto; }
 
 .ide-welcome-mark {
   font-size: 40px;
@@ -597,7 +594,7 @@
 .ide-status-right { display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden; }
 
 .ide-status-item { overflow: hidden; text-overflow: ellipsis; }
-.ide-status-branch { display: inline-flex; align-items: center; gap: 5px; color: var(--ide-gold); }
+.ide-status-branch { color: var(--ide-gold); }
 .ide-status-warn { color: #f7f7f2; }
 
 /* ---------- quick open palette ---------- */
@@ -765,3 +762,14 @@
 @media (prefers-reduced-motion: reduce) {
   .ide-boot-mark { animation: none; }
 }
+
+
+/* IDE keeps its full workbench, with the shared NeuralBrain renderer visible
+   as a low-contrast environmental layer behind the work surfaces. */
+.matrix-ide-stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.matrix-ide-brain{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72}
+.matrix-ide-brain canvas{display:block;width:100%;height:100%}
+.ide-root{z-index:1;background:rgba(0,0,0,.76)!important}
+.ide-main{background:rgba(0,0,0,.66)!important}
+.ide-sidebar{background:rgba(5,5,5,.88)!important}
+@media(prefers-reduced-motion:reduce){.matrix-ide-brain{opacity:.5}}

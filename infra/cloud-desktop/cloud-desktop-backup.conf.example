@@ -1,0 +1,15 @@
+# Copy to /etc/radarmatrix/cloud-desktop-backup.conf and chmod 600.
+# Do not place API keys or model credentials in this file.
+
+BACKUP_ROOT=/var/backups/radarmatrix-cloud-desktop
+RETENTION_DAYS=14
+LOCK_FILE=/run/lock/radarmatrix-cloud-desktop-backup.lock
+VERIFY_ARCHIVES=1
+
+# Health-check settings.
+MAX_AGE_HOURS=30
+HEALTH_STATE_DIR=/var/lib/radarmatrix/backup-health
+
+# Optional alert destinations. Keep this file mode 600 if a webhook URL is used.
+# ALERT_WEBHOOK_URL=https://example.invalid/backup-alerts
+# ALERT_EMAIL=ops@example.com

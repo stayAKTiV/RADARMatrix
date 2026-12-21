@@ -1,0 +1,32 @@
+name: Cloud Stack Compose Validation
+
+on:
+  pull_request:
+    paths:
+      - "infra/cloud-desktop/**"
+      - "infra/cloud-server/**"
+      - ".github/workflows/cloud-compose-validate.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "infra/cloud-desktop/**"
+      - "infra/cloud-server/**"
+      - ".github/workflows/cloud-compose-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Docker Compose
+        run: docker compose version
+      - name: Validate persistent server stack
+        run: docker compose --env-file infra/cloud-server/.env.example -f infra/cloud-server/docker-compose.yml config --quiet
+      - name: Validate code-server stack
+        run: docker compose --env-file infra/cloud-desktop/.env.example -f infra/cloud-desktop/docker-compose.yml config --quiet
+      - name: Validate graphical Linux desktop stack
+        run: docker compose --env-file infra/cloud-desktop/.env.gui.example -f infra/cloud-desktop/docker-compose.gui.yml config --quiet
