@@ -22,6 +22,20 @@
   /* Accent — white (monochrome). Legacy token names kept so consumers stay valid. */
   --lime: #ffffff; --lime-hover: #e6e6e6; --lime-mid: #cfcfcf; --lime-deep: #8a8a8a;
   --lime-soft: #1f1f1f; --lime-line: #3a3a3a; --lime-wash: #141414;
+
+  /* Neural brain palette — black field, silver fibres, blush-pink haze, white electricity. */
+  --neural-field: #000000;
+  --neural-fibre: #d9dee8;
+  --neural-haze: #d8a8b0;
+  --neural-pulse: #ffffff;
+  --neural-glass: rgba(4, 4, 4, 0.86);
+  --neural-glass-soft: rgba(4, 4, 4, 0.62);
+  --neural-hairline: rgba(255, 255, 255, 0.14);
+  --neural-hairline-strong: rgba(255, 255, 255, 0.34);
+  --neural-ink: #f4f5f7;
+  --neural-ink-dim: rgba(244, 245, 247, 0.46);
+  --neural-glow: 0 0 22px rgba(255, 255, 255, 0.16);
+  --neural-font: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --gold: var(--lime); --gold-2: var(--lime-wash); --gold-line: var(--lime-line);
   --gold2: var(--lime-wash); --line2: var(--line-2); --panel2: var(--panel-2);
   --green2: var(--green-2); --blue2: var(--blue-2); --violet2: var(--violet-2); --red2: var(--red-2);

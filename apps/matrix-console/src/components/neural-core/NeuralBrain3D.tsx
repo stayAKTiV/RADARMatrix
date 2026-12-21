@@ -43,6 +43,11 @@ type NeuralBrain3DProps = {
   snapBackEnabled?: boolean;
   backgroundParticleCount?: number;
   className?: string;
+  /** Lecture-style focus zoom toward a module anchor (percent of viewport). */
+  zoomTarget?: { x: number; y: number } | null;
+  zoomActive?: boolean;
+  onZoomComplete?: () => void;
+  onBackgroundClick?: () => void;
 };
 
 const DISSOLVE_DIR_X = 0.6;
@@ -299,8 +304,23 @@ export default function NeuralBrain3D({
   snapBackEnabled = true,
   backgroundParticleCount = 44,
   className = '',
+  zoomTarget = null,
+  zoomActive = false,
+  onZoomComplete,
+  onBackgroundClick,
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const zoomActiveRef = useRef(false);
+  const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
+  const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
+  const onBackgroundClickRef = useRef<(() => void) | undefined>(undefined);
+
+  useEffect(() => {
+    zoomActiveRef.current = zoomActive;
+    zoomTargetRef.current = zoomTarget;
+    onZoomCompleteRef.current = onZoomComplete;
+    onBackgroundClickRef.current = onBackgroundClick;
+  }, [zoomActive, zoomTarget, onZoomComplete, onBackgroundClick]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -699,6 +719,8 @@ export default function NeuralBrain3D({
     let zoomFrom = 0;
     let zoomTo = 0;
     let zoomStart = 0;
+    let zoomFocusPrev = false;
+    let zoomFocusDone = false;
     let baseDistance = 7;
     let worldScale = 1;
     let camDistance = 1;
@@ -773,6 +795,7 @@ export default function NeuralBrain3D({
         zoomStart = performance.now();
         host.dataset.zoomed = zoomed ? 'true' : 'false';
         if (hoveredNode >= 0) triggerImpulse(hoveredNode, performance.now());
+        else onBackgroundClickRef.current?.();
       }
       if (pointer.moved && snapBackEnabled) {
         reset.active = true;
@@ -870,6 +893,23 @@ export default function NeuralBrain3D({
       motionUniforms.uDissolveCenter.value = effectiveDissolveCenter;
       motionUniforms.uTime.value = elapsed;
 
+      // Lecture-style focus zoom: a second click eases the camera into the
+      // selected region, then hands control to the portal.
+      const focusActive = zoomActiveRef.current;
+      if (focusActive && !zoomFocusPrev) {
+        zoomFocusDone = false;
+        zoomFrom = zoomT;
+        zoomTo = 1.55;
+        zoomStart = now;
+        host.dataset.zoomed = 'true';
+      }
+      if (!focusActive && zoomFocusPrev) {
+        zoomFrom = zoomT;
+        zoomTo = zoomed ? 1 : 0;
+        zoomStart = now;
+      }
+      zoomFocusPrev = focusActive;
+
       // Zoom easing.
       if (zoomT !== zoomTo) {
         const t = clamp((now - zoomStart) / ZOOM_DURATION_MS, 0, 1);
@@ -878,6 +918,22 @@ export default function NeuralBrain3D({
       }
       camera.position.z = baseDistance * (1 - (1 - ZOOM_FACTOR) * zoomT);
       const zoomScale = baseDistance / camera.position.z;
+      const focusPoint = zoomTargetRef.current;
+      if (focusPoint && zoomT > 0.001) {
+        const nx = (focusPoint.x / 100) * 2 - 1;
+        const ny = (focusPoint.y / 100) * 2 - 1;
+        const shift = Math.min(1, zoomT) * baseDistance * 0.2;
+        camera.position.x = -nx * shift;
+        camera.position.y = ny * shift;
+      } else {
+        camera.position.x = 0;
+        camera.position.y = 0;
+      }
+      camera.lookAt(0, 0, 0);
+      if (focusActive && !zoomFocusDone && zoomT === zoomTo) {
+        zoomFocusDone = true;
+        onZoomCompleteRef.current?.();
+      }
 
       // Rotation: inertia, snap-back, auto-rotation.
       if (reset.active) {
@@ -1206,6 +1262,7 @@ export default function NeuralBrain3D({
     pulseInterval, pulseBrightness, pointJitter, hoverRadius, hoverStrength,
     dragSensitivity, dragInertia, snapBackEnabled, backgroundParticleCount,
   ]);
+
 
   return <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs" />;
 }

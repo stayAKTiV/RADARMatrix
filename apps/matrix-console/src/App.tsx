@@ -69,6 +69,8 @@ interface LiveState {
 function App() {
   const [activeScreen, setActiveScreen] = useState<Screen | null>(screenFromLocation);
   const [focusedScreen, setFocusedScreen] = useState<Screen | null>(null);
+  const [zoomActive, setZoomActive] = useState(false);
+  const [zoomTarget, setZoomTarget] = useState<{ x: number; y: number } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
@@ -113,8 +115,26 @@ function App() {
   function go(next: Screen | null) {
     setActiveScreen(next);
     setFocusedScreen(null);
+    setZoomActive(false);
+    setZoomTarget(null);
     setProfileOpen(false);
     window.history.replaceState({}, '', next ? `/${next}` : '/');
+  }
+
+  /** Two-stage node interaction: first click reveals the region name, the
+   *  second click runs the lecture-style zoom and then opens the portal. */
+  function selectNode(id: Screen) {
+    if (focusedScreen === id) {
+      const layout = neuralNodeLayout[id];
+      setZoomTarget({ x: layout.x, y: layout.y });
+      setZoomActive(true);
+      setProfileOpen(false);
+      return;
+    }
+    setFocusedScreen(id);
+    setZoomActive(false);
+    setZoomTarget(null);
+    setProfileOpen(false);
   }
 
   function closePanel() {
@@ -193,20 +213,35 @@ function App() {
 
   return <div className="neural-console">
     <div className={`neural-brain-field${activeScreen ? ' is-immersed' : ''}`}>
-      <NeuralBrain {...neuralBrainConfig} />
+      <NeuralBrain
+        {...neuralBrainConfig}
+        zoomActive={zoomActive}
+        zoomTarget={zoomTarget}
+        onZoomComplete={() => { if (focusedScreen) go(focusedScreen); }}
+        onBackgroundClick={() => { setFocusedScreen(null); setZoomActive(false); setZoomTarget(null); }}
+      />
     </div>
 
     <header className="neural-topbar">
-      <div className="brand-lockup"><CommandPromptMark size={30} /><div><strong>RADAR<span>MATRIX</span></strong><small>NEURAL OPERATING ENVIRONMENT</small></div></div>
-      <span className="quiet-status"><i /> {live.loading ? 'Connecting…' : connected ? 'Live · Matrix API' : 'API offline'}</span>
+      <button className="neural-command-mark" type="button" aria-label="RADARMatrix command prompt" onClick={() => go(null)}>
+        <CommandPromptMark size={26} />
+      </button>
       <div className="neural-profile-wrap">
-        <button className="neural-profile-trigger" type="button" aria-label="Open account, settings and integrations" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}><IconOperator size={16} /></button>
-        {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="Founder controls">
-          <small>FOUNDER WORKSPACE</small>
-          <button role="menuitem" onClick={() => go('connections')}>Integrations & connections</button>
+        <button className="neural-profile-trigger" type="button" aria-label="Open RADAR profile menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
+          <img src="/assets/radar-profile.png" alt="RADAR" />
+        </button>
+        {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="RADAR profile menu">
+          <p className="menu-md menu-title">RADAR</p>
+          <p className="menu-md">Settings</p>
           <button role="menuitem" onClick={() => go('halo')}>Halo OS settings</button>
-          <button role="menuitem" onClick={() => go('ide')}>Open Matrix IDE</button>
-          <p>Account permissions are enforced by the Matrix API.</p>
+          <button role="menuitem" onClick={() => go('ide')}>Matrix IDE</button>
+          <p className="menu-md">Extensions</p>
+          <button role="menuitem" onClick={() => go('skills')}>Skills library</button>
+          <button role="menuitem" onClick={() => go('agents')}>Agent network</button>
+          <p className="menu-md">Integrations</p>
+          <button role="menuitem" onClick={() => go('connections')}>Connections</button>
+          <p className="menu-md">Workspace</p>
+          <button role="menuitem" onClick={() => go('overview')}>Overview</button>
         </div>}
       </div>
     </header>
@@ -220,10 +255,7 @@ function App() {
           id={`neural-node-${item.id}`}
           className={`neural-node ${layout.availability}${active ? ' active' : ''}`}
           style={{ left: `${layout.x}%`, top: `${layout.y}%` }}
-          onClick={() => {
-            if (focusedScreen === item.id) go(item.id);
-            else { setFocusedScreen(item.id); setProfileOpen(false); }
-          }}
+          onClick={() => selectNode(item.id)}
           aria-pressed={focusedScreen === item.id || active}
           aria-label={`${item.label}. ${layout.description}. ${focusedScreen === item.id ? 'Activate again to enter this region.' : 'Select once to inspect this region.'}`}
         >
@@ -233,8 +265,6 @@ function App() {
         </button>;
       })}
     </nav>
-
-    {activeScreen === null && <NeuralHomeStatus live={live} />}
 
     {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
 
@@ -255,10 +285,7 @@ function App() {
     </NeuralModulePanel>}
 
     <footer className="neural-truth">
-      <Badge tone={connected ? 'green' : 'red'}>{connected ? 'LIVE' : 'API OFFLINE'}</Badge>
-      <p>{connected
-        ? `Connected to Matrix API · ${live.agents.length} agents · ${live.skills.length} skills · ${live.cues.length} knowledge cues · memory ${live.health?.memory}.`
-        : live.loading ? 'Connecting to Matrix API…' : `Matrix API unreachable${live.error ? ` (${live.error})` : ''}.`}</p>
+      <p>RADARMatrix · neural operating environment</p>
     </footer>
   </div>;
 }
@@ -279,31 +306,10 @@ function MatrixIDEWorkspace({ onExit }: { onExit: () => void }) {
 function NeuralRegionFocus({ screen }: { screen: Screen }) {
   const item = nav.find((entry) => entry.id === screen)!;
   const layout = neuralNodeLayout[screen];
-  const x = layout.x;
-  const y = layout.y;
-  return <div className="neural-region-focus" style={{ left: `${x}%`, top: `${y}%` }}>
-    <svg className="neural-region-contour" viewBox="0 0 220 94" aria-hidden="true">
-      <defs><path id="neural-region-label-arc" d="M 24 68 Q 110 4 196 68" /></defs>
-      <text><textPath href="#neural-region-label-arc" startOffset="50%" textAnchor="middle">{item.label.toUpperCase()}</textPath></text>
-    </svg>
+  return <div className="neural-region-focus" style={{ left: `${layout.x}%`, top: `${layout.y}%` }}>
     <div className="neural-region-tooltip">
       <strong>{item.label}</strong>
-      <p>{layout.description}</p>
-      <small>SELECT THIS REGION AGAIN TO ENTER</small>
-    </div>
-  </div>;
-}
-
-/** Restrained status elements around the brain on the default console view.
- *  Module panels stay hidden until a neural node is selected. */
-function NeuralHomeStatus({ live }: { live: LiveState }) {
-  return <div className="neural-home-status">
-    <p className="neural-home-hint">Select a neural node to open a module</p>
-    <div className="neural-home-metrics">
-      <span><small>AGENTS</small><strong>{String(live.agents.length).padStart(2, '0')}</strong></span>
-      <span><small>SKILLS</small><strong>{String(live.skills.length).padStart(2, '0')}</strong></span>
-      <span><small>KNOWLEDGE</small><strong>{String(live.cues.length).padStart(2, '0')}</strong></span>
-      <span><small>CONNECTIONS</small><strong>{String(live.connections.length).padStart(2, '0')}</strong></span>
+      <small>CLICK AGAIN TO ENTER</small>
     </div>
   </div>;
 }
@@ -330,8 +336,25 @@ function Overview({ go, live }: { go: (s: Screen) => void; live: LiveState }) {
   </>;
 }
 
+function Typewriter({ text }: { text: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(text.length); return; }
+    setShown(0);
+    const id = window.setInterval(() => {
+      setShown((n) => {
+        if (n >= text.length) { window.clearInterval(id); return n; }
+        return Math.min(text.length, n + 2);
+      });
+    }, 15);
+    return () => window.clearInterval(id);
+  }, [text]);
+  return <>{text.slice(0, shown)}</>;
+}
+
 function Chat({ input, setInput, messages, onSubmit, busy, live }: { input: string; setInput: (v: string) => void; messages: { role: 'user' | 'assistant'; content: string; meta?: string }[]; onSubmit: (e: FormEvent) => void; busy: boolean; live: LiveState }) {
-  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="Grounded in the repository knowledge index, agent registry and skill registry. Answers come from a live model provider." action={<Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'MODEL CONNECTED' : 'MODEL OFFLINE'}</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Matrix</small></div><Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'LIVE' : 'OFFLINE'}</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · grounded</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => <div className={`message ${message.role === 'user' ? 'user' : 'radar'}`} key={`${message.content}-${index}`}><span className="message-avatar">{message.role === 'user' ? 'RM' : 'R'}</span><div><small>{message.role === 'user' ? 'RADARCharts · you' : `RADAR · ${message.meta || 'model'}`}</small><p>{message.content}</p></div></div>)}{busy && <div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · thinking</small><p>…</p></div></div>}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask RADAR anything about the workspace…" maxLength={4000} /><button type="submit" disabled={busy}>{busy ? '…' : <><span>Send</span><IconSend size={14} /></>}</button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="LIVE ROUTING" /><div className="plan-empty"><div><IconSpark size={26} /></div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. The model answers; it does not execute tools.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
+  const lastAssistant = messages.length - 1;
+  return <><PageHeader eyebrow="RADAR CHAT" title={<>Think in <em>context.</em></>} description="Grounded in the repository knowledge index, agent registry and skill registry. Answers come from a live model provider." action={<Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'MODEL CONNECTED' : 'MODEL OFFLINE'}</Badge>} /><div className="chat-layout"><section className="panel chat-panel"><div className="chat-head"><div><strong>RADAR Chat</strong><small>Workspace: RADARCharts / Matrix</small></div><Badge tone={live.health?.ok ? 'green' : 'red'}>{live.health?.ok ? 'LIVE' : 'OFFLINE'}</Badge></div><div className="conversation"><div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · grounded</small><p>What would you like to move through the Vibe Queue today?</p></div></div>{messages.map((message, index) => <div className={`message ${message.role === 'user' ? 'user' : 'radar'}`} key={`${message.content}-${index}`}><span className="message-avatar">{message.role === 'user' ? 'RM' : 'R'}</span><div><small>{message.role === 'user' ? 'RADARCharts · you' : `RADAR · ${message.meta || 'model'}`}</small><p>{message.role === 'assistant' && index === lastAssistant ? <Typewriter text={message.content} /> : message.content}</p></div></div>)}{busy && <div className="message radar"><span className="message-avatar">R</span><div><small>RADAR · thinking</small><p>…</p></div></div>}</div><form className="chat-input" onSubmit={onSubmit}><input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask RADAR anything about the workspace…" maxLength={4000} /><button type="submit" disabled={busy}>{busy ? '…' : <><span>Send</span><IconSend size={14} /></>}</button></form></section><aside className="panel plan-panel"><PanelHeading title="Plan preview" kicker="LIVE ROUTING" /><div className="plan-empty"><div><IconSpark size={26} /></div><strong>{messages.length ? 'Route preview ready' : 'Your route will appear here'}</strong><p>Routing is deterministic and bounded to two specialists. The model answers; it does not execute tools.</p></div><div className="plan-rule"><span>Execution state</span><Badge tone="gold">PLAN_ONLY</Badge></div></aside></div></>;
 }
 
 function Directory({ title, eyebrow, description, search, setSearch, items }: { title: string; eyebrow: string; description: string; search: string; setSearch: (v: string) => void; items: ReactNode[] }) {
