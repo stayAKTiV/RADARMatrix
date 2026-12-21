@@ -1,3 +1,5 @@
+@import url("https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.46-24/dist/codicon.css");
+
 /* Matrix IDE — workbench surface.
    Uses the console design tokens (--bg, --panel, --line, --gold, …) so the IDE
    reads as part of RADARMatrix rather than a bolted-on widget.
@@ -67,6 +69,7 @@
   z-index: 3;
 }
 
+.ide-activity .codicon { font-size: 19px; line-height: 1; }
 .ide-activity-brand {
   display: grid;
   place-items: center;
@@ -225,7 +228,9 @@
 
 .ide-caret.open { transform: rotate(90deg); }
 
-.ide-fi { flex: 0 0 12px; width: 12px; text-align: center; font-size: 8px; line-height: 1; }
+.ide-fi { flex: 0 0 14px; width: 14px; display: inline-grid; place-items: center; font-size: 14px; line-height: 1; }
+.ide-fi .codicon { font-size: 14px; line-height: 1; }
+.ide-panel .codicon { font-size: 14px; line-height: 1; vertical-align: -1px; }
 .ide-fi-dir { color: #555555; font-size: 9px; }
 .ide-fi-ts { color: var(--ide-blue); }
 .ide-fi-js { color: #f7f7f2; }
