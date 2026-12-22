@@ -5,8 +5,8 @@ A private, canonical-order fight-scene catalogue for the RADARMatrix Shorts pilo
 ## Scope
 - Naruto Shippuden only.
 - Fight scenes and combat sequences only.
-- Canonical episode order from Shippuden episode 1 onward.
-- Manga-canon, mixed canon/filler and anime-only material are labelled separately.
+- Shippuden broadcast episode order from episode 1 through episode 500, including anime-only/filler episodes.
+- Manga-canon, mixed canon/filler and anime-only material are labelled separately; filler is not silently skipped.
 - No general recaps, biographies, lore-only explainers or unrelated scenes.
 - No media extraction or publishing is implemented by this archive module.
 
@@ -20,7 +20,7 @@ Every fight record begins with footage rights status `unknown` and workflow stat
 The catalogue contains metadata only. It does not contain episode footage, streams, download links or scene timestamps. Never scrape streaming sites, bypass DRM or infer that public availability grants reuse rights.
 
 ## Current seeded records
-The first verified episode-level candidates are Gaara vs Deidara (episodes 4–6), Chiyo and Sakura vs Sasori (episodes 19–27), and Naruto and Kakashi vs Deidara (episodes 29–30). These are metadata candidates only; rights are not cleared. Episode ranges are based on the references in `catalogue.json` and should be rechecked against official episode materials before final production.
+The first verified episode-level candidates are Gaara vs Deidara (episodes 4–6), Chiyo and Sakura vs Sasori (episodes 19–27), and Naruto and Kakashi vs Deidara (episodes 29–30). These are metadata candidates only; rights are not cleared. Episode ranges are based on the references in `catalogue.json` and should be rechecked against official episode materials before final production. The initial seed is intentionally incomplete; it is not a claim that these are all fights in the opening arc.
 
 ## Use
 ```js
