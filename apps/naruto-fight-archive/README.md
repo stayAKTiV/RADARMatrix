@@ -20,7 +20,7 @@ Every fight record begins with footage rights status `unknown` and workflow stat
 The catalogue contains metadata only. It does not contain episode footage, streams, download links or scene timestamps. Never scrape streaming sites, bypass DRM or infer that public availability grants reuse rights.
 
 ## Current seeded records
-The first verified episode-level candidates are Gaara vs Deidara (episodes 4–6), Chiyo and Sakura vs Sasori (episodes 19–27), and Naruto and Kakashi vs Deidara (episodes 29–30). These are metadata candidates only; rights are not cleared. Episode ranges are based on the references in `catalogue.json` and should be rechecked against official episode materials before final production. The initial seed is intentionally incomplete; it is not a claim that these are all fights in the opening arc.
+The opening Kazekage Rescue Mission arc is seeded with 33 episode-ordered fight candidates (episodes 1–32), based on an unofficial fight index. These are discovery candidates, not fully verified scene records: canon classification and scene-level timestamps remain pending, and footage rights are unknown. Reconcile each candidate against official episode materials before production. This is the first arc only, not the complete 500-episode archive.
 
 ## Use
 ```js
@@ -36,4 +36,4 @@ Run focused tests from repository root:
 node --test tests/naruto-fight-archive.test.mjs
 ```
 
-This domain module is exposed through the founder-authenticated, read-only Matrix API route `GET /api/shorts/naruto-fights`. The endpoint reads the committed catalogue and reports the next eligible fight; it does not mutate the cursor or trigger media work. It is not yet connected to a durable database, render worker, dUMb, YouTube OAuth or a dedicated RADARMatrix UI panel.
+Seamless looping is enabled as an editing option only when the scene supports a natural loop; the system must not repeat footage merely to pad duration. This domain module is exposed through the founder-authenticated, read-only Matrix API route `GET /api/shorts/naruto-fights`. The endpoint reads the committed catalogue and reports the next eligible fight; it does not mutate the cursor or trigger media work. It is not yet connected to a durable database, render worker, dUMb, YouTube OAuth or a dedicated RADARMatrix UI panel.
