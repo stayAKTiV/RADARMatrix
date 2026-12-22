@@ -31,11 +31,13 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
+import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
 const skillsRoot = resolve(repoRoot, 'apps/agent-skills');
+const narutoFightArchivePath = resolve(repoRoot, 'apps/naruto-fight-archive/catalogue.json');
 
 const eco = require('../mcp-server/src/runtime/agent-ecosystem.cjs');
 const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
@@ -312,6 +314,36 @@ const server = createServer(async (request, response) => {
   }
 
   try {
+    if (request.method === 'GET' && url.pathname === '/api/shorts/naruto-fights') {
+      if (!existsSync(narutoFightArchivePath)) {
+        sendJson(request, response, 503, { success: false, error: { code: 'NARUTO_ARCHIVE_UNAVAILABLE', message: 'Naruto Shippuden fight archive is not present on this service version.' } });
+        return;
+      }
+      const archive = readJsonFile(narutoFightArchivePath);
+      const validationErrors = validateNarutoFightCatalogue(archive);
+      if (validationErrors.length) {
+        sendJson(request, response, 503, { success: false, error: { code: 'NARUTO_ARCHIVE_INVALID', message: 'Fight archive failed validation.', details: validationErrors } });
+        return;
+      }
+      const lastOrder = Number(archive.archiveCursor?.lastPublishedOrderIndex || 0);
+      const nextFight = nextEligibleFight(archive.fights, lastOrder);
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          archiveId: archive.archiveId,
+          channelProfile: archive.channelProfile,
+          scopePolicy: archive.scopePolicy,
+          archiveCursor: archive.archiveCursor,
+          fights: archive.fights,
+          fightCount: archive.fights.length,
+          nextEligibleFight: nextFight,
+          publishingEnabled: false,
+          publicUploadsEnabled: false,
+        },
+      });
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/status') {
       const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks });
       sendJson(request, response, 200, { success: true, data: status });
