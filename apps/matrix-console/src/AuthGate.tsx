@@ -4,6 +4,10 @@ import { api } from './api';
 import { CommandPromptMark } from './CommandPromptMark';
 import './auth-gate.css';
 
+// Cloudflare Access login URLs are scoped to the application's AUD tag,
+// not its hostname.
+const ACCESS_AUD = '15a022568fabe54f423f5d59052d842932aedfa7e11610811e39737dd2fc23d3';
+
 export function AuthGate() {
   const [status, setStatus] = useState<{ configured: boolean; authenticated: boolean } | null>(null);
   const [error, setError] = useState('');
@@ -25,7 +29,7 @@ export function AuthGate() {
   useEffect(() => { void refresh(); }, []);
 
   function signIn() {
-    window.location.assign('/cdn-cgi/access/login/matrix.radarcharts.net');
+    window.location.assign(`/cdn-cgi/access/login/${ACCESS_AUD}`);
   }
 
   function signOut() {
