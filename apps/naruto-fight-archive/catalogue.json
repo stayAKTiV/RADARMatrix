@@ -12,7 +12,14 @@
     "defaultDailyTarget": 3,
     "maximumDailyTarget": 5,
     "publishingEnabled": false,
-    "publicUploadsEnabled": false
+    "publicUploadsEnabled": false,
+    "looping": {
+      "enabled": true,
+      "mode": "seamless-when-editorially-and-technically-appropriate",
+      "requireMeaningfulFightContext": true,
+      "neverRepeatFootageToFakeDuration": true,
+      "publicPublishingEnabled": false
+    }
   },
   "scopePolicy": {
     "include": [
@@ -36,31 +43,132 @@
   },
   "archiveCursor": {
     "nextCanonicalOrderIndex": 1,
+    "lastPublishedOrderIndex": 0,
     "lastPublishedFightId": null,
     "lastPublishedEpisode": null,
     "updatedAt": null
   },
   "fights": [
     {
-      "id": "ns-fight-0001",
+      "id": "ns-kazekage-01",
       "canonicalOrderIndex": 1,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 1,
+      "episodeEnd": 1,
+      "fightLabel": "Sasuke vs Naruto",
+      "combatants": [
+        "Sasuke Uchiha",
+        "Naruto Uzumaki"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 1; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/1-sasuke-vs-naruto/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-02",
+      "canonicalOrderIndex": 2,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 1,
+      "episodeEnd": 1,
+      "fightLabel": "Sakura vs Naruto",
+      "combatants": [
+        "Sakura Haruno",
+        "Naruto Uzumaki"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 1; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/1-sakura-vs-naruto/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-03",
+      "canonicalOrderIndex": 3,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 2,
+      "episodeEnd": 4,
+      "fightLabel": "Naruto vs Kakashi",
+      "combatants": [
+        "Naruto Uzumaki",
+        "Kakashi Hatake"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 2–4; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/2-naruto-vs-kakashi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-04",
+      "canonicalOrderIndex": 4,
       "arc": "Kazekage Rescue Mission",
       "episodeStart": 4,
       "episodeEnd": 6,
-      "episodeTitles": [
-        "The Jinchuriki of the Sand",
-        "The Kazekage Stands Tall",
-        "Mission Cleared"
-      ],
+      "fightLabel": "Deidara vs Gaara",
       "combatants": [
-        "Gaara",
-        "Deidara"
+        "Deidara",
+        "Gaara"
       ],
-      "fightLabel": "Gaara vs Deidara",
-      "synopsis": "The opening Shippuden confrontation between the Fifth Kazekage and the Akatsuki bomber during the attack on Sunagakure.",
-      "canonClassification": "manga-canon-adaptation",
-      "verificationStatus": "verified_candidate",
-      "workflowStatus": "rights_pending",
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 4–6; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
       "rights": {
         "status": "unknown",
         "permittedPlatforms": [],
@@ -69,16 +177,12 @@
       },
       "sourceRefs": [
         {
-          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
-          "note": "Arc fight index identifies the Gaara/Deidara confrontation within the opening arc."
+          "url": "https://animefightlist.com/shows/shippuden/4-deidara-vs-gaara/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
         },
         {
-          "url": "https://www.hulu.com/series/naruto-shippuden-c6321cb1-1879-4d7f-9e2f-8d7d4fc55544",
-          "note": "Episode 4 summary describes the aerial battle between Gaara and Deidara."
-        },
-        {
-          "url": "https://leafninja.com/shippuuden-1.php",
-          "note": "Episode guide records the Gaara/Deidara exchange across the early episodes."
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
         }
       ],
       "sceneSegments": [],
@@ -86,32 +190,405 @@
       "publishedVideoIds": []
     },
     {
-      "id": "ns-fight-0002",
-      "canonicalOrderIndex": 2,
+      "id": "ns-kazekage-05",
+      "canonicalOrderIndex": 5,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 6,
+      "episodeEnd": 6,
+      "fightLabel": "Deidara vs Sunagakure shinobi",
+      "combatants": [
+        "Deidara",
+        "Sunagakure shinobi"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 6; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/6-deidara-vs-sunagakure-shinobi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-06",
+      "canonicalOrderIndex": 6,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 7,
+      "episodeEnd": 8,
+      "fightLabel": "Kankuro vs Sasori",
+      "combatants": [
+        "Kankuro",
+        "Sasori"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 7–8; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/7-kankuro-vs-sasori/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-07",
+      "canonicalOrderIndex": 7,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 10,
+      "episodeEnd": 11,
+      "fightLabel": "Chiyo vs Kakashi",
+      "combatants": [
+        "Chiyo",
+        "Kakashi Hatake"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 10–11; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/10-chiyo-vs-kakashi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-08",
+      "canonicalOrderIndex": 8,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 11,
+      "episodeEnd": 11,
+      "fightLabel": "Chiyo vs Naruto",
+      "combatants": [
+        "Chiyo",
+        "Naruto Uzumaki"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 11; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/11-chiyo-vs-naruto/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-09",
+      "canonicalOrderIndex": 9,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 12,
+      "episodeEnd": 12,
+      "fightLabel": "Kisame vs Might Guy",
+      "combatants": [
+        "Kisame",
+        "Might Guy"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 12; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/12-kisame-vs-might-guy/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-10",
+      "canonicalOrderIndex": 10,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 13,
+      "episodeEnd": 15,
+      "fightLabel": "Guy vs Kisame",
+      "combatants": [
+        "Might Guy",
+        "Kisame"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 13–15; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/13-guy-vs-kisame/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-11",
+      "canonicalOrderIndex": 11,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 13,
+      "episodeEnd": 13,
+      "fightLabel": "Kakashi vs Itachi",
+      "combatants": [
+        "Kakashi Hatake",
+        "Itachi Uchiha"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 13; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/13-kakashi-vs-itachi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-12",
+      "canonicalOrderIndex": 12,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 13,
+      "episodeEnd": 15,
+      "fightLabel": "Naruto vs Itachi",
+      "combatants": [
+        "Naruto Uzumaki",
+        "Itachi Uchiha"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 13–15; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/13-naruto-vs-itachi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-13",
+      "canonicalOrderIndex": 13,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 14,
+      "episodeEnd": 14,
+      "fightLabel": "Neji vs Kisame",
+      "combatants": [
+        "Neji Hyuga",
+        "Kisame"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 14; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/14-neji-vs-kisame/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-14",
+      "canonicalOrderIndex": 14,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 15,
+      "episodeEnd": 15,
+      "fightLabel": "Kakashi vs Itachi",
+      "combatants": [
+        "Kakashi Hatake",
+        "Itachi Uchiha"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 15; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/15-kakashi-vs-itachi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-15",
+      "canonicalOrderIndex": 15,
       "arc": "Kazekage Rescue Mission",
       "episodeStart": 19,
-      "episodeEnd": 27,
-      "episodeTitles": [
-        "Traps Activate! Team Guy's Enemy",
-        "Hiruko vs. Two Kunoichi!",
-        "Sasori's Real Face",
-        "Chiyo's Secret Skills",
-        "Father and Mother",
-        "The Third Kazekage",
-        "Three Minutes Between Life and Death",
-        "Puppet Fight: 10 vs. 100!",
-        "Impossible Dream"
-      ],
+      "episodeEnd": 19,
+      "fightLabel": "Team Guy vs Team Guy clones",
       "combatants": [
-        "Sakura Haruno",
+        "Team Guy",
+        "Team Guy clones"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 19; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/19-team-guy-vs-team-guy-clones/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-16",
+      "canonicalOrderIndex": 16,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 19,
+      "episodeEnd": 19,
+      "fightLabel": "Chiyo vs Sasori",
+      "combatants": [
         "Chiyo",
         "Sasori"
       ],
-      "fightLabel": "Sakura and Chiyo vs Sasori",
-      "synopsis": "The extended puppet battle in which Sakura and Chiyo confront Sasori and his puppets.",
-      "canonClassification": "manga-canon-adaptation",
-      "verificationStatus": "verified_candidate",
-      "workflowStatus": "rights_pending",
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 19; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
       "rights": {
         "status": "unknown",
         "permittedPlatforms": [],
@@ -120,16 +597,12 @@
       },
       "sourceRefs": [
         {
-          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
-          "note": "Arc fight index identifies Sakura and Chiyo vs Sasori across episodes 20–27."
+          "url": "https://animefightlist.com/shows/shippuden/19-chiyo-vs-sasori/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
         },
         {
-          "url": "https://www.imdb.com/title/tt0988824/episodes",
-          "note": "Episode summaries 20–27 describe the continuous confrontation and its conclusion."
-        },
-        {
-          "url": "https://www.youtube.com/watch?v=lGfCOFyIoC4",
-          "note": "Official VIZ promotional feature identifies the Granny Chiyo and Sakura vs Sasori battle; promotional availability is not a reuse licence."
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
         }
       ],
       "sceneSegments": [],
@@ -137,25 +610,20 @@
       "publishedVideoIds": []
     },
     {
-      "id": "ns-fight-0003",
-      "canonicalOrderIndex": 3,
+      "id": "ns-kazekage-17",
+      "canonicalOrderIndex": 17,
       "arc": "Kazekage Rescue Mission",
-      "episodeStart": 29,
-      "episodeEnd": 30,
-      "episodeTitles": [
-        "Kakashi Enlightened!",
-        "Aesthetics of an Instant"
-      ],
+      "episodeStart": 20,
+      "episodeEnd": 21,
+      "fightLabel": "Sakura vs Sasori",
       "combatants": [
-        "Naruto Uzumaki",
-        "Kakashi Hatake",
-        "Deidara"
+        "Sakura Haruno",
+        "Sasori"
       ],
-      "fightLabel": "Naruto and Kakashi vs Deidara",
-      "synopsis": "The pursuit and confrontation with Deidara, including Kakashi's use of Kamui.",
-      "canonClassification": "manga-canon-adaptation",
-      "verificationStatus": "verified_candidate",
-      "workflowStatus": "rights_pending",
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 20–21; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
       "rights": {
         "status": "unknown",
         "permittedPlatforms": [],
@@ -164,12 +632,572 @@
       },
       "sourceRefs": [
         {
-          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
-          "note": "Arc fight index identifies Naruto and Kakashi vs Deidara in episodes 29–30."
+          "url": "https://animefightlist.com/shows/shippuden/20-sakura-vs-sasori/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
         },
         {
-          "url": "https://www.viz.com/watch/streaming/naruto-shippuden",
-          "note": "Official VIZ episode collection and series materials; exact episode metadata should be checked before publication."
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-18",
+      "canonicalOrderIndex": 18,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 22,
+      "episodeEnd": 22,
+      "fightLabel": "Deidara vs Kakashi",
+      "combatants": [
+        "Deidara",
+        "Kakashi Hatake"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 22; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/22-deidara-vs-kakashi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-19",
+      "canonicalOrderIndex": 19,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 22,
+      "episodeEnd": 23,
+      "fightLabel": "Chiyo vs Sasori",
+      "combatants": [
+        "Chiyo",
+        "Sasori"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 22–23; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/22-chiyo-vs-sasori/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-20",
+      "canonicalOrderIndex": 20,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 22,
+      "episodeEnd": 22,
+      "fightLabel": "Team Guy vs their clones",
+      "combatants": [
+        "Team Guy",
+        "Team Guy clones"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 22; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/22-team-guy-vs-their-clones/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-21",
+      "canonicalOrderIndex": 21,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 24,
+      "episodeEnd": 27,
+      "fightLabel": "Sakura vs Sasori",
+      "combatants": [
+        "Sakura Haruno",
+        "Sasori"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 24–27; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/24-sakura-vs-sasori/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-22",
+      "canonicalOrderIndex": 22,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 24,
+      "episodeEnd": 24,
+      "fightLabel": "Team Guy vs clones",
+      "combatants": [
+        "Team Guy",
+        "Team Guy clones"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 24; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/24-team-guy-vs-clones/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-23",
+      "canonicalOrderIndex": 23,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 25,
+      "episodeEnd": 25,
+      "fightLabel": "Sakura vs Third Kazekage puppet",
+      "combatants": [
+        "Sakura Haruno",
+        "Third Kazekage puppet"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 25; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/25-sakura-vs-third-kazekage-puppet/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-24",
+      "canonicalOrderIndex": 24,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 25,
+      "episodeEnd": 25,
+      "fightLabel": "Kakashi vs Deidara",
+      "combatants": [
+        "Kakashi Hatake",
+        "Deidara"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 25; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/25-kakashi-vs-deidara/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-25",
+      "canonicalOrderIndex": 25,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 28,
+      "episodeEnd": 28,
+      "fightLabel": "Lee vs Lee's clone",
+      "combatants": [
+        "Rock Lee",
+        "Rock Lee clone"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 28; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/28-lee-vs-lee-s-clone/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-26",
+      "canonicalOrderIndex": 26,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 28,
+      "episodeEnd": 28,
+      "fightLabel": "Tenten vs Tenten's clone",
+      "combatants": [
+        "Tenten",
+        "Tenten clone"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 28; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/28-tenten-vs-tenten-s-clone/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-27",
+      "canonicalOrderIndex": 27,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 28,
+      "episodeEnd": 28,
+      "fightLabel": "Guy vs Guy's clone",
+      "combatants": [
+        "Might Guy",
+        "Might Guy clone"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 28; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/28-guy-vs-guy-s-clone/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-28",
+      "canonicalOrderIndex": 28,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 28,
+      "episodeEnd": 28,
+      "fightLabel": "Neji vs Neji's clone",
+      "combatants": [
+        "Neji Hyuga",
+        "Neji clone"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 28; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/28-neji-vs-neji-s-clone/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-29",
+      "canonicalOrderIndex": 29,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 28,
+      "episodeEnd": 29,
+      "fightLabel": "Naruto vs Deidara",
+      "combatants": [
+        "Naruto Uzumaki",
+        "Deidara"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 28–29; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/28-naruto-vs-deidara/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-30",
+      "canonicalOrderIndex": 30,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 29,
+      "episodeEnd": 29,
+      "fightLabel": "Kakashi vs Deidara",
+      "combatants": [
+        "Kakashi Hatake",
+        "Deidara"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 29; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/29-kakashi-vs-deidara/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-31",
+      "canonicalOrderIndex": 31,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 30,
+      "episodeEnd": 30,
+      "fightLabel": "Naruto vs Kakashi",
+      "combatants": [
+        "Naruto Uzumaki",
+        "Kakashi Hatake"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 30; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/30-naruto-vs-kakashi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-32",
+      "canonicalOrderIndex": 32,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 30,
+      "episodeEnd": 30,
+      "fightLabel": "Deidara vs Team Guy",
+      "combatants": [
+        "Deidara",
+        "Team Guy"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 30; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/30-deidara-vs-team-guy/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-kazekage-33",
+      "canonicalOrderIndex": 33,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 32,
+      "episodeEnd": 32,
+      "fightLabel": "Deidara vs Tobi",
+      "combatants": [
+        "Deidara",
+        "Tobi"
+      ],
+      "synopsis": "Combat encounter indexed for Naruto Shippuden episodes 32; scene-level review is still required.",
+      "canonClassification": "uncertain",
+      "verificationStatus": "candidate",
+      "workflowStatus": "research_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://animefightlist.com/shows/shippuden/32-deidara-vs-tobi/",
+          "note": "Unofficial fight-index candidate; use for discovery only, not as rights evidence."
+        },
+        {
+          "url": "https://animefightlist.com/shows/shippuden/arcs/kazekage-rescue-mission/",
+          "note": "Kazekage Rescue Mission episode-order index listing 33 candidate encounters."
         }
       ],
       "sceneSegments": [],
