@@ -11,6 +11,7 @@ export function createCloudflareAccessAuthenticator({
   fetchImpl = globalThis.fetch,
   now = () => Date.now(),
   cacheTtlMs = 60 * 60 * 1000,
+  unknownKidRefreshIntervalMs = 30 * 1000,
 } = {}) {
   const issuer = String(teamDomain || '').replace(/\/$/, '');
   const expectedAudience = String(audience || '').trim();
@@ -23,11 +24,14 @@ export function createCloudflareAccessAuthenticator({
   let keySet = null;
   let keySetExpiresAt = 0;
   let keySetPromise = null;
+  let nextUnknownKidRefreshAt = 0;
 
   async function loadKeys(force = false) {
     if (!configured) throw new Error('ACCESS_AUTH_NOT_CONFIGURED');
+    if (force && now() < nextUnknownKidRefreshAt) return keySet || [];
+    if (force) nextUnknownKidRefreshAt = now() + unknownKidRefreshIntervalMs;
     if (!force && keySet && now() < keySetExpiresAt) return keySet;
-    if (!force && keySetPromise) return keySetPromise;
+    if (keySetPromise) return keySetPromise;
     keySetPromise = (async () => {
       const response = await fetchImpl(`${issuer}/cdn-cgi/access/certs`, {
         headers: { accept: 'application/json' },
