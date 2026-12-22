@@ -1,0 +1,179 @@
+{
+  "schemaVersion": "1.0.0",
+  "archiveId": "naruto-shippuden-fight-archive",
+  "channelProfile": {
+    "id": "naruto-shippuden-fights",
+    "franchise": "Naruto",
+    "series": "Naruto Shippuden",
+    "editorialMode": "fight-scenes-only",
+    "sequenceMode": "canonical-episode-order",
+    "timezone": "Africa/Lagos",
+    "status": "pilot_setup",
+    "defaultDailyTarget": 3,
+    "maximumDailyTarget": 5,
+    "publishingEnabled": false,
+    "publicUploadsEnabled": false
+  },
+  "scopePolicy": {
+    "include": [
+      "fight-scenes",
+      "combat-sequences"
+    ],
+    "exclude": [
+      "general-recaps",
+      "character-biographies",
+      "non-combat-dialogue",
+      "lore-only-explainers",
+      "reaction-compilations",
+      "unrelated-anime"
+    ],
+    "seriesAllowlist": [
+      "Naruto Shippuden"
+    ],
+    "chronologicalOverrideRequiresOwnerApproval": true,
+    "fillerHandling": "classify-and-label; do-not-silently-mix-with-manga-canon"
+  },
+  "archiveCursor": {
+    "nextCanonicalOrderIndex": 1,
+    "lastPublishedFightId": null,
+    "lastPublishedEpisode": null,
+    "updatedAt": null
+  },
+  "fights": [
+    {
+      "id": "ns-fight-0001",
+      "canonicalOrderIndex": 1,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 4,
+      "episodeEnd": 6,
+      "episodeTitles": [
+        "The Jinchuriki of the Sand",
+        "The Kazekage Stands Tall",
+        "Mission Cleared"
+      ],
+      "combatants": [
+        "Gaara",
+        "Deidara"
+      ],
+      "fightLabel": "Gaara vs Deidara",
+      "synopsis": "The opening Shippuden confrontation between the Fifth Kazekage and the Akatsuki bomber during the attack on Sunagakure.",
+      "canonClassification": "manga-canon-adaptation",
+      "verificationStatus": "verified_candidate",
+      "workflowStatus": "rights_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
+          "note": "Arc fight index identifies the Gaara/Deidara confrontation within the opening arc."
+        },
+        {
+          "url": "https://www.hulu.com/series/naruto-shippuden-c6321cb1-1879-4d7f-9e2f-8d7d4fc55544",
+          "note": "Episode 4 summary describes the aerial battle between Gaara and Deidara."
+        },
+        {
+          "url": "https://leafninja.com/shippuuden-1.php",
+          "note": "Episode guide records the Gaara/Deidara exchange across the early episodes."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-fight-0002",
+      "canonicalOrderIndex": 2,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 19,
+      "episodeEnd": 27,
+      "episodeTitles": [
+        "Traps Activate! Team Guy's Enemy",
+        "Hiruko vs. Two Kunoichi!",
+        "Sasori's Real Face",
+        "Chiyo's Secret Skills",
+        "Father and Mother",
+        "The Third Kazekage",
+        "Three Minutes Between Life and Death",
+        "Puppet Fight: 10 vs. 100!",
+        "Impossible Dream"
+      ],
+      "combatants": [
+        "Sakura Haruno",
+        "Chiyo",
+        "Sasori"
+      ],
+      "fightLabel": "Sakura and Chiyo vs Sasori",
+      "synopsis": "The extended puppet battle in which Sakura and Chiyo confront Sasori and his puppets.",
+      "canonClassification": "manga-canon-adaptation",
+      "verificationStatus": "verified_candidate",
+      "workflowStatus": "rights_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
+          "note": "Arc fight index identifies Sakura and Chiyo vs Sasori across episodes 20–27."
+        },
+        {
+          "url": "https://www.imdb.com/title/tt0988824/episodes",
+          "note": "Episode summaries 20–27 describe the continuous confrontation and its conclusion."
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=lGfCOFyIoC4",
+          "note": "Official VIZ promotional feature identifies the Granny Chiyo and Sakura vs Sasori battle; promotional availability is not a reuse licence."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    },
+    {
+      "id": "ns-fight-0003",
+      "canonicalOrderIndex": 3,
+      "arc": "Kazekage Rescue Mission",
+      "episodeStart": 29,
+      "episodeEnd": 30,
+      "episodeTitles": [
+        "Kakashi Enlightened!",
+        "Aesthetics of an Instant"
+      ],
+      "combatants": [
+        "Naruto Uzumaki",
+        "Kakashi Hatake",
+        "Deidara"
+      ],
+      "fightLabel": "Naruto and Kakashi vs Deidara",
+      "synopsis": "The pursuit and confrontation with Deidara, including Kakashi's use of Kamui.",
+      "canonClassification": "manga-canon-adaptation",
+      "verificationStatus": "verified_candidate",
+      "workflowStatus": "rights_pending",
+      "rights": {
+        "status": "unknown",
+        "permittedPlatforms": [],
+        "monetisationAllowed": false,
+        "evidenceRefs": []
+      },
+      "sourceRefs": [
+        {
+          "url": "https://www.narutohq.com/arcs/kazekage-rescue-mission",
+          "note": "Arc fight index identifies Naruto and Kakashi vs Deidara in episodes 29–30."
+        },
+        {
+          "url": "https://www.viz.com/watch/streaming/naruto-shippuden",
+          "note": "Official VIZ episode collection and series materials; exact episode metadata should be checked before publication."
+        }
+      ],
+      "sceneSegments": [],
+      "mediaAssets": [],
+      "publishedVideoIds": []
+    }
+  ]
+}
