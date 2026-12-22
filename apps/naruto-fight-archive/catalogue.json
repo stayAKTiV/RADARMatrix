@@ -31,7 +31,8 @@
       "Naruto Shippuden"
     ],
     "chronologicalOverrideRequiresOwnerApproval": true,
-    "fillerHandling": "classify-and-label; do-not-silently-mix-with-manga-canon"
+    "fillerHandling": "include-all-Shippuden-episodes-in-broadcast-order; label manga-canon, mixed and anime-only/filler; never silently skip",
+    "sequenceDefinition": "anime-broadcast-order-including-filler"
   },
   "archiveCursor": {
     "nextCanonicalOrderIndex": 1,
