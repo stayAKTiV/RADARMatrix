@@ -5,7 +5,7 @@
   "type": "module",
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
-    "test": "node tests/totp-auth.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
+    "test": "node tests/cloudflare-access-auth.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
     "test:gateway": "RADARMATRIX_RUNTIME_MODE=test node tests/v0.7-gateway.test.mjs",
     "test:contract": "node tests/v0.8-chatgpt-contract.test.mjs",
     "test:agents": "RADARMATRIX_RUNTIME_MODE=test node tests/agent-routing.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/brand-gateway-routing.test.mjs",
