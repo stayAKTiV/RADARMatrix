@@ -18,7 +18,7 @@ test('Naruto Shippuden fight archive seed validates', () => {
   assert.deepEqual(validateCatalogue(catalogue), []);
 });
 
-test('archive is scoped to fight scenes and Shippuden only', () => {
+test('opening Kazekage Rescue arc has 33 ordered fight candidates starting at episode 1', () => {\n  assert.equal(catalogue.fights.length, 33);\n  assert.equal(catalogue.fights[0].episodeStart, 1);\n  assert.equal(catalogue.fights[0].fightLabel, 'Sasuke vs Naruto');\n  assert.equal(catalogue.fights.at(-1).episodeStart, 32);\n  assert.deepEqual(catalogue.fights.map((fight) => fight.canonicalOrderIndex), Array.from({ length: 33 }, (_, i) => i + 1));\n});\n\ntest('looping is configured as seamless only when appropriate', () => {\n  assert.equal(catalogue.channelProfile.looping.enabled, true);\n  assert.equal(catalogue.channelProfile.looping.publicPublishingEnabled, false);\n  assert.equal(catalogue.channelProfile.looping.neverRepeatFootageToFakeDuration, true);\n});\n\ntest('archive is scoped to fight scenes and Shippuden only', () => {
   assert.equal(catalogue.channelProfile.editorialMode, 'fight-scenes-only');
   assert.equal(isFightOnlyCandidate({
     contentType: 'fight-scene',
