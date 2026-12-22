@@ -10,6 +10,9 @@ export default {
     const upstream = new URL(incoming.pathname + incoming.search, API_ORIGIN);
     const headers = new Headers(request.headers);
     headers.delete('host');
+    // The origin verifies this short-lived assertion. Never forward the
+    // reusable browser Access cookie to a separate origin.
+    headers.delete('cookie');
     headers.set('x-forwarded-host', incoming.host);
     headers.set('x-forwarded-proto', 'https');
 
