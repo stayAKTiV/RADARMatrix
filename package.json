@@ -51,7 +51,8 @@
     "tutor:run": "node scripts/run-data-metrics-tutor.mjs",
     "founder:sources": "node scripts/founder-feed-sources.mjs",
     "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs",
-    "start:matrix": "node apps/matrix-api/server.mjs"
+    "start:matrix": "node apps/matrix-api/server.mjs",
+    "test:naruto-fight-archive": "node --test tests/naruto-fight-archive.test.mjs"
   },
   "keywords": [
     "radarmatrix",
