@@ -401,3 +401,74 @@ YouTube product behaviour, API quotas, monetisation eligibility, copyright guida
 
 Prioritise official YouTube Help and YouTube Developer documentation for platform rules. Creator anecdotes and third-party studies may inform experiments but must not override official requirements or be represented as algorithm guarantees. Do not encode claims about secret ranking weights, fixed ideal posting times, guaranteed viral durations or guaranteed earnings.
 
+
+
+## 23. Naruto Shippuden Fight Archive: canonical-only editorial mode
+
+The initial anime pilot is narrowed to Naruto Shippuden fight scenes only. This is a dedicated fight-archive format, not a general anime highlights channel.
+
+### Scope lock
+- Include fight scenes and meaningful combat sequences only.
+- Exclude general episode recaps, character biographies, non-combat dialogue, emotional scenes, training discussions without a fight, lore-only explainers, reaction compilations and unrelated anime content.
+- Do not mix original Naruto, Boruto, films, games, OVAs or other franchises into this Shippuden sequence unless the owner explicitly expands scope.
+- Treat the canonical main-story sequence as the default editorial order. Identify anime-only/filler material separately; do not silently mix it into the canonical sequence.
+- Where an encounter spans multiple episodes, maintain one fight record with episode ranges and scene segments, while retaining the original episode chronology.
+- Do not jump ahead to a later famous battle because it is more likely to trend. The archive progresses in story order from the beginning of Naruto Shippuden.
+- Do not invent a fight, episode number, chronology, combatant, outcome or scene timestamp. Uncertain records remain unverified and cannot enter the production queue.
+
+### Fight archive data model
+Each fight record should include:
+- stable fight_id;
+- franchise and series = Naruto Shippuden;
+- canonical_order_index;
+- arc and arc_order_index;
+- episode_number_start and episode_number_end;
+- episode_title(s), verified against a reliable episode guide;
+- combatants and affiliation at the time of the encounter;
+- fight_status (planned, research_pending, verified, rights_pending, cleared, produced, published, blocked);
+- canon_classification (manga-canon adaptation, mixed canon/filler, anime-only/filler, uncertain);
+- concise factual fight synopsis;
+- source references and verification date;
+- permitted footage/source asset references and rights record;
+- scene-level timestamps only when verified from a lawfully accessible source;
+- production history, published video IDs and analytics.
+
+### Canonical sequencing rules
+1. Establish the Shippuden episode/arc chronology from reliable episode references before building the fight list.
+2. Verify whether each fight belongs to the manga-canon story, mixed canon/filler material or anime-only material.
+3. Preserve episode order even when a fight is split across episodes.
+4. Where the anime expands a canon fight with additional scenes, retain those scenes in their actual episode position and label the classification accurately.
+5. Maintain a visible archive progress state so the next production job continues from the earliest eligible, unpublished fight rather than selecting a later fight out of order.
+6. A skipped, unavailable or rights-blocked fight remains visible in the archive with its reason; the system must not silently jump over it and misrepresent the archive as complete.
+7. The owner may explicitly authorise a separate non-chronological trend experiment, but it must be labelled as a separate series and must not alter canonical archive progress.
+
+### Production format
+The primary deliverable is a fight-focused Short. Each candidate should preserve enough setup and outcome context to avoid misleading viewers. Original editorial additions may include concise narration, tactical/character analysis, fight context and an original conclusion. The edit must not imply that a sequence happened differently from the episode.
+
+Potential original editorial angles include:
+- the tactical turning point in the fight;
+- how a combatant adapted;
+- a technique and its narrative significance;
+- the consequence of a decisive exchange;
+- how the encounter advances the canon story.
+
+These angles are optional editorial treatments, not permission to reproduce the underlying footage. A clip-only edit, crop, speed change, subtitles, looping, or music overlay does not by itself establish originality, copyright permission or monetisation eligibility.
+
+### Rights and source restrictions
+- Do not download, scrape or extract episodes from unauthorised streaming sites, bypass DRM, defeat access controls or use unofficial mirrors as an assumed lawful source.
+- Use owner-supplied media, licensed footage, explicit written permission, or other sources whose rights and intended commercial use have been verified.
+- A rights record must cover the actual footage, audio, territory, platform, duration, monetisation and editing permissions required for the planned release.
+- If no lawful footage source is available, the fight can still be catalogued and researched, but the footage clipping job must remain blocked. The system may instead prepare an original analysis using assets the channel is authorised to use.
+- Copyright clearance and YouTube reused-content monetisation eligibility are separate checks. Passing one does not imply passing the other.
+
+### Acceptance tests
+1. Naruto Shippuden is the only anime series accepted by this channel's initial scope.
+2. Non-fight content is rejected from the fight production queue.
+3. Canonical order is monotonic; later fights cannot publish ahead of earlier eligible archive entries without an explicit, separately labelled owner override.
+4. Multi-episode fights preserve episode ranges and chronology.
+5. Canon classification and source references are mandatory before a fight is marked verified.
+6. Unknown episode numbers, timestamps or fight order cannot be fabricated.
+7. Rights-pending or blocked footage cannot be extracted for publishing or uploaded.
+8. Archive progress survives restarts and records blocked/skipped entries with reasons.
+9. Published fight records link to the correct source episode metadata and YouTube video.
+10. The channel's performance analytics remain scoped to fight-scene content and do not silently broaden the editorial remit.
