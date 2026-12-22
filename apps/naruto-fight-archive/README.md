@@ -36,4 +36,4 @@ Run focused tests from repository root:
 node --test tests/naruto-fight-archive.test.mjs
 ```
 
-This is a standalone domain module. It is not yet connected to Matrix API routes, a database, a render worker, dUMb, YouTube OAuth or the RADARMatrix UI.
+This domain module is exposed through the founder-authenticated, read-only Matrix API route `GET /api/shorts/naruto-fights`. The endpoint reads the committed catalogue and reports the next eligible fight; it does not mutate the cursor or trigger media work. It is not yet connected to a durable database, render worker, dUMb, YouTube OAuth or a dedicated RADARMatrix UI panel.
