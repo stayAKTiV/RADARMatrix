@@ -472,3 +472,9 @@ These angles are optional editorial treatments, not permission to reproduce the 
 8. Archive progress survives restarts and records blocked/skipped entries with reasons.
 9. Published fight records link to the correct source episode metadata and YouTube video.
 10. The channel's performance analytics remain scoped to fight-scene content and do not silently broaden the editorial remit.
+
+
+### Opening arc seed and loop treatment
+The first archive seed contains 33 fight candidates in the Kazekage Rescue Mission arc (Shippuden episodes 1–32), discovered from an unofficial fight index and stored in episode order. These records are not yet fully verified: each requires scene-level episode review and canon classification. The index is a discovery aid, not an official rights source or a guarantee that every candidate qualifies as a distinct Short.
+
+Looping is an optional edit treatment, not a separate content category. Where the action supports it, the editor may create a seamless loop with a natural visual/audio transition. Do not repeat footage to manufacture duration, obscure an outcome, or mislead viewers. The loop treatment must preserve context and must pass the same rights, originality and QA gates as every other edit.
