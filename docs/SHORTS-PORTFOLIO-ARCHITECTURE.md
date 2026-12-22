@@ -219,3 +219,185 @@ H. Add per-channel scheduling, verification and analytics.
 I. Run two-channel pilot; review evidence before expansion.
 
 **Deployment gate:** no production deploy, public upload, OAuth connection, channel creation, or automatic publishing is implied by this design document or branch creation.
+
+
+## 15. Shorts publishing cadence and controlled frequency experiments
+
+The system must support configurable per-channel publishing capacity up to five Shorts per day, but must not interpret this as a YouTube ranking requirement or a mandatory quota. YouTube does not prescribe a minimum upload frequency, and no public evidence establishes that five uploads automatically receive five times the distribution. Frequency is an operational variable to test against audience response, quality, sustainability and channel-level economics.
+
+Default pilot policy:
+- Phase A: begin with up to three approved Shorts per day per pilot channel, only where the source supply and QA capacity support it.
+- Phase B: after at least 14 days of stable production and review, test up to five per day for a further 14 days.
+- Compare matched cohorts and report both total channel outcomes and per-Short outcomes. Keep the higher cadence only if incremental uploads add meaningful engaged-view volume, subscribers or other audience value without unacceptable deterioration in quality, retention, rights outcomes or production cost.
+- The scheduler must support lower cadence, zero-upload days, pause windows and channel-specific limits. A failed quality or rights gate always overrides a scheduled slot.
+- Do not extrapolate a result from one viral upload. Record experiment dates, treatment, baseline, sample sizes and confounding events.
+
+The schedule is per channel and timezone-aware. A starting five-slot template may use widely spaced local-time windows (for example 09:00, 12:00, 15:00, 18:00 and 21:00), but these are test values only. After sufficient audience data exists, use the channel's YouTube Studio audience activity report and observed performance to tune windows. Publishing time may affect early audience availability; it is not a reliable long-term ranking lever.
+
+The control plane must expose:
+- target_daily_uploads (default 3 during pilot);
+- max_daily_uploads (hard cap 5 unless owner changes policy);
+- timezone;
+- allowed publishing windows;
+- minimum spacing;
+- experiment phase and start/end dates;
+- quality-based skip behaviour;
+- pause/resume state;
+- per-channel approval policy.
+
+The system must never create artificial engagement, buy views/subscribers, coordinate invalid traffic, or use bots to simulate viewer activity.
+
+## 16. Editorial packaging, copywriting and retention design
+
+Each candidate must have a structured editorial package:
+- audience promise and target viewer;
+- factual thesis and source notes;
+- one-sentence hook;
+- context needed to understand the story;
+- beat sheet with escalation and payoff;
+- original narration/script;
+- visual plan and shot/graphic list;
+- on-screen text and captions;
+- accurate title and concise description;
+- relevant hashtags (not keyword stuffing);
+- appropriate call-to-action;
+- rights references and originality rationale.
+
+Hook generation may create multiple alternatives, but selection must be based on truthfulness, clarity, audience fit and editorial strength. Reject misleading curiosity gaps, fabricated claims, invented quotations, false urgency and titles that promise a payoff the video does not deliver.
+
+Suggested narrative structure (guidance, not a rigid template):
+1. Hook: establish a compelling question, conflict, surprising fact or specific payoff immediately.
+2. Context: supply only the information required to understand the subject.
+3. Development: advance the explanation with meaningful new information; remove dead air and repetition.
+4. Payoff: resolve the promise made by the hook.
+5. Follow-on: invite a relevant discussion or point to a genuinely related next video without engagement bait.
+
+Channel-specific editorial series should be configured independently (for example, character analysis for anime, tactical breakdowns for football, technique analysis for boxing, and film/story analysis for cinema). Reuse a series identity, not a repeated script or near-identical video. Each upload must make a distinct contribution.
+
+Duration is an editorial choice. Test short single-idea pieces and longer explainers in separate cohorts; do not force every item into a fixed duration band or pad a story to reach a target. A longer Short must justify its runtime with additional context and payoff.
+
+Metadata rules:
+- Titles should accurately identify the subject and communicate the actual value.
+- Descriptions should add context and relevant source/credit information where required.
+- Hashtags should be few and relevant.
+- Tags are not a substitute for strong editorial packaging; do not keyword-stuff.
+- Do not misrepresent the source, outcome, people, events or plot.
+- Track title/script versions to support controlled experiments.
+
+## 17. Visual production and technical QA profile
+
+Default delivery profile for the initial Shorts pipeline:
+- vertical 9:16 composition;
+- 1080 × 1920 output;
+- MP4 container;
+- H.264 video;
+- AAC-LC audio at 48 kHz;
+- preserve source frame rate where practical; use 30 fps or 60 fps only where the source and motion justify it;
+- preserve aspect ratio and avoid unnecessary upscaling;
+- keep essential faces, action, subtitles and graphics inside platform-safe regions;
+- use legible captions with sufficient contrast and restrained line length;
+- avoid visual clutter, repetitive zooms, decorative effects without editorial purpose, and excessive transitions.
+
+Visual QA must inspect:
+- orientation, resolution, frame rate and codec;
+- aspect ratio and safe margins;
+- black/frozen frames and corrupt segments;
+- subject visibility and crop stability;
+- subtitle timing, spelling, contrast and overlap;
+- audio/video synchronisation;
+- output duration and file integrity;
+- duplicate/near-duplicate similarity;
+- whether the visual plan actually supports the narration.
+
+Channel templates must be distinct enough to establish editorial identity. Anime explainers may use original diagrams, timelines and character maps; sports analysis may use licensed/owned footage, tactical annotations and freeze frames; film explainers may use original graphics and authorised imagery. Do not assume that visual transformation alone grants rights to third-party footage.
+
+## 18. Audio engineering and narration QA
+
+The pipeline must treat intelligibility and consistent playback as core quality requirements. Apply processing conservatively and retain an unprocessed source for every narration asset.
+
+Recommended processing stages:
+1. source inspection and noise assessment;
+2. gentle noise reduction only where needed;
+3. high-pass filtering where rumble is present;
+4. corrective EQ for intelligibility;
+5. controlled compression to reduce excessive level variation;
+6. de-essing where sibilance is distracting;
+7. dialogue/music balance with automatic ducking;
+8. true-peak limiting and final loudness measurement;
+9. listening QA on headphones and representative phone speakers.
+
+Initial internal QA guardrail: target a clean, consistent dialogue-forward mix and keep true peak at or below -1 dBTP. Do not treat this as an official YouTube ranking requirement or impose a single integrated-LUFS value across every source. Store measured integrated loudness, loudness range, true peak, codec, sample rate and processing profile so results can be compared and tuned. Avoid clipping, pumping, harsh sibilance, excessive bass, audible noise and music masking speech.
+
+Narration can be human or synthetic where permitted, but the system must not equate synthetic narration with originality. Scripts, analysis and editing must provide substantive value. Apply required synthetic/altered-content disclosures when platform policy requires them. Music must be owned, licensed or used under a valid platform permission covering the specific use. A Content ID claim or music restriction must trigger a hold and review rather than an automatic substitution that could change the editorial meaning.
+
+## 19. Analytics definitions and optimisation loop
+
+Keep platform-defined metrics separate from internal heuristics. In particular:
+- Public Shorts views are not interchangeable with engaged views.
+- Since YouTube's 2025 Shorts view-counting change, a view can count when a Short starts or replays without a minimum watch-time requirement; engaged views remain a deeper measure of viewers who chose to continue watching and are relevant to Shorts YPP eligibility and revenue calculations.
+- Capture viewed-versus-swiped-away / chose-to-view measures where exposed in YouTube Analytics.
+- Capture engaged views, average view duration, average percentage viewed, likes, comments, shares, subscribers gained, returning viewers where available, traffic sources and revenue metrics after monetisation.
+- Do not infer that a high public view count alone indicates strong retention, monetisation eligibility or revenue.
+
+Collect snapshots at approximately 24 hours, 72 hours, 7 days and 28 days as internal reporting checkpoints. Late distribution can occur; do not freeze a video's evaluation at one checkpoint.
+
+Optimisation rules:
+- weak viewed-versus-swiped-away result: test a clearer, more immediate and accurate opening;
+- strong initial choice but weak retention: inspect context, pacing, structure, narration and payoff;
+- strong retention but weak subscriber conversion: improve channel promise, series continuity and relevance of the follow-on;
+- high shares/comments: investigate the topic and audience motivation; do not assume every viral topic is repeatable;
+- high reach but weak engaged views: distinguish starts/replays from sustained viewing;
+- declining results at higher cadence: inspect audience overlap, topic saturation, quality drift and production capacity before increasing volume again.
+
+Run controlled experiments where feasible: change one major variable at a time (hook style, duration cohort, narration style, visual treatment or publishing window). Use adequate sample sizes and compare like with like within the same channel and content category. Internal candidate scores must be labelled as heuristics; they must never be presented as YouTube's secret ranking formula.
+
+## 20. Monetisation and unit economics
+
+The product objective is sustainable, policy-compliant revenue, not vanity metrics. Track each channel independently because eligibility, audience composition, rights exposure and monetisation performance are channel-specific.
+
+Dashboard fields should include:
+- valid public Shorts views and engaged views as separately labelled metrics;
+- subscriber count and subscriber growth;
+- progress to the applicable YPP eligibility thresholds;
+- channel monetisation and policy status;
+- estimated and finalised Shorts revenue and RPM when available;
+- long-form watch hours and related-video contribution where applicable;
+- production cost per Short;
+- cost per engaged view;
+- cost per subscriber gained;
+- revenue and contribution margin by channel, format and production cohort;
+- claims, restrictions, takedowns and other rights incidents.
+
+Do not hard-code YPP thresholds as permanent constants. Store them as versioned policy configuration and re-verify against current official YouTube Help documentation before launch and periodically thereafter. Eligibility thresholds, feature availability and payment rules may change and may differ by programme tier and country. Shorts Feed watch hours do not count toward the long-form public watch-hour threshold.
+
+The system must not promise earnings or forecast revenue solely from public views. Shorts ad revenue is allocated under YouTube's Shorts monetisation model; revenue per view is not a fixed guaranteed rate. Keep long-form explainers and other legitimate revenue routes available as separate strategies, not as a way to disguise repetitive Shorts.
+
+## 21. Expanded acceptance tests for the Shorts operating system
+
+Add automated tests for:
+1. Configurable per-channel cadence, with default pilot target of three and hard operating cap of five.
+2. Scheduler spacing, timezone handling, pause windows and zero-upload days.
+3. Quality/rights failures overriding any scheduled upload slot.
+4. Experiment metadata and matched-cohort analytics for three-versus-five daily cadence.
+5. Hook/script package validation, title accuracy and duplicate/near-duplicate detection.
+6. Video profile, safe-area, subtitle, frame-integrity and audio/video-sync checks.
+7. Audio measurements, true-peak guardrail and dialogue/music ducking validation.
+8. Platform metric storage that distinguishes public views from engaged views.
+9. Analytics snapshots and per-channel reporting.
+10. Monetisation policy configuration with effective dates and source-verification metadata.
+11. Unit-economics reporting without treating estimated revenue as finalised payment.
+12. No artificial engagement, invalid traffic, credential leakage or cross-channel token use.
+
+## 22. Research and policy maintenance
+
+YouTube product behaviour, API quotas, monetisation eligibility, copyright guidance and disclosure rules can change. Keep a policy register with:
+- policy topic;
+- official YouTube Help / Developer documentation URL;
+- date checked;
+- effective date if stated;
+- affected feature or workflow;
+- implementation rule;
+- next review date.
+
+Prioritise official YouTube Help and YouTube Developer documentation for platform rules. Creator anecdotes and third-party studies may inform experiments but must not override official requirements or be represented as algorithm guarantees. Do not encode claims about secret ranking weights, fixed ideal posting times, guaranteed viral durations or guaranteed earnings.
+
