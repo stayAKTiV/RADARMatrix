@@ -44,11 +44,11 @@ export function AuthGate() {
     <section className="auth-card">
       <div className="auth-mark"><CommandPromptMark size={42}/><span>RADAR<span>MATRIX</span></span></div>
       <p className="auth-kicker">NEURAL OPERATING ENVIRONMENT</p>
-      <h1>{status?.configured ? 'Google sign-in required' : 'Secure access is unavailable'}</h1>
-      <p className="auth-copy">{status?.configured
-        ? 'Continue with the authorized Google account to enter the private RADARMatrix environment.'
-        : 'The API is not configured to verify Cloudflare Access. Contact the RADARMatrix administrator.'}</p>
-      {status?.configured && <button type="button" onClick={signIn}>CONTINUE WITH GOOGLE</button>}
+      <h1>{status?.configured === false ? 'Secure access is unavailable' : 'Google sign-in required'}</h1>
+      <p className="auth-copy">{status?.configured === false
+        ? 'The API is not configured to verify Cloudflare Access. Contact the RADARMatrix administrator.'
+        : 'Continue with the authorized Google account to enter the private RADARMatrix environment.'}</p>
+      <button type="button" onClick={signIn}>CONTINUE WITH GOOGLE</button>
       {error && <p className="auth-error" role="alert">{error}</p>}
       <button className="auth-refresh" onClick={() => void refresh()}>RECHECK ACCESS</button>
     </section>
