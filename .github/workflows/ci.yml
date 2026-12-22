@@ -60,6 +60,7 @@ jobs:
       - name: Build Matrix Console
         run: npm run build:matrix-console
 
+      # Google Access release validation: run the complete suite on every auth branch update.
       # M2.2.4: approved import graph for the composition root and
       # authority-state module. This is source-architecture enforcement,
       # not runtime isolation against arbitrary same-process code.

@@ -29,7 +29,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node
 import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { createTotpAuthenticator } from './totp-auth.mjs';
+import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 
 const require = createRequire(import.meta.url);
@@ -133,8 +133,11 @@ const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').cr
 const integrationGateway = require('../mcp-server/src/runtime/integration-gateway.cjs').createIntegrationGateway({
   catalogueData: loadIntegrationCatalogue(),
 });
-const authenticator = createTotpAuthenticator({ secret: process.env.RADARMATRIX_TOTP_SECRET, sessionSecret: process.env.RADARMATRIX_SESSION_SECRET, setupToken: process.env.RADARMATRIX_SETUP_TOKEN });
-const loginAttempts = new Map();
+const accessAuthenticator = createCloudflareAccessAuthenticator({
+  teamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
+  audience: process.env.CF_ACCESS_AUD,
+  allowedEmail: process.env.CF_ACCESS_ALLOWED_EMAIL || 'mailradarcharts@gmail.com',
+});
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
@@ -144,6 +147,7 @@ function corsHeaders(request) {
     'access-control-allow-origin': allowed ? origin : allowedOrigins[0] || '*',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-credentials': 'true',
     'access-control-max-age': '86400',
     vary: 'Origin',
   };
@@ -251,50 +255,20 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === '/api/auth/status' && request.method === 'GET') {
-    sendJson(request, response, 200, { success: true, data: { configured: authenticator.configured, authenticated: authenticator.authenticate(request) } });
+    const identity = await accessAuthenticator.authenticate(request);
+    sendJson(request, response, 200, {
+      success: true,
+      data: { configured: accessAuthenticator.configured, authenticated: Boolean(identity) },
+    });
     return;
   }
 
-  if (url.pathname === '/api/auth/enrollment' && request.method === 'GET') {
-    const enrollment = authenticator.enrollment(request);
-    if (!enrollment) {
-      sendJson(request, response, 403, { success: false, error: { code: 'ENROLLMENT_LOCKED', message: 'Enrollment is unavailable or the setup token is invalid.' } });
-      return;
-    }
-    sendJson(request, response, 200, { success: true, data: enrollment });
-    return;
-  }
-
-  if (url.pathname === '/api/auth/login' && request.method === 'POST') {
-    const ip = request.headers['x-forwarded-for']?.split(',')[0]?.trim() || request.socket.remoteAddress || 'unknown';
-    const now = Date.now();
-    const prior = loginAttempts.get(ip) || { count: 0, until: now + 60000 };
-    if (now > prior.until) { prior.count = 0; prior.until = now + 60000; }
-    if (prior.count >= 6) {
-      sendJson(request, response, 429, { success: false, error: { code: 'LOGIN_RATE_LIMIT', message: 'Too many attempts. Wait one minute and try again.' } });
-      return;
-    }
-    prior.count += 1; loginAttempts.set(ip, prior);
-    let body;
-    try { body = await readJson(request); }
-    catch {
-      sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } });
-      return;
-    }
-    const token = authenticator.createSession(body.code);
-    if (!token) {
-      sendJson(request, response, authenticator.configured ? 401 : 503, { success: false, error: { code: authenticator.configured ? 'INVALID_TOTP' : 'AUTH_NOT_CONFIGURED', message: authenticator.configured ? 'The authenticator code is incorrect or expired.' : 'Administrator TOTP and session secrets must be configured on the server.' } });
-      return;
-    }
-    loginAttempts.delete(ip);
-    response.setHeader('set-cookie', authenticator.cookie(token));
-    sendJson(request, response, 200, { success: true, data: { authenticated: true, expiresIn: 28800 } });
-    return;
-  }
-
-  if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
-    response.setHeader('set-cookie', authenticator.clearCookie());
-    sendJson(request, response, 200, { success: true, data: { authenticated: false } });
+  // Public liveness endpoint for Render. It exposes no workspace or identity data.
+  if (url.pathname === '/api/health' && request.method === 'GET') {
+    sendJson(request, response, 200, {
+      success: true,
+      data: { ok: true, service: 'radarmatrix-api' },
+    });
     return;
   }
 
@@ -327,27 +301,17 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (!authenticator.authenticate(request)) {
-    sendJson(request, response, authenticator.configured ? 401 : 503, { success: false, error: { code: authenticator.configured ? 'AUTH_REQUIRED' : 'AUTH_NOT_CONFIGURED', message: authenticator.configured ? 'Enter your RADARMatrix authenticator code to continue.' : 'Administrator TOTP and session secrets must be configured on the server.' } });
+  if (!accessAuthenticator.configured) {
+    sendJson(request, response, 503, { success: false, error: { code: 'ACCESS_AUTH_NOT_CONFIGURED', message: 'Cloudflare Access verification is not configured on the API service.' } });
+    return;
+  }
+  const identity = await accessAuthenticator.authenticate(request);
+  if (!identity) {
+    sendJson(request, response, 401, { success: false, error: { code: 'ACCESS_REQUIRED', message: 'A valid founder Cloudflare Access session is required.' } });
     return;
   }
 
   try {
-    if (request.method === 'GET' && url.pathname === '/api/health') {
-      sendJson(request, response, 200, {
-        success: true,
-        data: {
-          ok: true,
-          service: 'radarmatrix-api',
-          memory: memoryStore ? 'durable' : 'unavailable',
-          memoryError,
-          model: 'keyless-catalog',
-          mutations_paused: true,
-        },
-      });
-      return;
-    }
-
     if (request.method === 'GET' && url.pathname === '/api/status') {
       const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks });
       sendJson(request, response, 200, { success: true, data: status });
