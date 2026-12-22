@@ -66,7 +66,11 @@ try {
   }
 
   const legacyLogin = await fetch(`http://127.0.0.1:${port}/api/auth/login`, { method: 'POST' });
-  if (legacyLogin.status !== 404) throw new Error(`legacy TOTP endpoint should be absent; got ${legacyLogin.status}`);
+  if (legacyLogin.status !== 503) throw new Error(`legacy TOTP endpoint must fail closed when Access is unconfigured; got ${legacyLogin.status}`);
+  const legacyBody = await legacyLogin.json();
+  if (legacyBody?.error?.code !== 'ACCESS_AUTH_NOT_CONFIGURED') {
+    throw new Error(`legacy TOTP endpoint returned the wrong fail-closed error: ${legacyBody?.error?.code || 'missing code'}`);
+  }
 
   console.log(`Matrix API Access boundary tests: ${protectedPaths.length + 2} passed`);
 } finally {
