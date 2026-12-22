@@ -436,7 +436,7 @@ Each fight record should include:
 ### Canonical sequencing rules
 1. Establish the Shippuden episode/arc chronology from reliable episode references before building the fight list.
 2. Verify whether each fight belongs to the manga-canon story, mixed canon/filler material or anime-only material.
-3. Preserve episode order even when a fight is split across episodes.
+3. Preserve episode order even when a fight is split across episodes. Filler fights remain in the archive in their broadcast position and are visibly classified as anime-only/filler.
 4. Where the anime expands a canon fight with additional scenes, retain those scenes in their actual episode position and label the classification accurately.
 5. Maintain a visible archive progress state so the next production job continues from the earliest eligible, unpublished fight rather than selecting a later fight out of order.
 6. A skipped, unavailable or rights-blocked fight remains visible in the archive with its reason; the system must not silently jump over it and misrepresent the archive as complete.
