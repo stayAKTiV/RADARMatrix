@@ -104,7 +104,7 @@ The Portfolio Strategist may allocate capacity and compare channel performance; 
 
 ## 7. dUMb media-plane adapter
 
-dUMb should be treated as a media engine, not the portfolio's policy authority. Before integration, inspect its current main branch, build system, supported media inputs/outputs, FFmpeg orchestration, audio pipeline, clip/timeline model, worker execution, storage assumptions, and test coverage.
+dUMb should be treated as a media engine, not the portfolio's policy authority. Repository inspection found a recent dUMb clipping MVP commit (`37a7923eec698154ba35822c3f1e31f43649c8b0`, 2026-12-18). It mounts a local clipping studio and a loopback-only FastAPI sidecar. The sidecar is explicitly a sandbox preview: in-memory jobs, temporary local files, no durable job store, authentication, multi-user isolation, quota management or distributed worker. Its current UI exposes 30/60-second sequential cuts and portrait/landscape/square output; face analysis uses aggregate sampled face bounds and falls back to padded framing, rather than active-speaker tracking or diarisation. It is not a production multi-channel media service. Before integration, inspect its current main branch, build system, supported media inputs/outputs, FFmpeg orchestration, audio pipeline, clip/timeline model, worker execution, storage assumptions, and test coverage.
 
 Define a versioned adapter contract rather than hard-coding assumptions about current dUMb endpoints:
 
