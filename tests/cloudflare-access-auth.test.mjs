@@ -9,8 +9,8 @@ const now = 1_800_000_000_000;
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', use: 'sig', alg: 'RS256' };
 
-function token(overrides = {}) {
-  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'test-key' })).toString('base64url');
+function token(overrides = {}, kid = 'test-key') {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid })).toString('base64url');
   const claims = {
     iss: issuer,
     aud: [audience],
@@ -27,12 +27,14 @@ function token(overrides = {}) {
   return `${header}.${payload}.${signer.sign(privateKey).toString('base64url')}`;
 }
 
+let jwksFetches = 0;
 const auth = createCloudflareAccessAuthenticator({
   teamDomain: issuer,
   audience,
   allowedEmail: email,
   now: () => now,
   fetchImpl: async (url) => {
+    jwksFetches += 1;
     assert.equal(url, `${issuer}/cdn-cgi/access/certs`);
     return { ok: true, json: async () => ({ keys: [jwk] }) };
   },
@@ -48,6 +50,12 @@ assert.equal(await auth.authenticate({ headers: { 'cf-access-jwt-assertion': tok
 assert.equal(await auth.authenticate({ headers: { 'cf-access-jwt-assertion': token({ exp: Math.floor(now / 1000) - 1 }) } }), null);
 assert.equal(await auth.authenticate({ headers: { 'cf-access-jwt-assertion': token({ nbf: Math.floor(now / 1000) + 120 }) } }), null);
 assert.equal(await auth.authenticate({ headers: { 'cf-access-jwt-assertion': 'not.a.jwt' } }), null);
+
+// Unknown key IDs can force at most one JWKS refresh during the throttle window.
+for (let i = 0; i < 5; i += 1) {
+  assert.equal(await auth.authenticate({ headers: { 'cf-access-jwt-assertion': token({}, `attacker-${i}`) } }), null);
+}
+assert.equal(jwksFetches, 2, 'unknown key IDs must not trigger repeated JWKS requests');
 
 const unconfigured = createCloudflareAccessAuthenticator({ teamDomain: 'bad', audience: 'bad', allowedEmail: email });
 assert.equal(unconfigured.configured, false);
