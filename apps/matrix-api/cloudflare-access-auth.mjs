@@ -1,21 +1,8 @@
-import { createPublicKey, verify as verifySignature } from 'node:crypto';
+import { createPublicKey, timingSafeEqual, verify as verifySignature } from 'node:crypto';
 
 function decodePart(value) {
   return JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
 }
-
-function constantTimeEqual(left, right) {
-  const a = Buffer.from(String(left));
-  const b = Buffer.from(String(right));
-  return a.length === b.length && a.length > 0 && (awaitlessTimingSafeEqual(a, b));
-}
-
-function awaitlessTimingSafeEqual(a, b) {
-  // crypto.timingSafeEqual is imported lazily to keep this module dependency-free.
-  return timingSafeEqual(a, b);
-}
-
-import { timingSafeEqual } from 'node:crypto';
 
 export function createCloudflareAccessAuthenticator({
   teamDomain,
