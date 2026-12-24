@@ -18,6 +18,7 @@ import { buildQueue, selectNextFight } from '../naruto-fight-archive/src/queue.m
 import { createStore } from '../naruto-fight-archive/src/store.mjs';
 import { describeSchedule, toLagos } from '../naruto-fight-archive/src/schedule.mjs';
 import { rightsBlockers } from '../naruto-fight-archive/src/rights.mjs';
+import { buildCaption } from '../naruto-fight-archive/src/pipeline.mjs';
 
 function readJsonFile(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -85,14 +86,33 @@ export function handleShortsRoute({ request, response, url, sendJson, archivePat
           publishingEnabled: false,
           publicUploadsEnabled: false,
         },
-        youtube: {
-          // No OAuth connection has been authorised yet. This is reported as
-          // pending rather than guessed.
-          connectionStatus: 'pending_authorisation',
-          channelId: null,
-          channelTitle: null,
-          uploadScopeVerified: false,
-        },
+        youtube: (() => {
+          // The channel identity is read from the ledger, where it is written
+          // only by an explicit identity check. Nothing here is inferred: an
+          // unrecorded channel is reported as pending, and the upload scope is
+          // reported as unverified until the granted scopes have been read back
+          // from Google.
+          const identity = ledger.youtube || null;
+          const connected = Boolean(identity?.channelId && identity?.identityVerified);
+          return {
+            connectionStatus: connected ? 'connected' : 'pending_authorisation',
+            channelId: identity?.channelId ?? null,
+            channelTitle: identity?.channelTitle ?? null,
+            channelUrl: identity?.channelUrl ?? null,
+            handle: identity?.handle ?? null,
+            subscribers: identity?.subscribers ?? null,
+            publicVideos: identity?.publicVideos ?? null,
+            totalViews: identity?.totalViews ?? null,
+            identityVerified: Boolean(identity?.identityVerified),
+            identityVerifiedAt: identity?.identityVerifiedAt ?? null,
+            identityVerifiedBy: identity?.identityVerifiedBy ?? null,
+            identitySource: identity?.identitySource ?? null,
+            uploadScopeVerified: Boolean(identity?.scopesVerified),
+            scopesVerified: Boolean(identity?.scopesVerified),
+            scopes: identity?.scopes ?? null,
+            scopesVerifiedAt: identity?.scopesVerifiedAt ?? null,
+          };
+        })(),
         schedule: describeSchedule(),
         today: { lagosDate: lagos.date, lagosTime: lagos.time, publishedToday: store.countPublishedOn(lagos.date) },
         current: currentFight
@@ -101,6 +121,7 @@ export function handleShortsRoute({ request, response, url, sendJson, archivePat
               episode: currentFight.episodeStart,
               arc: currentFight.arc,
               fightLabel: currentFight.fightLabel,
+              caption: buildCaption(currentFight),
               canonClassification: currentFight.canonClassification,
               verificationStatus: currentFight.verificationStatus,
               rightsStatus: currentFight.rights?.status ?? 'unknown',

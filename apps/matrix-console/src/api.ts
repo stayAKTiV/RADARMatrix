@@ -170,7 +170,19 @@ export interface ApiShortsOps {
     connectionStatus: string;
     channelId: string | null;
     channelTitle: string | null;
+    channelUrl: string | null;
+    handle: string | null;
+    subscribers: number | null;
+    publicVideos: number | null;
+    totalViews: number | null;
+    identityVerified: boolean;
+    identityVerifiedAt: string | null;
+    identityVerifiedBy: string | null;
+    identitySource: string | null;
     uploadScopeVerified: boolean;
+    scopesVerified: boolean;
+    scopes: string[] | null;
+    scopesVerifiedAt: string | null;
   };
   schedule: { timezone: string; slots: string[]; dailyTarget: number; dailyMaximum: number };
   today: { lagosDate: string; lagosTime: string; publishedToday: number };
@@ -179,6 +191,7 @@ export interface ApiShortsOps {
     episode: number;
     arc: string;
     fightLabel: string;
+    caption: string;
     canonClassification: string;
     verificationStatus: string;
     rightsStatus: string;
