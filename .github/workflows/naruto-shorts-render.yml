@@ -51,17 +51,19 @@ jobs:
           set -o pipefail
           RADARMATRIX_ALLOW_VIDEO_ENCODE=1 node --test tests/naruto-shorts-render.test.mjs 2>&1 | tee /tmp/render-output.log
 
+      # Node 24 prefixes the summary lines with "ℹ" (older Node used "#").
+      # Accept both, and fail if any case was skipped or failed.
       - name: Guard — no skipped or failed render tests
         run: |
-          if grep -nE '^# (skipped|fail) [1-9]' /tmp/render-output.log; then
+          if grep -nE '^(#|ℹ) (skipped|fail) [1-9]' /tmp/render-output.log; then
             echo "::error::Render test reported skipped or failed cases despite RADARMATRIX_ALLOW_VIDEO_ENCODE=1"
             exit 1
           fi
-          if grep -n '✗' /tmp/render-output.log; then
+          if grep -nE '^(✖|✗|not ok)' /tmp/render-output.log; then
             echo "::error::Failure markers present in render test output"
             exit 1
           fi
-          grep -nE '^# (tests|pass|fail|skipped) ' /tmp/render-output.log
+          grep -nE '^(#|ℹ) (tests|pass|fail|skipped) ' /tmp/render-output.log
 
       - name: Publish render output to job summary
         if: always()
