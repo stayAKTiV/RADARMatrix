@@ -27,6 +27,7 @@ const ICONS: Record<HaloAppId, ComponentType<SVGProps<SVGSVGElement>> | undefine
   settings: LgSettings,
   store: LgPuzzle,
   about: LgInfo,
+  deck: undefined,
 };
 
 const WINDOW_STATE_KEY = 'halo.windowState.v1';
