@@ -26,18 +26,16 @@
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { resolve, dirname, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
-import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
-import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
-
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
 const skillsRoot = resolve(repoRoot, 'apps/agent-skills');
 const narutoFightArchivePath = resolve(repoRoot, 'apps/naruto-fight-archive/catalogue.json');
+// Operations ledger for the Shorts channel. Kept outside the repo tree by
+// default so runtime state is never committed; override with an env var.
+const narutoOpsStorePath = process.env.RADARMATRIX_SHORTS_STORE
+  ? resolve(process.env.RADARMATRIX_SHORTS_STORE)
+  : resolve(repoRoot, 'apps/naruto-fight-archive/.runtime/operations.json');
 
 const eco = require('../mcp-server/src/runtime/agent-ecosystem.cjs');
 const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
@@ -341,6 +339,16 @@ const server = createServer(async (request, response) => {
           publicUploadsEnabled: false,
         },
       });
+      return;
+    }
+
+    // ---------------------------------------------------------------------
+    // Naruto Shippuden Shorts — read-only operations surface.
+    // Extracted to ./shorts-routes.mjs. Same founder Cloudflare Access guard
+    // as every other /api/ route above; GET-only, never mutates the ledger and
+    // never triggers a render or upload.
+    // ---------------------------------------------------------------------
+    if (handleShortsRoute({ request, response, url, sendJson, archivePath: narutoFightArchivePath, storePath: narutoOpsStorePath })) {
       return;
     }
 
