@@ -773,3 +773,10 @@
 .ide-main{background:rgba(0,0,0,.66)!important}
 .ide-sidebar{background:rgba(5,5,5,.88)!important}
 @media(prefers-reduced-motion:reduce){.matrix-ide-brain{opacity:.5}}
+
+
+/* The IDE remains inside Halo's desktop shell; its neural field is intentionally subdued. */
+.matrix-ide-stage.is-halo-embedded{position:relative;inset:auto;width:100%;height:min(68vh,760px);min-height:420px;overflow:hidden;background:transparent;border:1px solid rgba(217,222,232,.12);border-radius:12px}
+.matrix-ide-stage.is-halo-embedded .matrix-ide-brain{opacity:.18;filter:saturate(.42)}
+.matrix-ide-stage.is-halo-embedded .matrix-ide-brain canvas{opacity:.72}
+@media(max-width:760px){.matrix-ide-stage.is-halo-embedded{height:64vh;min-height:440px}}
