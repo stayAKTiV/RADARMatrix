@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType, SVGProps, ReactNode } from 'react';
+import type { ComponentType, SVGProps, ReactNode, FormEvent } from 'react';
 import './halo-os.css';
 import NeuralBrain from './components/neural-core/NeuralBrainCore';
 import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
@@ -391,7 +391,7 @@ function HaloBrowserWorkspace() {
   const [activeUrl, setActiveUrl] = useState('');
   const [error, setError] = useState('');
 
-  function openPreview(event: React.FormEvent<HTMLFormElement>) {
+  function openPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const raw = address.trim();
     try {
