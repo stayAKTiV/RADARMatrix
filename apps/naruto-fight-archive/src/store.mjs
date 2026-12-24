@@ -45,6 +45,26 @@ const EMPTY_STATE = () => ({
   clips: {},
   publishes: {},
   analytics: {},
+  // The YouTube channel this engine is authorised to publish to. Written only
+  // by an explicit identity check (scripts/record-youtube-channel.mjs), never
+  // inferred. `scopesVerified` stays false until the granted scopes have been
+  // read back from Google; a channel identity alone does not prove upload scope.
+  youtube: {
+    channelId: null,
+    channelTitle: null,
+    channelUrl: null,
+    handle: null,
+    subscribers: null,
+    publicVideos: null,
+    totalViews: null,
+    identityVerified: false,
+    identityVerifiedAt: null,
+    identityVerifiedBy: null,
+    identitySource: null,
+    scopesVerified: false,
+    scopes: null,
+    scopesVerifiedAt: null,
+  },
   counters: { renderAttempts: 0, uploadAttempts: 0, failures: 0 },
 });
 
@@ -196,6 +216,55 @@ export function createStore({ filePath }) {
       ).length;
     },
 
+    /** The recorded YouTube channel identity, or null when none is recorded. */
+    getChannelIdentity() {
+      const state = read();
+      return state.youtube?.channelId ? state.youtube : null;
+    },
+
+    /**
+     * Record the verified YouTube channel identity.
+     *
+     * Only identity fields are accepted here. Scopes are recorded separately by
+     * recordScopeVerification so an identity check can never imply that the
+     * upload scope was confirmed.
+     */
+    recordChannelIdentity(identity) {
+      return mutate((state) => {
+        const existing = state.youtube || {};
+        state.youtube = {
+          ...existing,
+          channelId: identity.channelId,
+          channelTitle: identity.channelTitle ?? null,
+          channelUrl: identity.channelUrl ?? null,
+          handle: identity.handle ?? null,
+          subscribers: identity.subscribers ?? null,
+          publicVideos: identity.publicVideos ?? null,
+          totalViews: identity.totalViews ?? null,
+          identityVerified: true,
+          identityVerifiedAt: identity.verifiedAt || new Date().toISOString(),
+          identityVerifiedBy: identity.verifiedBy || null,
+          identitySource: identity.source || null,
+        };
+        return state.youtube;
+      });
+    },
+
+    /** Record the result of reading the granted OAuth scopes back from Google. */
+    recordScopeVerification({ scopes, verifiedAt = new Date().toISOString() }) {
+      return mutate((state) => {
+        const existing = state.youtube || {};
+        const list = Array.isArray(scopes) ? scopes : [];
+        state.youtube = {
+          ...existing,
+          scopes: list,
+          scopesVerified: true,
+          scopesVerifiedAt: verifiedAt,
+        };
+        return state.youtube;
+      });
+    },
+
     /** Aggregate view for the dashboard. */
     summary() {
       const state = read();
@@ -211,6 +280,7 @@ export function createStore({ filePath }) {
         publishedCount: publishes.filter((p) => p.status === 'published').length,
         failedCount: jobs.filter((j) => j.status === 'failed').length,
         awaitingApproval: jobs.filter((j) => j.status === 'awaiting_approval').length,
+        youtube: state.youtube || null,
         updatedAt: state.updatedAt,
       };
     },

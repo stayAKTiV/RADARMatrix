@@ -31,6 +31,30 @@ import { renderShort, qualityControl, SHORT_SPEC } from './render.mjs';
 import { publishableNow, toLagos } from './schedule.mjs';
 
 /**
+ * The channel's caption format.
+ *
+ *   Shipudden 1| Naruto 対 Sasuke
+ *
+ * i.e. the season/episode label, a pipe, the first ninja, the Japanese word for
+ * "versus", then the second ninja. The label spelling ("Shipudden") and the
+ * versus word are constants so the whole channel can be re-branded in one place.
+ */
+export const CAPTION_LABEL = 'Shipudden';
+export const CAPTION_VERSUS_JA = '対';
+
+/**
+ * Build the Short's caption from a fight record.
+ *
+ * The episode number is the fight's first episode. Combatants are used in the
+ * order the catalogue records them, so the caption is deterministic and never
+ * reorders a fight to sound better.
+ */
+export function buildCaption(fight) {
+  const [first, second] = fight.combatants;
+  return `${CAPTION_LABEL} ${fight.episodeStart}| ${first} ${CAPTION_VERSUS_JA} ${second}`;
+}
+
+/**
  * Generate an original title and description.
  *
  * Titles are descriptive and honest: they name the combatants and the episode,
@@ -44,7 +68,8 @@ export function buildMetadata(fight) {
       ? `Episode ${fight.episodeStart}`
       : `Episodes ${fight.episodeStart}–${fight.episodeEnd}`;
 
-  const title = `${combatants} — Naruto Shippuden ${episodeLabel}`;
+  const caption = buildCaption(fight);
+  const title = caption;
 
   const canonLabel = {
     'manga-canon-adaptation': 'Manga canon',
@@ -63,6 +88,7 @@ export function buildMetadata(fight) {
   ].join('\n');
 
   return {
+    caption,
     title: title.slice(0, 100),
     description: description.slice(0, 5000),
     tags: ['Naruto Shippuden', 'fight scene', ...fight.combatants].slice(0, 15),
