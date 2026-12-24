@@ -780,3 +780,6 @@
 .matrix-ide-stage.is-halo-embedded .matrix-ide-brain{opacity:.18;filter:saturate(.42)}
 .matrix-ide-stage.is-halo-embedded .matrix-ide-brain canvas{opacity:.72}
 @media(max-width:760px){.matrix-ide-stage.is-halo-embedded{height:64vh;min-height:440px}}
+
+/* Keep the IDE workbench inside Halo's window and let the muted brain field show through. */
+.matrix-ide-stage.is-halo-embedded .ide-root{position:absolute;inset:0;background:rgba(5,5,5,.84)!important}
