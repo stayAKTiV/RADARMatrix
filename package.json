@@ -5,7 +5,7 @@
   "type": "module",
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
-    "test": "node --test tests/naruto-fight-archive.test.mjs && node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
+    "test": "node --test tests/naruto-fight-archive.test.mjs && node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs && node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
     "test:gateway": "RADARMATRIX_RUNTIME_MODE=test node tests/v0.7-gateway.test.mjs",
     "test:contract": "node tests/v0.8-chatgpt-contract.test.mjs",
     "test:agents": "RADARMATRIX_RUNTIME_MODE=test node tests/agent-routing.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/brand-gateway-routing.test.mjs",
@@ -53,7 +53,7 @@
     "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs",
     "start:matrix": "node apps/matrix-api/server.mjs",
     "test:naruto-fight-archive": "node --test tests/naruto-fight-archive.test.mjs",
-    "test:naruto-shorts": "node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs",
+    "test:naruto-shorts": "node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs",
     "test:naruto-render": "RADARMATRIX_ALLOW_VIDEO_ENCODE=1 node --test tests/naruto-shorts-render.test.mjs"
   },
   "keywords": [

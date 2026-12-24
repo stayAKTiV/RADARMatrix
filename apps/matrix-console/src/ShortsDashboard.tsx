@@ -146,6 +146,11 @@ export function ShortsDashboard() {
           <p><span>YouTube connection</span><strong>{ops.youtube.connectionStatus.replace(/_/g, ' ')}</strong></p>
           <p><span>Connected channel</span><strong>{ops.youtube.channelTitle || '—'}</strong></p>
           <p><span>Channel ID (YouTube)</span><strong>{ops.youtube.channelId || '—'}</strong></p>
+          <p><span>Channel handle</span><strong>{ops.youtube.handle || '—'}</strong></p>
+          <p><span>Subscribers</span><strong>{ops.youtube.subscribers ?? '—'}</strong></p>
+          <p><span>Public videos</span><strong>{ops.youtube.publicVideos ?? '—'}</strong></p>
+          <p><span>Total views</span><strong>{ops.youtube.totalViews ?? '—'}</strong></p>
+          <p><span>Identity verified</span><strong>{ops.youtube.identityVerified ? `yes · ${ops.youtube.identityVerifiedBy || 'operator'} · ${ops.youtube.identitySource || 'manual'}` : 'no'}</strong></p>
           <p><span>Upload scope verified</span><strong>{ops.youtube.uploadScopeVerified ? 'yes' : 'no'}</strong></p>
         </div>
       </section>
@@ -155,6 +160,7 @@ export function ShortsDashboard() {
         {ops.current ? (
           <div className="context-lines">
             <p><span>Fight</span><strong>{ops.current.fightLabel}</strong></p>
+            <p><span>Caption</span><strong>{ops.current.caption}</strong></p>
             <p><span>Episode</span><strong>{ops.current.episode}</strong></p>
             <p><span>Story arc</span><strong>{ops.current.arc}</strong></p>
             <p><span>Canon</span><strong>{ops.current.canonClassification}</strong></p>
