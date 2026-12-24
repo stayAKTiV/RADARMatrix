@@ -1,9 +1,9 @@
 /**
  * Halo OS application registry.
  *
- * Every launcher entry has a registered identity and a real destination:
- * either a Matrix Console route (a working screen) or an in-Halo surface
- * that renders real content. Nothing here is a placeholder.
+ * Every launcher entry has a registered identity and destination. Availability
+ * is explicit: unavailable runtimes open a truthful in-Halo capability state
+ * rather than pretending that a provider is connected.
  */
 export type HaloAppId =
   | 'matrix'
