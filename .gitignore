@@ -25,3 +25,6 @@ apps/matrix-console/.ide-test-build/
 
 # API vault local decrypted env
 api-vault/.env
+
+# Naruto Shorts operations ledger (runtime state, never committed)
+apps/naruto-fight-archive/.runtime/
