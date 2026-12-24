@@ -142,9 +142,63 @@ The render tests are gated behind `RADARMATRIX_ALLOW_VIDEO_ENCODE=1` because the
 
 `stayAKTiV/RADARMatrix` is currently **public** (`private: false`). The brief describes RADARMatrix as private infrastructure. Visibility has **not** been changed by this work — that is an owner decision — but it should be reviewed before any rights evidence, licence references or channel credentials are committed.
 
+## Caption format
+
+Every Short's caption (and title) follows one channel-wide format:
+
+```
+Shipudden 1| Naruto 対 Sasuke
+```
+
+i.e. the season/episode label, a pipe, the first ninja, the Japanese word for
+"versus" (対), then the second ninja. It is built by `buildCaption()` in
+`src/pipeline.mjs` from the fight's `episodeStart` and `combatants`, in the order
+the catalogue records them. The label and the versus word are constants
+(`CAPTION_LABEL`, `CAPTION_VERSUS_JA`) so the channel can be re-branded in one
+place. The caption is also exposed on `GET /api/shorts/ops` as
+`current.caption` and shown on the dashboard.
+
+## Target channel
+
+The engine publishes to **AKASTUKI🌀** — channel ID `UCFDEl--Hs9d3M3I8oPXzOSA`
+(https://www.youtube.com/channel/UCFDEl--Hs9d3M3I8oPXzOSA).
+
+The identity was read by the operator from the connected Google account
+(`g.ciza.g@gmail.com`) through the Windsor.ai connector and recorded in the
+ledger with `scripts/record-youtube-channel.mjs`:
+
+```bash
+node scripts/record-youtube-channel.mjs \
+  --channel-id UCFDEl--Hs9d3M3I8oPXzOSA \
+  --title "AKASTUKI🌀" \
+  --url https://www.youtube.com/channel/UCFDEl--Hs9d3M3I8oPXzOSA \
+  --subscribers 15 --public-videos 0 --total-views 5 \
+  --verified-by ANZENGE --source "windsor.ai (g.ciza.g@gmail.com)"
+```
+
+**The granted OAuth scopes have not been independently verified.** The Windsor
+connector does not expose the token scope list, so the ledger records
+`identityVerified: true` and `scopesVerified: false`, and the dashboard shows
+"Upload scope verified: no". The two are recorded separately on purpose: a
+channel identity does not prove the grant carries `youtube.upload`. Run
+`scripts/youtube-verify-channel.mjs` with a real access token to close that gap.
+
+## Running the engine
+
+```bash
+node scripts/naruto-shorts-tick.mjs          # one worker tick, dry run
+node scripts/naruto-shorts-tick.mjs --json   # same, machine-readable
+```
+
+The tick evaluates every gate and records every block in the ledger. It never
+uploads: publishing is disabled in the catalogue, and the script requires both
+`publishingEnabled: true` and an explicit `--allow-upload` before it will pass a
+client to the pipeline.
+
 ## Current state
 
 - 33 opening-arc candidates (episodes 1–32), all `research_pending`, all rights `unknown`.
 - No licensed source media is present, so no clip can be rendered.
-- No YouTube authorisation has been completed, so no channel ID is known and no upload has been attempted.
-- Publishing remains disabled.
+- Target channel recorded: AKASTUKI🌀 (`UCFDEl--Hs9d3M3I8oPXzOSA`), identity verified by the operator; OAuth scopes not independently verified.
+- No upload has been attempted. Publishing remains disabled.
+- The YouTube Data API quota on the connector is exhausted until midnight Pacific (~08:00 UTC+1 on 25 Dec 2026), so any channel read or upload must wait for the reset.

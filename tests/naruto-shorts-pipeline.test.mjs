@@ -8,7 +8,7 @@ import { rightsBlockers, isRightsCleared, isRenderable, isPublishable, explainBl
 import { buildQueue, selectNextFight, orderFights, canRetry, retryDelayMs, isRetryDue, MAX_ATTEMPTS } from '../apps/naruto-fight-archive/src/queue.mjs';
 import { createStore } from '../apps/naruto-fight-archive/src/store.mjs';
 import { toLagos, dueSlot, publishableNow, slotsForDate, describeSchedule, parseSlot } from '../apps/naruto-fight-archive/src/schedule.mjs';
-import { buildMetadata, prepareClip, publishClip, runTick } from '../apps/naruto-fight-archive/src/pipeline.mjs';
+import { buildCaption, buildMetadata, prepareClip, publishClip, runTick } from '../apps/naruto-fight-archive/src/pipeline.mjs';
 import { redact, createPkcePair, buildConsentUrl, YOUTUBE_SCOPES } from '../apps/naruto-fight-archive/src/youtube.mjs';
 
 const catalogue = JSON.parse(await readFile(
@@ -259,11 +259,23 @@ test('schedule: the daily target caps publishing and never exceeds the maximum',
 
 test('pipeline: metadata is honest and names the combatants and episode', () => {
   const meta = buildMetadata(clearedFight());
-  assert.match(meta.title, /A vs B/);
-  assert.match(meta.title, /Episode 1/);
+  // The title is the channel caption; the description still names the episode.
+  assert.match(meta.title, /A \u5bfe B/);
+  assert.match(meta.description, /Episode 1/);
   assert.ok(meta.title.length <= 100);
   assert.match(meta.description, /Manga canon/);
   assert.ok(meta.tags.includes('Naruto Shippuden'));
+});
+
+test('pipeline: caption follows the channel format Shipudden N| A 対 B', () => {
+  const fight = clearedFight({ episodeStart: 1, combatants: ['Naruto', 'Sasuke'] });
+  assert.equal(buildCaption(fight), 'Shipudden 1| Naruto 対 Sasuke');
+  // The caption is the title, and it is carried on the metadata object.
+  const meta = buildMetadata(fight);
+  assert.equal(meta.caption, 'Shipudden 1| Naruto 対 Sasuke');
+  assert.equal(meta.title, 'Shipudden 1| Naruto 対 Sasuke');
+  // Combatant order is preserved, never reordered.
+  assert.equal(buildCaption(clearedFight({ episodeStart: 12, combatants: ['B', 'A'] })), 'Shipudden 12| B 対 A');
 });
 
 test('pipeline: an unverified fight is blocked and recorded, never rendered', async () => {
