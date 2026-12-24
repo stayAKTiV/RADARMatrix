@@ -55,7 +55,7 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
   return <div className="page-header"><div><div className="eyebrow">{eyebrow} <span>·</span> <b>LIVE</b></div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-function pad(n) {
+function pad(n: number | string) {
   return String(n).padStart(2, '0');
 }
 
@@ -159,7 +159,7 @@ export function ShortsDashboard() {
             <p><span>Story arc</span><strong>{ops.current.arc}</strong></p>
             <p><span>Canon</span><strong>{ops.current.canonClassification}</strong></p>
             <p><span>Verification</span><strong>{ops.current.verificationStatus}</strong></p>
-            <p><span>Rights</span><strong>{ops.current.rightsStatus</strong></p>
+            <p><span>Rights</span><strong>{ops.current.rightsStatus}</strong></p>
             <p><span>Cursor</span><strong>order {ops.ledger.cursor.lastPublishedOrderIndex || 0}</strong></p>
           </div>
         ) : (
@@ -228,7 +228,7 @@ export function ShortsDashboard() {
       </section>
 
       <section className="panel">
-        <PanelHeading title="Analytics" kicker={analyticsCollected ? 'COLECTED' : 'NOT COLLECTED'} />
+        <PanelHeading title="Analytics" kicker={analyticsCollected ? 'COLLECTED' : 'NOT COLLECTED'} />
         {analyticsCollected ? (
           <div className="context-lines">
             <p><span>Views</span><strong>{totals.views}</strong></p>
