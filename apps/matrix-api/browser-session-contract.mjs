@@ -51,6 +51,7 @@ function transition(session, state, owner, expectedEpoch, now) {
 }
 
 export function assignAgentControl(session, { expectedEpoch, agentId, now = new Date().toISOString() }) {
+  assertSession(session, expectedEpoch);
   if (typeof agentId !== 'string' || !agentId.trim()) throw new TypeError('agentId is required');
   if (!['provisioned', 'paused', 'user-takeover'].includes(session?.state)) {
     const error = new Error('Agent cannot claim this session in its current state');
