@@ -29,7 +29,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node
 import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
+import { createFounderAuthenticator } from './founder-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 import { handleShortsRoute } from './shorts-routes.mjs';
@@ -141,11 +141,7 @@ const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').cr
 const integrationGateway = require('../mcp-server/src/runtime/integration-gateway.cjs').createIntegrationGateway({
   catalogueData: loadIntegrationCatalogue(),
 });
-const accessAuthenticator = createCloudflareAccessAuthenticator({
-  teamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
-  audience: process.env.CF_ACCESS_AUD,
-  allowedEmail: process.env.CF_ACCESS_ALLOWED_EMAIL || 'mailradarcharts@gmail.com',
-});
+const founderAuthenticator = createFounderAuthenticator();
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
@@ -161,12 +157,13 @@ function corsHeaders(request) {
   };
 }
 
-function sendJson(request, response, status, payload) {
+function sendJson(request, response, status, payload, extraHeaders = {}) {
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
     ...corsHeaders(request),
+    ...extraHeaders,
   });
   response.end(JSON.stringify(payload));
 }
@@ -263,10 +260,38 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === '/api/auth/status' && request.method === 'GET') {
-    const identity = await accessAuthenticator.authenticate(request);
+    const session = founderAuthenticator.authenticateConsole(request);
     sendJson(request, response, 200, {
       success: true,
-      data: { configured: accessAuthenticator.configured, authenticated: Boolean(identity) },
+      data: {
+        configured: founderAuthenticator.configured,
+        authenticated: Boolean(session),
+        apiKeyConfigured: founderAuthenticator.apiKeyConfigured,
+        ownerEmailConfigured: Boolean(process.env.RADARMATRIX_OWNER_EMAIL),
+        sessionExpiresAt: session?.expiresAt || null,
+      },
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/auth/login' && request.method === 'POST') {
+    const body = await readJson(request);
+    const ip = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
+    const result = await founderAuthenticator.login(body.passcode, ip);
+    if (!result.ok) {
+      const status = result.code === 'LOGIN_RATE_LIMITED' ? 429 : result.code === 'AUTH_NOT_CONFIGURED' ? 503 : 401;
+      sendJson(request, response, status, { success: false, error: { code: result.code, message: result.code === 'LOGIN_RATE_LIMITED' ? 'Too many attempts. Wait before trying again.' : result.code === 'AUTH_NOT_CONFIGURED' ? 'Founder login is not configured on the API service.' : 'The admin passcode is incorrect.' } });
+      return;
+    }
+    sendJson(request, response, 200, { success: true, data: { authenticated: true } }, {
+      'set-cookie': founderAuthenticator.sessionCookie(result.token),
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+    sendJson(request, response, 200, { success: true, data: { authenticated: false } }, {
+      'set-cookie': founderAuthenticator.clearSessionCookie(),
     });
     return;
   }
@@ -309,13 +334,19 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (!accessAuthenticator.configured) {
-    sendJson(request, response, 503, { success: false, error: { code: 'ACCESS_AUTH_NOT_CONFIGURED', message: 'Cloudflare Access verification is not configured on the API service.' } });
-    return;
-  }
-  const identity = await accessAuthenticator.authenticate(request);
-  if (!identity) {
-    sendJson(request, response, 401, { success: false, error: { code: 'ACCESS_REQUIRED', message: 'A valid founder Cloudflare Access session is required.' } });
+  // API key authenticates machine clients; the HttpOnly session authenticates
+  // the founder's browser. Neither credential is exposed to the other client.
+  const consoleSession = founderAuthenticator.authenticateConsole(request);
+  const apiKeyValid = founderAuthenticator.authenticateApiKey(request);
+  if (!consoleSession && !apiKeyValid) {
+    const status = founderAuthenticator.configured || founderAuthenticator.apiKeyConfigured ? 401 : 503;
+    sendJson(request, response, status, {
+      success: false,
+      error: {
+        code: status === 503 ? 'FOUNDER_AUTH_NOT_CONFIGURED' : 'AUTH_REQUIRED',
+        message: status === 503 ? 'Founder passcode/session and API key secrets are not configured.' : 'A valid RADARMatrix Console session or bearer API key is required.',
+      },
+    });
     return;
   }
 
