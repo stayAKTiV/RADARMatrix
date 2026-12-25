@@ -58,6 +58,24 @@ function verifySession(token, secret, now = Date.now()) {
   }
 }
 
+export async function createFounderAuthenticatorFromEnv(env = process.env) {
+  const passcode = env.RADARMATRIX_ADMIN_PASSCODE || '';
+  const apiKey = env.RADARMATRIX_API_KEY || '';
+  const passcodeHash = env.RADARMATRIX_ADMIN_PASSCODE_HASH
+    || (passcode ? await hashAdminPasscode(passcode) : '');
+  const apiKeyHash = env.RADARMATRIX_API_KEY_SHA256
+    || (apiKey ? createHash('sha256').update(apiKey).digest('hex') : '');
+  const sessionSecret = env.RADARMATRIX_SESSION_SECRET || '';
+  const ownerEmail = env.RADARMATRIX_OWNER_EMAIL || '';
+
+  // Remove raw credentials from the running Node process after deriving
+  // their verifiers. Render remains the protected secret store of record.
+  delete env.RADARMATRIX_ADMIN_PASSCODE;
+  delete env.RADARMATRIX_API_KEY;
+
+  return createFounderAuthenticator({ passcodeHash, sessionSecret, apiKeyHash, ownerEmail });
+}
+
 export function createFounderAuthenticator({
   passcodeHash = process.env.RADARMATRIX_ADMIN_PASSCODE_HASH,
   sessionSecret = process.env.RADARMATRIX_SESSION_SECRET,
