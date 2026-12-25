@@ -25,7 +25,7 @@ try {
   assert.equal(forwarded.request.url, 'https://radarmatrix-api.onrender.com/api/agents?active=true');
   assert.equal(forwarded.request.headers.get('cf-access-jwt-assertion'), 'signed-access-jwt');
   assert.equal(forwarded.request.headers.get('cookie'), 'radarmatrix_admin_session=signed-session-cookie; preference=dark');
-  assert.equal(forwarded.request.headers.get('authorization'), 'Bearer rdrm_live_test-secret');
+  assert.equal(forwarded.request.headers.get('authorization'), 'Bearer remRADARbyREMsince2019_test-secret');
   assert.equal(forwarded.request.headers.get('x-forwarded-host'), 'matrix.radarcharts.net');
 
   const notApi = await proxy.fetch(new Request('https://matrix.radarcharts.net/private'));
