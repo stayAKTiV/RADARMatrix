@@ -83,7 +83,7 @@ function extractContext(req: IncomingMessage): RequestContext | null {
 
   const authorization = req.headers.authorization;
   const match = typeof authorization === "string"
-    ? /^Bearer\\s+(\\S+)$/i.exec(authorization)
+    ? /^Bearer\s+(\S+)$/i.exec(authorization)
     : null;
   const workspaceId = req.headers["x-workspace-id"];
   if (!match || typeof workspaceId !== "string" || !workspaceId.trim()) return null;
