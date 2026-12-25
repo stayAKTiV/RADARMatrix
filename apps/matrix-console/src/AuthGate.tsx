@@ -57,7 +57,7 @@ export function AuthGate() {
       <p className="auth-kicker">PRIVATE FOUNDER CONSOLE</p>
       <h1>{status?.configured === false ? 'Admin access is not configured' : 'Enter admin passcode'}</h1>
       <p className="auth-copy">{status?.configured === false
-        ? 'The founder passcode hash and session signing secret must be configured on the RADARMatrix API service before login can be enabled.'
+        ? 'The founder passcode and session signing secret must be configured on the RADARMatrix API service before login can be enabled.'
         : 'Enter the founder admin passcode to unlock the private RADARMatrix environment.'}</p>
       {status?.configured !== false && <form className="auth-form" onSubmit={signIn}>
         <label htmlFor="radarmatrix-passcode">ADMIN PASSCODE</label>
