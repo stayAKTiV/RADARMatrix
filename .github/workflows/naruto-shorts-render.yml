@@ -1,0 +1,82 @@
+name: Naruto Shorts — gated ffmpeg render
+
+# Runs the real-encode render test (tests/naruto-shorts-render.test.mjs)
+# on a runner that permits video encoding.
+#
+# The test is gated behind RADARMATRIX_ALLOW_VIDEO_ENCODE=1: without it the
+# encode cases are skipped (not faked). This job sets the flag, so a skip
+# here is a failure — the guard step below rejects any skipped test.
+#
+# ubuntu-latest ships ffmpeg/ffprobe; the "Ensure ffmpeg" step installs
+# them only if the image ever drops them. No paid services, no secrets.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'tests/naruto-shorts-render.test.mjs'
+      - 'apps/naruto-fight-archive/src/render.mjs'
+      - '.github/workflows/naruto-shorts-render.yml'
+  pull_request:
+    paths:
+      - 'tests/naruto-shorts-render.test.mjs'
+      - 'apps/naruto-fight-archive/src/render.mjs'
+      - '.github/workflows/naruto-shorts-render.yml'
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Ensure ffmpeg and ffprobe
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
+      - name: Run gated render test (RADARMATRIX_ALLOW_VIDEO_ENCODE=1)
+        run: |
+          set -o pipefail
+          RADARMATRIX_ALLOW_VIDEO_ENCODE=1 node --test tests/naruto-shorts-render.test.mjs 2>&1 | tee /tmp/render-output.log
+
+      # Node 24 prefixes the summary lines with "ℹ" (older Node used "#").
+      # Accept both, and fail if any case was skipped or failed.
+      - name: Guard — no skipped or failed render tests
+        run: |
+          if grep -nE '^(#|ℹ) (skipped|fail) [1-9]' /tmp/render-output.log; then
+            echo "::error::Render test reported skipped or failed cases despite RADARMATRIX_ALLOW_VIDEO_ENCODE=1"
+            exit 1
+          fi
+          if grep -nE '^(✖|✗|not ok)' /tmp/render-output.log; then
+            echo "::error::Failure markers present in render test output"
+            exit 1
+          fi
+          grep -nE '^(#|ℹ) (tests|pass|fail|skipped) ' /tmp/render-output.log
+
+      - name: Publish render output to job summary
+        if: always()
+        run: |
+          echo "# Naruto Shorts render test" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/render-output.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload render output (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naruto-shorts-render-output
+          path: /tmp/render-output.log
+          if-no-files-found: ignore

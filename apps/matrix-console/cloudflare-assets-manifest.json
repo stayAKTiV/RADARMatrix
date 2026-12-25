@@ -3,42 +3,186 @@
   "source_directory": "apps/matrix-console/dist",
   "files": [
     {
-      "path": "/assets/index-DmdJZ-LX.js",
-      "hash": "5212a7b7b86a5c2bdb69b241595bdfc7",
-      "size": 241148
+      "path": "/assets/halo-lime-portrait.webp",
+      "hash": "6450986a76d3f7f23e946720337742de",
+      "size": 43856
     },
     {
-      "path": "/assets/index-QrmQuIIz.css",
-      "hash": "89f0bca320c50f5387142bb0f66c8d2d",
-      "size": 17383
+      "path": "/assets/halo-lime-wallpaper.webp",
+      "hash": "9adcba4b384f14d271d2b8b7b5cfc09e",
+      "size": 37286
+    },
+    {
+      "path": "/assets/halo-stadium-portrait.webp",
+      "hash": "8b62cd78c8a7ca4ac5a19258a91b6808",
+      "size": 172228
+    },
+    {
+      "path": "/assets/halo-stadium-wallpaper.webp",
+      "hash": "d220451e1212c9bec8f4cf5d6c69302d",
+      "size": 300970
+    },
+    {
+      "path": "/assets/index-CDQw6FoQ.css",
+      "hash": "d2b5d69a1962db1d65b0045175a282fb",
+      "size": 61389
+    },
+    {
+      "path": "/assets/index-DrnFys39.js",
+      "hash": "387771a2d6c036788bfa09c886865c46",
+      "size": 546690
+    },
+    {
+      "path": "/assets/MatrixIDE-CpBMCcfM.css",
+      "hash": "467b1c24ee3ea07d1a1dd870b991012d",
+      "size": 13847
+    },
+    {
+      "path": "/assets/MatrixIDE-D_H5OpOv.js",
+      "hash": "aec23f38226d1e05e63210943ceb0c07",
+      "size": 31485
+    },
+    {
+      "path": "/assets/vendor-codemirror-core-Cg5tkGpy.js",
+      "hash": "d53fa860af6aa8ed91d5d7296d5894ec",
+      "size": 392929
+    },
+    {
+      "path": "/assets/vendor-codemirror-languages-B4bWp3YD.js",
+      "hash": "36d7f2c96ca1c1fe240585146233b564",
+      "size": 257101
+    },
+    {
+      "path": "/icons/halo-180.png",
+      "hash": "7381f0774d8998748083b79eb8bea6c2",
+      "size": 10883
+    },
+    {
+      "path": "/icons/halo-192.png",
+      "hash": "a0bef965b0aa6b4631d89a3926312fb7",
+      "size": 11782
+    },
+    {
+      "path": "/icons/halo-512.png",
+      "hash": "c9382cbe5b02e945eb0178d1b0fe04d3",
+      "size": 36806
+    },
+    {
+      "path": "/icons/halo-maskable-512.png",
+      "hash": "1cf1e6a55cd03a5df39c4bd61a099478",
+      "size": 35297
     },
     {
       "path": "/index.html",
-      "hash": "13e049d0174d1953ffa129615b8b21f0",
-      "size": 540
+      "hash": "8f514c5ea0919779baa7ca2cd80e9820",
+      "size": 1018
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "hash": "b88d11db12f0f1a639a814d0826020a1",
+      "size": 704
     },
     {
       "path": "/manus-routes.json",
-      "hash": "3c428e64482e47a99aaf0fea511ad536",
-      "size": 489
+      "hash": "844d7ca5c718550937cd4bc4c97ac3ad",
+      "size": 548
+    },
+    {
+      "path": "/offline.html",
+      "hash": "0cc909f7c98f760ae5d9144110152db5",
+      "size": 1218
+    },
+    {
+      "path": "/sw.js",
+      "hash": "d8bf312ed610a0e5f9e9f668cabcdaaa",
+      "size": 3968
+    },
+    {
+      "path": "/THIRD-PARTY-NOTICES.txt",
+      "hash": "f8fb572504f864420e4e36078464e2e3",
+      "size": 1185
     }
   ],
   "manifest": {
-    "/assets/index-DmdJZ-LX.js": {
-      "hash": "5212a7b7b86a5c2bdb69b241595bdfc7",
-      "size": 241148
+    "/assets/halo-lime-portrait.webp": {
+      "hash": "6450986a76d3f7f23e946720337742de",
+      "size": 43856
     },
-    "/assets/index-QrmQuIIz.css": {
-      "hash": "89f0bca320c50f5387142bb0f66c8d2d",
-      "size": 17383
+    "/assets/halo-lime-wallpaper.webp": {
+      "hash": "9adcba4b384f14d271d2b8b7b5cfc09e",
+      "size": 37286
+    },
+    "/assets/halo-stadium-portrait.webp": {
+      "hash": "8b62cd78c8a7ca4ac5a19258a91b6808",
+      "size": 172228
+    },
+    "/assets/halo-stadium-wallpaper.webp": {
+      "hash": "d220451e1212c9bec8f4cf5d6c69302d",
+      "size": 300970
+    },
+    "/assets/index-CDQw6FoQ.css": {
+      "hash": "d2b5d69a1962db1d65b0045175a282fb",
+      "size": 61389
+    },
+    "/assets/index-DrnFys39.js": {
+      "hash": "387771a2d6c036788bfa09c886865c46",
+      "size": 546690
+    },
+    "/assets/MatrixIDE-CpBMCcfM.css": {
+      "hash": "467b1c24ee3ea07d1a1dd870b991012d",
+      "size": 13847
+    },
+    "/assets/MatrixIDE-D_H5OpOv.js": {
+      "hash": "aec23f38226d1e05e63210943ceb0c07",
+      "size": 31485
+    },
+    "/assets/vendor-codemirror-core-Cg5tkGpy.js": {
+      "hash": "d53fa860af6aa8ed91d5d7296d5894ec",
+      "size": 392929
+    },
+    "/assets/vendor-codemirror-languages-B4bWp3YD.js": {
+      "hash": "36d7f2c96ca1c1fe240585146233b564",
+      "size": 257101
+    },
+    "/icons/halo-180.png": {
+      "hash": "7381f0774d8998748083b79eb8bea6c2",
+      "size": 10883
+    },
+    "/icons/halo-192.png": {
+      "hash": "a0bef965b0aa6b4631d89a3926312fb7",
+      "size": 11782
+    },
+    "/icons/halo-512.png": {
+      "hash": "c9382cbe5b02e945eb0178d1b0fe04d3",
+      "size": 36806
+    },
+    "/icons/halo-maskable-512.png": {
+      "hash": "1cf1e6a55cd03a5df39c4bd61a099478",
+      "size": 35297
     },
     "/index.html": {
-      "hash": "13e049d0174d1953ffa129615b8b21f0",
-      "size": 540
+      "hash": "8f514c5ea0919779baa7ca2cd80e9820",
+      "size": 1018
+    },
+    "/manifest.webmanifest": {
+      "hash": "b88d11db12f0f1a639a814d0826020a1",
+      "size": 704
     },
     "/manus-routes.json": {
-      "hash": "3c428e64482e47a99aaf0fea511ad536",
-      "size": 489
+      "hash": "844d7ca5c718550937cd4bc4c97ac3ad",
+      "size": 548
+    },
+    "/offline.html": {
+      "hash": "0cc909f7c98f760ae5d9144110152db5",
+      "size": 1218
+    },
+    "/sw.js": {
+      "hash": "d8bf312ed610a0e5f9e9f668cabcdaaa",
+      "size": 3968
+    },
+    "/THIRD-PARTY-NOTICES.txt": {
+      "hash": "f8fb572504f864420e4e36078464e2e3",
+      "size": 1185
     }
   }
 }

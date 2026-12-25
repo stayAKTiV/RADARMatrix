@@ -68,23 +68,70 @@ import {
   TOOL_REGISTRY,
 } from "../apps/mcp-server/src/chatgpt-app-contract.ts";
 import { setMembershipState, TEST_REGISTRY } from "./server-authority.helper.mjs";
-import {
-  NOW,
-  W,
-  ACTOR,
-  AGENT,
-  trustedActor,
-  createBaseGrantInput,
-  baseCheck,
-} from "./delegation-test.helper.mjs";
-import { createTestSuite } from "./test-suite.helper.mjs";
+
+const NOW = 1_000_000;
+const W = "w_prod";
+const ACTOR = "user_editor";
+const AGENT = "agent_specialist_1";
 const SECRET = "m2-2-1-correction-suite-integrity-secret-0123456789";
 const INTEGRITY = createGrantIntegrityService(SECRET);
 assert.ok(INTEGRITY, "integrity service must construct");
 
-const baseGrantInput = createBaseGrantInput();
-const { test, runAllTests } = createTestSuite("M2.2.1 security correction tests", { includeSkipped: true });
-export { runAllTests };
+/**
+ * Mints a trusted actor context through the SERVER-BOUND membership
+ * provider (M2.2.2): the fixture state IS the test's server-side
+ * membership data; the provider itself is never an argument.
+ */
+function trustedActor(role, opts) {
+  const o = opts || {};
+  setMembershipState({
+    actor: o.actor || ACTOR,
+    workspace: o.workspace || W,
+    role,
+    rawRole: o.rawRole,
+    isMember: o.isMember,
+    getRole: o.getRole,
+  });
+  return createTrustedActorContext({
+    caller_id: o.actor || ACTOR,
+    workspace_id: o.workspace || W,
+  });
+}
+
+function baseGrantInput(overrides) {
+  return Object.assign(
+    {
+      grant_id: "grant_1",
+      agent_id: AGENT,
+      allowed_tools: ["radar.search"],
+      allowed_actions: ["read"],
+      ttl_seconds: 600,
+      max_uses: 1,
+      actor: trustedActor("editor"),
+    },
+    overrides || {},
+  );
+}
+
+function baseCheck(overrides) {
+  return Object.assign(
+    { agent_id: AGENT, workspace_id: W, tool: "radar.search", action: "read" },
+    overrides || {},
+  );
+}
+
+const tests = [];
+/**
+ * Registers a test. `options.skip` carries a human-readable reason when
+ * the test cannot be meaningfully executed in the current environment.
+ * The harness reports such a test as SKIPPED (never as passed) and
+ * prints the reason, so the coverage gap stays auditable instead of
+ * being silently absorbed into a green run.
+ */
+function test(name, fn, options) {
+  const opts = options || {};
+  tests.push({ name, fn, skip: opts.skip || null });
+}
 
 /**
  * True when this process runs as root (uid 0).
@@ -297,6 +344,8 @@ function makeAdapter(transport, extraConfig) {
       {
         token: "gh_test_token",
         baseUrl: "https://api.test.local",
+        // Phase 4.1.1: a configured baseUrl is never auto-trusted.
+        trustedOrigins: ["https://api.test.local"],
         fetchImpl: transport.fetchImpl,
         operations: TEST_OPERATIONS,
         grantIntegrity: INTEGRITY,
@@ -369,6 +418,8 @@ test("B: missing grant integrity service — every authority-bearing execution D
   const adapter = createGitHubReadOnlyAdapter({
     token: "gh_test_token",
     baseUrl: "https://api.test.local",
+    // Phase 4.1.1: a configured baseUrl is never auto-trusted.
+    trustedOrigins: ["https://api.test.local"],
     fetchImpl: transport.fetchImpl,
     operations: TEST_OPERATIONS,
     grantIntegrity: null,
@@ -564,6 +615,8 @@ function approvalAdapterSetup(maxUses) {
   const adapter = createGitHubReadOnlyAdapter({
     token: "gh_test_token",
     baseUrl: "https://api.test.local",
+    // Phase 4.1.1: a configured baseUrl is never auto-trusted.
+    trustedOrigins: ["https://api.test.local"],
     fetchImpl: transport.fetchImpl,
     operations: TEST_OPERATIONS,
     grantIntegrity: INTEGRITY,

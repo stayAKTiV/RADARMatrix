@@ -68,16 +68,12 @@ import {
 import {
   TOOL_REGISTRY,
 } from "../apps/mcp-server/src/chatgpt-app-contract.ts";
-import {
-  NOW,
-  W,
-  ACTOR,
-  AGENT,
-  trustedActor,
-  createBaseGrantInput,
-  baseCheck,
-} from "./delegation-test.helper.mjs";
-import { createTestSuite } from "./test-suite.helper.mjs";
+import { setMembershipState } from "./server-authority.helper.mjs";
+
+const W = "w_prod";
+const ACTOR = "user_editor";
+const AGENT = "agent_specialist_1";
+const NOW = 1_000_000;
 
 /** Server-held test secret (>= 32 chars per the entropy policy). */
 const INTEGRITY_SECRET =
@@ -105,9 +101,54 @@ function fabricatedProvider(role, opts) {
   };
 }
 
-const baseGrantInput = createBaseGrantInput({ maxUses: 2 });
-const { test, runAllTests } = createTestSuite("Delegation & approval tests");
-export { runAllTests };
+/**
+ * Mints a RUNTIME-BRANDED trusted actor context (the only legal way),
+ * pointing the SERVER-BOUND trusted membership provider (the test's
+ * own server-side fixture state) at the requested role/actor/workspace.
+ * The provider itself is NEVER an argument (M2.2.2).
+ */
+function trustedActor(role, opts) {
+  const o = opts || {};
+  setMembershipState({
+    actor: o.actor || ACTOR,
+    workspace: o.workspace || W,
+    role,
+    rawRole: o.rawRole,
+    isMember: o.isMember,
+    getRole: o.getRole,
+  });
+  return createTrustedActorContext({
+    caller_id: o.actor || ACTOR,
+    workspace_id: o.workspace || W,
+  });
+}
+
+function baseGrantInput(overrides) {
+  return Object.assign(
+    {
+      grant_id: "grant_1",
+      agent_id: AGENT,
+      allowed_tools: ["radar.search"],
+      allowed_actions: ["read"],
+      ttl_seconds: 600,
+      max_uses: 2,
+      actor: trustedActor("editor"),
+    },
+    overrides || {},
+  );
+}
+
+function baseCheck(overrides) {
+  return Object.assign(
+    { agent_id: AGENT, workspace_id: W, tool: "radar.search", action: "read" },
+    overrides || {},
+  );
+}
+
+const tests = [];
+function test(name, fn) {
+  tests.push({ name, fn });
+}
 
 // ---------------------------------------------------------------------------
 // M2.2/M2.2.1/M2.2.2: derived actor authority — never caller-supplied,

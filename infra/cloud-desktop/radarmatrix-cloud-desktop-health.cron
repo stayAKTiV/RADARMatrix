@@ -1,0 +1,5 @@
+# RADARMatrix cloud desktop backup health check.
+# Install with: sudo crontab /path/to/this/file
+# Runs after the 02:30 UTC backup schedule.
+
+0 3 * * * RADARMATRIX_BACKUP_CONFIG=/etc/radarmatrix/cloud-desktop-backup.conf /opt/radarmatrix/RADARMatrix/infra/cloud-desktop/scripts/check-backup-health.sh >>/var/log/radarmatrix-cloud-desktop-backup-health.log 2>&1

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.1.0",
+  "registryVersion": "0.7.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "813095879cf10047142193af52c9c4223e606451",
-    "adaptation": "Platform-neutral profiles authored for RADARMatrix; source Markdown is referenced, not treated as executable code."
+    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
   },
   "limits": {
     "maxTaskCharacters": 4000,
@@ -14,25 +14,290 @@
     "externalActionsRequireHumanApproval": true
   },
   "skills": [
-    { "id": "radar-vibe-queue", "name": "RADAR Task Router", "sourcePath": "skills/radar-vibe-queue/SKILL.md", "file": "skills/radar-vibe-queue.md" },
-    { "id": "agent-continuation", "name": "Agent Continuation", "sourcePath": "skills/agent-continuation/SKILL.md", "file": "skills/agent-continuation.md" },
-    { "id": "universal-agent-architect", "name": "Universal Agent Architect", "sourcePath": "skills/universal-agent-architect/SKILL.md", "file": "skills/universal-agent-architect.md" },
-    { "id": "radar-meta", "name": "RADAR Social Intelligence", "sourcePath": "skills/radar-meta/SKILL.md", "file": "skills/radar-meta.md" },
-    { "id": "application-engineering", "name": "Application Engineering", "sourcePath": "skills/application-engineering/SKILL.md", "file": "skills/application-engineering.md" },
-    { "id": "web-development", "name": "Web Development", "sourcePath": "skills/web-development/SKILL.md", "file": "skills/web-development.md" },
-    { "id": "lovable-vibecode", "name": "AI Builder / Vibecode Engineering", "sourcePath": "skills/lovable-vibecode/SKILL.md", "file": "skills/lovable-vibecode.md" },
-    { "id": "debug-incident", "name": "Debugging and Incident Response", "sourcePath": "skills/debug-incident/SKILL.md", "file": "skills/debug-incident.md" },
-    { "id": "market-intelligence", "name": "Market Intelligence", "sourcePath": "skills/market-intelligence/SKILL.md", "file": "skills/market-intelligence.md" },
-    { "id": "code-language", "name": "Code and Language Engineering", "sourcePath": "skills/code-language/SKILL.md", "file": "skills/code-language.md" },
-    { "id": "authorized-product-study", "name": "Authorized Product Study", "sourcePath": "skills/authorized-product-study/SKILL.md", "file": "skills/authorized-product-study.md" }
+    {
+      "id": "radar-vibe-queue",
+      "name": "RADAR Task Router",
+      "sourcePath": "skills/radar-vibe-queue/SKILL.md",
+      "file": "skills/radar-vibe-queue/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "53203553f51b8ffa8d1fa83914c28c2a7fd6489e548b898e91e1cc7e9f630c0e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "agent-continuation",
+      "name": "Agent Continuation",
+      "sourcePath": "skills/agent-continuation/SKILL.md",
+      "file": "skills/agent-continuation/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "d7939d1a19e01d9e92a9371e9192f90944925b8333ed96ab1f865afe0c7bb9b0",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "universal-agent-architect",
+      "name": "Universal Agent Architect",
+      "sourcePath": "skills/universal-agent-architect/SKILL.md",
+      "file": "skills/universal-agent-architect/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "9a50fa6fb26133ec9fc631b9fc809283dd5424fb98d341b8181f557bcdbc6cc3",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "radar-meta",
+      "name": "RADAR Social Intelligence",
+      "sourcePath": "skills/radar-meta/SKILL.md",
+      "file": "skills/radar-meta/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "7f8b304712e8ed45e80cfdc24377fc40b808ee5ece0ba73f20be2aeea88c4308",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "application-engineering",
+      "name": "Application Engineering",
+      "sourcePath": "skills/application-engineering/SKILL.md",
+      "file": "skills/application-engineering/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "ec7db036de48cec70c3cdc7e3474b222e94d1f6aceea2ec6e197a8c6c504666e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "web-development",
+      "name": "Web Development",
+      "sourcePath": "skills/web-development/SKILL.md",
+      "file": "skills/web-development/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "932fe9dd2e38ea24e3ad73e17d4450af8adefc8f23dde4d3e744df12ef1cd479",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "lovable-vibecode",
+      "name": "AI Builder / Vibecode Engineering",
+      "sourcePath": "skills/lovable-vibecode/SKILL.md",
+      "file": "skills/lovable-vibecode/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "ef9d602eb21e0dab5dffbc6b41c8da1f30f26f1bd31d71d0b1ed41c5a8bce161",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "debug-incident",
+      "name": "Debugging and Incident Response",
+      "sourcePath": "skills/debug-incident/SKILL.md",
+      "file": "skills/debug-incident/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "702e09a9320d8cf177e603d353e645ca02554c8787c0af5f3035d88e4db27dc7",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "market-intelligence",
+      "name": "Market Intelligence",
+      "sourcePath": "skills/market-intelligence/SKILL.md",
+      "file": "skills/market-intelligence/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "cf87dc817c7eec2f0cf6e782b335c6855feb165f021e5ccc214789eaddd2ad85",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "code-language",
+      "name": "Code and Language Engineering",
+      "sourcePath": "skills/code-language/SKILL.md",
+      "file": "skills/code-language/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "4932ddadb42c8d8b5903a92188532b7e534d3e496aa6a4ad0c31b4a0feaae00e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "authorized-product-study",
+      "name": "Authorized Product Study",
+      "sourcePath": "skills/authorized-product-study/SKILL.md",
+      "file": "skills/authorized-product-study/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "8a84f8db132a297850b22fe19e878733d643df135481671e09b87f4df6054d37",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "frontier-router",
+      "name": "Frontier Router",
+      "sourcePath": "skills/frontier-router/SKILL.md",
+      "file": "skills/frontier-router/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "d785ef3b59949a51e842e49479f4427af85faf4b0b58e726443b8c744f7f5861",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "immersive-image-animation",
+      "name": "Immersive Image Animation",
+      "sourcePath": "skills/immersive-image-animation/SKILL.md",
+      "file": "skills/immersive-image-animation/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "contentHash": "513879f1dbc751a44dc7c3de0fca6eb041229e414096b2e611c8669b689875c7",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+    },
+    {
+      "id": "radar-master-agent",
+      "name": "RADAR Master Agent",
+      "sourcePath": "skills/radar-master-agent/SKILL.md",
+      "file": "skills/radar-master-agent.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
+    },
+    {
+      "id": "radar-repo-operations",
+      "name": "RADAR Repository Operations",
+      "sourcePath": "skills/radar-repo-operations/SKILL.md",
+      "file": "skills/radar-repo-operations/SKILL.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
+    },
+    {
+      "id": "radarmatrix-systems-architect",
+      "name": "RADARMatrix Systems Intelligence Architect",
+      "sourcePath": "skills/radarmatrix-systems-architect/SKILL.md",
+      "file": "skills/radarmatrix-systems-architect/SKILL.md",
+      "localExtension": true,
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false
+    },
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine Intelligence",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts — project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "sourcePath": "skills/radar-sonic-engine/SKILL.md",
+      "file": "skills/radar-sonic-engine/SKILL.md",
+      "localExtension": true,
+      "version": "1.0.0",
+      "projectId": "radar-sonic-engine",
+      "sourceRepository": "https://github.com/stayAKTiV/RADARMatrix",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-18T18:45:00.000Z"
+    },
+    {
+      "id": "data-metrics-tutoring-engine",
+      "name": "Data-Metrics Tutoring Engine",
+      "description": "Continuous daily learning loop: sources required and related information, learns it, tutors every registered agent and feeds the results back into the metrics. Accepts founder-fed sources and eagerly seeks better related sources.",
+      "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "file": "skills/data-metrics-tutoring-engine/SKILL.md",
+      "localExtension": true,
+      "version": "1.0.0",
+      "sourceRepository": "https://github.com/stayAKTiV/RADARMatrix",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-19T00:00:00.000Z"
+    }
   ],
   "agents": [
+    {
+      "id": "radar_master_agent",
+      "name": "RADAR Master Agent",
+      "role": "Master / lead handling agent for brand activity",
+      "description": "Loads with every skill and knowledge cue in the pack integrated, then takes the lead on the brand's major activities end to end. Plan-only: it prepares, routes and reports; it does not act externally.",
+      "skillIds": [
+        "radar-master-agent",
+        "frontier-router",
+        "radar-vibe-queue",
+        "radar-meta",
+        "universal-agent-architect",
+        "application-engineering",
+        "web-development",
+        "lovable-vibecode",
+        "debug-incident",
+        "market-intelligence",
+        "code-language",
+        "authorized-product-study",
+        "agent-continuation",
+        "immersive-image-animation",
+        "radar-repo-operations",
+        "radarmatrix-systems-architect",
+        "data-metrics-tutoring-engine"
+      ],
+      "categories": [
+        "master_agent"
+      ],
+      "coordinator": false,
+      "lead": true,
+      "activation": {
+        "phrases": [
+          "load agent from the repo",
+          "load the master agent",
+          "load master agent",
+          "load agent from repo",
+          "load the agent",
+          "radar master agent"
+        ],
+        "knowledgeIndex": "knowledge-index.json",
+        "skillManifest": "skill-manifest.json"
+      },
+      "accessMode": "plan_only",
+      "allowedMcpTools": []
+    },
     {
       "id": "radar_orchestrator",
       "name": "RADAR Orchestrator",
       "role": "Coordinator",
       "description": "Routes a request to the smallest useful specialist set and prepares a bounded handoff; it does not execute agent work in this version.",
-      "skillIds": ["radar-vibe-queue", "universal-agent-architect", "agent-continuation"],
+      "skillIds": [
+        "radar-vibe-queue",
+        "universal-agent-architect",
+        "agent-continuation"
+      ],
       "categories": [],
       "coordinator": true,
       "accessMode": "plan_only",
@@ -43,8 +308,12 @@
       "name": "RADAR Social Intelligence",
       "role": "Audience, community, trend, and brand analyst",
       "description": "Prepares evidence-led RADARCharts social, audience, community, culture, and brand-analysis work from authorized sources.",
-      "skillIds": ["radar-meta"],
-      "categories": ["radar_social"],
+      "skillIds": [
+        "radar-meta"
+      ],
+      "categories": [
+        "radar_social"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -54,8 +323,13 @@
       "name": "Agent Architect",
       "role": "Agent, skill, MCP, and workflow designer",
       "description": "Designs bounded agent roles, tool contracts, handoffs, approvals, memory, and run-state flows.",
-      "skillIds": ["universal-agent-architect", "radar-vibe-queue"],
-      "categories": ["agent_architecture"],
+      "skillIds": [
+        "universal-agent-architect",
+        "radar-vibe-queue"
+      ],
+      "categories": [
+        "agent_architecture"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -65,9 +339,15 @@
       "name": "Application Engineer",
       "role": "Application, API, and service engineer",
       "description": "Plans and implements scoped application, API, database, and service changes after repository inspection.",
-      "skillIds": ["application-engineering"],
-      "optionalSkillIds": ["code-language"],
-      "categories": ["application_engineering"],
+      "skillIds": [
+        "application-engineering"
+      ],
+      "optionalSkillIds": [
+        "code-language"
+      ],
+      "categories": [
+        "application_engineering"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -77,8 +357,12 @@
       "name": "Web Engineer",
       "role": "Web product and interface engineer",
       "description": "Plans web interface work with accessibility, security, performance, and responsive behavior in scope.",
-      "skillIds": ["web-development"],
-      "categories": ["web_development"],
+      "skillIds": [
+        "web-development"
+      ],
+      "categories": [
+        "web_development"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -88,8 +372,12 @@
       "name": "AI Builder / Vibecode Engineer",
       "role": "AI-generated application engineer",
       "description": "Inspects and safely modifies applications created with prompt-driven or AI coding tools.",
-      "skillIds": ["lovable-vibecode"],
-      "categories": ["ai_builder"],
+      "skillIds": [
+        "lovable-vibecode"
+      ],
+      "categories": [
+        "ai_builder"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -99,8 +387,12 @@
       "name": "Debug / Incident Responder",
       "role": "Failure diagnosis and recovery analyst",
       "description": "Builds an evidence log, isolates the failing layer, and proposes a minimal reversible repair.",
-      "skillIds": ["debug-incident"],
-      "categories": ["incident"],
+      "skillIds": [
+        "debug-incident"
+      ],
+      "categories": [
+        "incident"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -110,8 +402,12 @@
       "name": "Market Intelligence Analyst",
       "role": "Company, industry, and market researcher",
       "description": "Plans evidence-based market and company research with dated sources, explicit cut-offs, and uncertainty.",
-      "skillIds": ["market-intelligence"],
-      "categories": ["market_intelligence"],
+      "skillIds": [
+        "market-intelligence"
+      ],
+      "categories": [
+        "market_intelligence"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
@@ -121,21 +417,777 @@
       "name": "Authorized Product Study Analyst",
       "role": "Product and UX observer",
       "description": "Maps permitted product flows and visible behavior, separating observations from architectural guesses.",
-      "skillIds": ["authorized-product-study"],
-      "categories": ["product_study"],
+      "skillIds": [
+        "authorized-product-study"
+      ],
+      "categories": [
+        "product_study"
+      ],
       "coordinator": false,
       "accessMode": "plan_only",
       "allowedMcpTools": []
     }
   ],
   "routes": [
-    { "category": "incident", "agentId": "debug_incident_responder", "label": "Debug / incident", "priority": 100, "keywords": ["incident", "outage", "broken", "bug", "debug", "regression", "crash", "error", "failure", "failed", "fix"] },
-    { "category": "ai_builder", "agentId": "ai_builder_engineer", "label": "AI builder / vibecode", "priority": 90, "keywords": ["lovable", "vibecode", "vibe coding", "ai builder", "prompt-driven builder", "generated app"] },
-    { "category": "product_study", "agentId": "product_study_analyst", "label": "Authorized product study", "priority": 80, "keywords": ["study this product", "product study", "compare interface", "user flow", "ux", "ui behavior", "feature comparison", "inspect portal", "analyze website", "product discovery"] },
-    { "category": "radar_social", "agentId": "radar_social_intelligence", "label": "RADAR social intelligence", "priority": 70, "keywords": ["radar meta", "social intelligence", "audience", "community", "artist", "instagram", "followers", "engagement", "culture", "social media", "brand reputation", "trend discovery"] },
-    { "category": "agent_architecture", "agentId": "agent_architect", "label": "Agent architecture", "priority": 60, "keywords": ["agent", "agents", "skill", "skills", "routing", "orchestration", "workflow", "mcp", "tool contract", "handoff", "multi-agent"] },
-    { "category": "market_intelligence", "agentId": "market_analyst", "label": "Market intelligence", "priority": 50, "keywords": ["market research", "industry research", "company research", "competitor analysis", "financial research", "market sizing", "securities", "valuation"] },
-    { "category": "web_development", "agentId": "web_engineer", "label": "Web development", "priority": 40, "keywords": ["website", "web app", "web page", "frontend", "front end", "interface", "dashboard", "accessibility", "responsive"] },
-    { "category": "application_engineering", "agentId": "application_engineer", "label": "Application engineering", "priority": 30, "keywords": ["implement", "implementation", "code", "repository", "repo", "api", "database", "backend", "server", "integration", "runtime", "typescript", "node.js", "refactor"] }
+    {
+      "category": "master_agent",
+      "agentId": "radar_master_agent",
+      "label": "Master agent load",
+      "priority": 110,
+      "keywords": [
+        "load agent from the repo",
+        "load the master agent",
+        "load master agent",
+        "load agent from repo",
+        "load the agent",
+        "radar master agent"
+      ]
+    },
+    {
+      "category": "incident",
+      "agentId": "debug_incident_responder",
+      "label": "Debug / incident",
+      "priority": 100,
+      "keywords": [
+        "incident",
+        "outage",
+        "broken",
+        "bug",
+        "debug",
+        "regression",
+        "crash",
+        "error",
+        "failure",
+        "failed",
+        "fix"
+      ]
+    },
+    {
+      "category": "ai_builder",
+      "agentId": "ai_builder_engineer",
+      "label": "AI builder / vibecode",
+      "priority": 90,
+      "keywords": [
+        "lovable",
+        "vibecode",
+        "vibe coding",
+        "ai builder",
+        "prompt-driven builder",
+        "generated app"
+      ]
+    },
+    {
+      "category": "product_study",
+      "agentId": "product_study_analyst",
+      "label": "Authorized product study",
+      "priority": 80,
+      "keywords": [
+        "study this product",
+        "product study",
+        "compare interface",
+        "user flow",
+        "ux",
+        "ui behavior",
+        "feature comparison",
+        "inspect portal",
+        "analyze website",
+        "product discovery"
+      ]
+    },
+    {
+      "category": "radar_social",
+      "agentId": "radar_social_intelligence",
+      "label": "RADAR social intelligence",
+      "priority": 70,
+      "keywords": [
+        "radar meta",
+        "social intelligence",
+        "audience",
+        "community",
+        "artist",
+        "instagram",
+        "followers",
+        "engagement",
+        "culture",
+        "social media",
+        "brand reputation",
+        "trend discovery"
+      ]
+    },
+    {
+      "category": "agent_architecture",
+      "agentId": "agent_architect",
+      "label": "Agent architecture",
+      "priority": 60,
+      "keywords": [
+        "agent",
+        "agents",
+        "skill",
+        "skills",
+        "routing",
+        "orchestration",
+        "workflow",
+        "mcp",
+        "tool contract",
+        "handoff",
+        "multi-agent"
+      ]
+    },
+    {
+      "category": "market_intelligence",
+      "agentId": "market_analyst",
+      "label": "Market intelligence",
+      "priority": 50,
+      "keywords": [
+        "market research",
+        "industry research",
+        "company research",
+        "competitor analysis",
+        "financial research",
+        "market sizing",
+        "securities",
+        "valuation"
+      ]
+    },
+    {
+      "category": "web_development",
+      "agentId": "web_engineer",
+      "label": "Web development",
+      "priority": 40,
+      "keywords": [
+        "website",
+        "web app",
+        "web page",
+        "frontend",
+        "front end",
+        "interface",
+        "dashboard",
+        "accessibility",
+        "responsive"
+      ]
+    },
+    {
+      "category": "application_engineering",
+      "agentId": "application_engineer",
+      "label": "Application engineering",
+      "priority": 30,
+      "keywords": [
+        "implement",
+        "implementation",
+        "code",
+        "repository",
+        "repo",
+        "api",
+        "database",
+        "backend",
+        "server",
+        "integration",
+        "runtime",
+        "typescript",
+        "node.js",
+        "refactor"
+      ]
+    }
+  ],
+  "resources": {
+    "references": [
+      "source/radar-vibe-queue/skills/radar-meta/references/following-hygiene.md",
+      "source/radar-vibe-queue/skills/radar-meta/references/intelligence-modes.md",
+      "source/radar-vibe-queue/skills/radar-meta/references/monitoring-workflow.md",
+      "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md",
+      "skills/radar-sonic-engine/references/audio-engineering.md",
+      "skills/radar-sonic-engine/references/ambient-sound-design.md",
+      "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+      "skills/radar-sonic-engine/references/audio-analysis.md",
+      "skills/radar-sonic-engine/references/production-knowledge.md",
+      "skills/radar-sonic-engine/references/technical-sources.md"
+    ],
+    "sourceDocuments": [
+      "source/radar-vibe-queue/AGENTS.md",
+      "source/radar-vibe-queue/QUEUE.md",
+      "source/radar-vibe-queue/queue.json",
+      "source/radar-vibe-queue/SKILL-AUDIT.md",
+      "source/radar-vibe-queue/SOURCE_NOTES.md"
+    ],
+    "referenceBindings": {
+      "radar-meta": [
+        "source/radar-vibe-queue/skills/radar-meta/references/following-hygiene.md",
+        "source/radar-vibe-queue/skills/radar-meta/references/intelligence-modes.md",
+        "source/radar-vibe-queue/skills/radar-meta/references/monitoring-workflow.md"
+      ],
+      "agent-continuation": [
+        "source/radar-vibe-queue/skills/agent-continuation/templates/HANDOFF.template.md"
+      ],
+      "radar-sonic-engine": [
+        "skills/radar-sonic-engine/references/audio-engineering.md",
+        "skills/radar-sonic-engine/references/ambient-sound-design.md",
+        "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+        "skills/radar-sonic-engine/references/audio-analysis.md",
+        "skills/radar-sonic-engine/references/production-knowledge.md",
+        "skills/radar-sonic-engine/references/technical-sources.md"
+      ]
+    }
+  },
+  "projects": [
+    {
+      "id": "radar-sonic-engine",
+      "name": "RADAR Sonic Engine",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "AUDIO_INTELLIGENCE_AND_SOUND_ENGINEERING",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts' intelligent ambient audio and soundscape orchestration system. Creates an adaptive, immersive and context-aware sound environment across the RADARCharts digital experience. Not a music player, playlist interface or background-audio widget: an audio intelligence system responsible for understanding the user's environment, managing soundscape behaviour, coordinating audio playback and maintaining a coherent sonic experience across the platform.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "skillId": "radar-sonic-engine",
+      "documentation": [
+        "skills/radar-sonic-engine/SKILL.md",
+        "skills/radar-sonic-engine/references/audio-engineering.md",
+        "skills/radar-sonic-engine/references/ambient-sound-design.md",
+        "skills/radar-sonic-engine/references/browser-audio-engineering.md",
+        "skills/radar-sonic-engine/references/audio-analysis.md",
+        "skills/radar-sonic-engine/references/production-knowledge.md",
+        "skills/radar-sonic-engine/references/technical-sources.md"
+      ],
+      "productRequirements": [
+        "Ambient playback requires explicit user activation; never force autoplay.",
+        "Maximum ambient volume is 55% (a ceiling, not a target); respect lower user-selected volume and mute.",
+        "Maintain one central audio controller; never create competing background-audio players or duplicate AudioContext instances.",
+        "Support persistent playback across appropriate client-side navigation.",
+        "Use time-aware atmospheric changes with smooth transitions; never hardcode one timezone.",
+        "Use smooth crossfades between atmospheric states.",
+        "Foreground media takes priority; ambient audio yields and restores appropriately.",
+        "Handle iOS Safari and mobile browser lifecycle restrictions.",
+        "Avoid adding an unnecessary track-selection interface.",
+        "Do not add day/night selection controls unless separately approved.",
+        "Preserve the intended visual and interaction design of RADARCharts.",
+        "Validate performance and accessibility."
+      ],
+      "relatedAgents": [
+        "radar_sonic_engine"
+      ],
+      "relatedRepositories": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "project knowledge registration and specialist skill home",
+          "commit": null,
+          "note": "Authoritative project record and skill live here. Implementation repository not yet registered."
+        }
+      ],
+      "implementationHistory": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-18",
+          "event": "Initial project registration in RADARMatrix; specialist skill radar-sonic-engine created; technical references ingested (documentation-only); agent connections established. No implementation code exists yet."
+        }
+      ],
+      "knownGaps": [
+        "Implementation repository and source commits not yet registered.",
+        "No audio implementation code exists; all technical sources are documentation-only.",
+        "Live URL verification of ingested technical sources is pending."
+      ],
+      "roadmap": [
+        "Register the implementation repository and link source commits.",
+        "Implement the central audio controller against the product requirements.",
+        "Live-verify ingested technical sources and record verification dates."
+      ],
+      "provenance": {
+        "registeredAt": "2026-12-18T18:45:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects",
+        "skillVersion": "1.0.0"
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "executive-intelligence",
+      "letter": "A",
+      "name": "Executive Intelligence & Strategy",
+      "capabilities": [
+        "Executive Intelligence",
+        "Chief of Staff",
+        "Business Strategy",
+        "Brand Strategy",
+        "Corporate Development",
+        "Project Portfolio Management",
+        "Market Intelligence",
+        "Competitive Intelligence",
+        "Opportunity Discovery",
+        "Risk Intelligence",
+        "Decision Analysis"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_master_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "artist-management",
+      "letter": "B",
+      "name": "Artist Management & Development",
+      "capabilities": [
+        "A&R",
+        "Talent Scouting",
+        "Artist Discovery",
+        "Artist Development",
+        "Artist Management",
+        "Career Strategy",
+        "Artist Branding",
+        "Artist Portfolio Development",
+        "EPK Development",
+        "Release Strategy",
+        "Artist Relations",
+        "Catalogue Management",
+        "Artist Documentation",
+        "Artist Opportunities"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "music-marketing",
+      "letter": "C",
+      "name": "Music Marketing, Promotion & Distribution",
+      "capabilities": [
+        "Music Marketing",
+        "Social Media Strategy",
+        "Social Distribution",
+        "Instagram",
+        "TikTok",
+        "YouTube",
+        "Facebook",
+        "X",
+        "Spotify",
+        "Apple Music",
+        "Audiomack",
+        "Boomplay",
+        "SoundCloud",
+        "Playlist Intelligence",
+        "Influencer Partnerships",
+        "Community Growth",
+        "Paid Advertising",
+        "Campaign Analytics",
+        "Audience Intelligence",
+        "Fan Conversion",
+        "Music PR",
+        "Radio and Television Promotion"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_brand_growth_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "editorial-intelligence",
+      "letter": "D",
+      "name": "Editorial, Journalism & Cultural Intelligence",
+      "capabilities": [
+        "Editorial Direction",
+        "Music Journalism",
+        "Music Criticism",
+        "Investigative Research",
+        "African Music Intelligence",
+        "Nigerian Music Intelligence",
+        "Northern Nigerian Music Intelligence",
+        "Global Music Culture",
+        "Artist Interviews",
+        "Fact Checking",
+        "Source Verification",
+        "Editorial SEO",
+        "Cultural Analysis",
+        "Newsroom Operations"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "icarus_trend_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "creative-studio",
+      "letter": "E",
+      "name": "Creative Studio & Brand Design",
+      "capabilities": [
+        "Creative Direction",
+        "Brand Identity",
+        "Graphic Design",
+        "Typography",
+        "Art Direction",
+        "UI/UX",
+        "Motion Graphics",
+        "2D Animation",
+        "3D Animation",
+        "Visual Effects",
+        "Image Generation",
+        "Video Production",
+        "Video Editing",
+        "Photography Direction",
+        "Creative Copywriting",
+        "Design Systems",
+        "Asset Management"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_animation_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "sonic-engine-audio",
+      "letter": "F",
+      "name": "RADAR Sonic Engine & Audio Intelligence",
+      "capabilities": [
+        "RADAR Sonic Engine",
+        "Audio Engineering",
+        "Ambient Sound Design",
+        "Adaptive Audio",
+        "Circadian Audio",
+        "Web Audio",
+        "Audio State Management",
+        "Crossfading",
+        "Foreground Media Coordination",
+        "Spatial Audio",
+        "Accessibility",
+        "Performance",
+        "Vocal Recording",
+        "Vocal Mixing",
+        "Podcast Audio",
+        "Restoration",
+        "Synthesis",
+        "Music Mixing",
+        "Music Mastering"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_sonic_engine",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "software-engineering",
+      "letter": "G",
+      "name": "Software Engineering & Application Development",
+      "capabilities": [
+        "Software Architecture",
+        "Frontend",
+        "Backend",
+        "Full-Stack",
+        "API Engineering",
+        "Database Engineering",
+        "Cloud Engineering",
+        "Serverless",
+        "DevOps",
+        "CI/CD",
+        "Infrastructure as Code",
+        "Platform Engineering",
+        "Systems Integration",
+        "Application Security",
+        "Authentication",
+        "Performance",
+        "Reliability",
+        "Mobile Engineering",
+        "PWA",
+        "Browser Engineering",
+        "QA"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radarforge_engineering_orchestrator",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "ai-machine-intelligence",
+      "letter": "H",
+      "name": "Artificial Intelligence & Machine Intelligence",
+      "capabilities": [
+        "LLM Research",
+        "Open-Source Models",
+        "Model Evaluation",
+        "Benchmarking",
+        "Inference",
+        "Model Routing",
+        "Local Inference",
+        "Multimodal AI",
+        "Vision AI",
+        "Audio AI",
+        "Video AI",
+        "Agent Architecture",
+        "Multi-Agent Orchestration",
+        "MCP",
+        "RAG",
+        "Vector Databases",
+        "Embeddings",
+        "Reranking",
+        "Knowledge Graphs",
+        "Prompt Engineering",
+        "Context Engineering",
+        "AI Evaluation",
+        "Observability",
+        "Fine-Tuning Research"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radarmatrix_systems_architect",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "immersive-engineering",
+      "letter": "I",
+      "name": "3D, Game Technology & Immersive Engineering",
+      "capabilities": [
+        "3D Engineering",
+        "Real-Time Rendering",
+        "WebGL",
+        "WebGPU",
+        "Three.js",
+        "Babylon.js",
+        "GLSL",
+        "Shader Engineering",
+        "Vulkan Research",
+        "OpenGL Research",
+        "PBR",
+        "Lighting",
+        "Materials",
+        "3D Modelling",
+        "Procedural Generation",
+        "Physics",
+        "Animation",
+        "Unreal Engine",
+        "Unity",
+        "Godot",
+        "Immersive Web",
+        "Graphics Optimisation"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "cybersecurity",
+      "letter": "J",
+      "name": "Cybersecurity, Trust & Infrastructure Protection",
+      "capabilities": [
+        "Security Architecture",
+        "Application Security",
+        "Cloud Security",
+        "API Security",
+        "IAM",
+        "Secrets Management",
+        "Threat Intelligence",
+        "Vulnerability Management",
+        "Supply Chain Security",
+        "Privacy Engineering",
+        "Incident Response",
+        "Backup and Recovery",
+        "Audit Logging",
+        "Agent Security"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "irus_security_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "cloud-systems",
+      "letter": "K",
+      "name": "Cloud, Networks & Systems Engineering",
+      "capabilities": [
+        "Cloudflare",
+        "Workers",
+        "D1",
+        "R2",
+        "Vectorize",
+        "Durable Objects",
+        "Edge Computing",
+        "DNS",
+        "Networking",
+        "Storage",
+        "Distributed Systems",
+        "Linux",
+        "Containers",
+        "Virtualisation",
+        "Hardware Integration",
+        "Monitoring",
+        "Disaster Recovery"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "hardware-os",
+      "letter": "L",
+      "name": "Hardware, Operating Systems & Device Engineering",
+      "capabilities": [
+        "OS Architecture",
+        "Linux",
+        "Portable Computing",
+        "Embedded Systems",
+        "USB/HDMI Integration",
+        "Display Engineering",
+        "Device Drivers",
+        "Hardware Compatibility",
+        "Audio Hardware",
+        "Microphones",
+        "Recording Interfaces",
+        "Android TV",
+        "Firmware Research",
+        "Device Security",
+        "Hardware Validation"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "podcast-broadcast",
+      "letter": "M",
+      "name": "Podcasting, Broadcast & Live Production",
+      "capabilities": [
+        "dUMb Podcast",
+        "Podcast Production",
+        "OBS Studio",
+        "Live Broadcasting",
+        "Audio Routing",
+        "Multi-Microphone Recording",
+        "Vocal Capture",
+        "Live Performance",
+        "Video Capture",
+        "Streaming",
+        "Remote Recording",
+        "Podcast Editing",
+        "Clipping",
+        "Transcription",
+        "Diarisation",
+        "RSS",
+        "Distribution",
+        "Production Automation"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_sonic_engine",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "business-finance",
+      "letter": "N",
+      "name": "Business, Finance & Commercial Operations",
+      "capabilities": [
+        "Business Operations",
+        "Financial Analysis",
+        "Budgeting",
+        "Revenue Intelligence",
+        "Pricing",
+        "Commercial Strategy",
+        "Payments",
+        "Checkout Engineering",
+        "Subscriptions",
+        "Procurement",
+        "Partnerships",
+        "Sponsorship",
+        "Revenue Diversification",
+        "Operational Risk"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "rem_all_father",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Assigned from the agent's registered domain/mission"
+    },
+    {
+      "id": "legal-rights",
+      "letter": "O",
+      "name": "Legal, Rights & Music Protection",
+      "capabilities": [
+        "Music Rights",
+        "Copyright Research",
+        "Publishing Administration",
+        "Music Licensing",
+        "Sync Licensing",
+        "Royalties",
+        "Rights Documentation",
+        "Contract Review Support",
+        "Intellectual Property",
+        "Attribution",
+        "Content Usage Verification",
+        "Privacy Compliance"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "data-analytics",
+      "letter": "P",
+      "name": "Data, Analytics & Business Intelligence",
+      "capabilities": [
+        "Data Engineering",
+        "Data Analysis",
+        "Business Intelligence",
+        "Music Analytics",
+        "Audience Analytics",
+        "Social Analytics",
+        "Campaign Measurement",
+        "SEO",
+        "Search Console",
+        "Web Analytics",
+        "Dashboards",
+        "Visualisation",
+        "Forecasting",
+        "Data Quality",
+        "Reporting Automation"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    },
+    {
+      "id": "fan-experience",
+      "letter": "Q",
+      "name": "Customer, Community & Fan Experience",
+      "capabilities": [
+        "Fan Experience",
+        "Community Management",
+        "Artist Support",
+        "Customer Support",
+        "Knowledge Management",
+        "Moderation",
+        "Audience Research",
+        "Fan Engagement",
+        "Feedback Analysis",
+        "User Research",
+        "Accessibility"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": "radar_community_intelligence",
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "Led by radar_community_intelligence (PROPOSED; dedicated Community and Relationships agent)."
+    },
+    {
+      "id": "research-innovation",
+      "letter": "R",
+      "name": "Research, Future Technology & Innovation",
+      "capabilities": [
+        "Emerging Technology",
+        "Open-Source Intelligence",
+        "GitHub Research",
+        "AI Research",
+        "Academic Research",
+        "Technical Literature",
+        "Prototype Engineering",
+        "Proofs of Concept",
+        "Technology Evaluation",
+        "New Product Discovery",
+        "Future Systems Research"
+      ],
+      "status": "CATALOGUED",
+      "leadAgentId": null,
+      "note": "Organisational capability catalogue entry. Agents are instantiated progressively; cataloguing does not activate an agent or grant permissions.",
+      "leadReason": "No registered agent domain matches this department yet"
+    }
   ]
 }

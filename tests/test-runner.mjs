@@ -70,6 +70,12 @@
  * - github-readonly.test.mjs (M3: deterministic read-only adapter
  *   contract, server-bound grants, HMAC integrity, atomic reservation,
  *   approval ordering, and fail-closed transport/result behavior)
+ * - github-readonly-path-boundary.test.mjs (Phase 4.1: URL path
+ *   boundary — traversal in every encoding, base-URL/origin pinning,
+ *   query-parameter injection, operation-definition integrity)
+ * - master-agent.test.mjs (master-agent load contract + self-upgrade)
+ * - llm-providers.test.mjs (free-LLM catalog wiring + credential contract)
+ * - laboratory.test.mjs (isolation, task ledger, approval gate)
  */
 
 import { runAllTests as runGatewayTests } from "./v0.7-gateway.test.mjs";
@@ -87,6 +93,50 @@ import { runAllTests as runM223AuthorityHardening } from "./m2-2-3-authority-har
 import { runAllTests as runM224CompositionBoundary } from "./m2-2-4-composition-boundary.test.mjs";
 import { runAllTests as runM231BoundaryContracts } from "./m2-3-1-boundary-contracts.test.mjs";
 import { runAllTests as runM3GithubReadonly } from "./github-readonly.test.mjs";
+import { runAllTests as runM3GithubPathBoundary } from "./github-readonly-path-boundary.test.mjs";
+import { runAllTests as runMasterAgentTests } from "./master-agent.test.mjs";
+import { runAllTests as runLlmProviderTests } from "./llm-providers.test.mjs";
+import { runAllTests as runLaboratoryTests } from "./laboratory.test.mjs";
+import { runAllTests as runAgentEcosystemTests } from "./agent-ecosystem.test.mjs";
+import { runAllTests as runSkillImportTests } from "./skill-import.test.mjs";
+import { runAllTests as runIntegrationCatalogueTests } from "./integration-catalogue.test.mjs";
+import { runAllTests as runMemoryStoreTests } from "./memory-store.test.mjs";
+import { runAllTests as runAgentAdapterTests } from "./agent-adapters.test.mjs";
+import { runAllTests as runAdminStatusTests } from "./admin-status.test.mjs";
+import { runAllTests as runDurableMemoryTests } from "./memory-store-durable.test.mjs";
+import { runAllTests as runModelProviderTests } from "./model-provider.test.mjs";
+import { runAllTests as runSecureModelGatewayTests } from "./secure-model-gateway.test.mjs";
+import { runAllTests as runAdminApprovalTests } from "./admin-approvals.test.mjs";
+import { runAllTests as runBrandStudioRuntimeTests } from "./brand-studio-runtime.test.mjs";
+import { runAllTests as runSkillSyncTests } from "./skill-sync.test.mjs";
+import { runAllTests as runRadarSonicEngineTests } from "./radar-sonic-engine.test.mjs";
+import { runAllTests as runAgentLoopTests } from "./agent-loop.test.mjs";
+import { runAllTests as runTaskQueueTests } from "./task-queue.test.mjs";
+import { runAllTests as runControlCentreTests } from "./control-centre.test.mjs";
+import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
+import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
+import { runAllTests as runNotificationTests } from "./notifications.test.mjs";
+import { runAllTests as runExtensionTests } from "./extensions.test.mjs";
+import { runAllTests as runBrowserExtensionTests } from "./browser-extension.test.mjs";
+import { runAllTests as runAnalyticsTests } from "./analytics.test.mjs";
+import { runAllTests as runAcceptanceTests } from "./acceptance.test.mjs";
+import { runAllTests as runWebhookVerificationTests } from "./webhook-verification.test.mjs";
+import { runAllTests as runWebhookGatewayTests } from "./webhook-gateway.test.mjs";
+import { runAllTests as runWebhookD1Tests } from "./webhook-d1.test.mjs";
+import { runAllTests as runAgentOperationsTests } from "./agent-operations.test.mjs";
+import { runAllTests as runEventAcceptanceTests } from "./event-acceptance.test.mjs";
+import { runAllTests as runWorkerBundleTests } from "./worker-bundle.test.mjs";
+import { runAllTests as runMasterIntelligenceTests } from "./master-intelligence.test.mjs";
+import { runAllTests as runIntegrationGatewayTests } from "./integration-gateway.test.mjs";
+import { runAllTests as runProjectBindingTests } from "./project-binding.test.mjs";
+import { runAllTests as runModelRouterTests } from "./model-router.test.mjs";
+import { runAllTests as runModelReceiptTests } from "./model-receipts.test.mjs";
+import { runAllTests as runGovernancePersistenceTests } from "./governance-persistence.test.mjs";
+import { runAllTests as runExecutionArchitectureViewTests } from "./execution-architecture-view.test.mjs";
+import { runAllTests as runAgentWorkforceTests } from "./agent-workforce.test.mjs";
+import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs";
+import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
+import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 
 console.log("\n");
 console.log("╔═════════════════════════════════════════╗");
@@ -112,6 +162,50 @@ const suites = [
   { name: "▶ M2.2.4 Composition Boundary Tests (approved import graph and residual runtime threat)", run: runM224CompositionBoundary },
   { name: "▶ M2.3.1 RM-IEP/1 Boundary Contracts (schemas, sessions, NDJSON)", run: runM231BoundaryContracts },
   { name: "▶ M3 GitHub Read-Only Runtime Adapter Tests (HMAC grants + atomic reservation)", run: runM3GithubReadonly },
+  { name: "▶ Phase 4.1 GitHub Read-Only Path Boundary Tests (traversal, origin, query)", run: runM3GithubPathBoundary },
+  { name: "▶ RADAR Master Agent Tests (load contract + self-upgrade)", run: runMasterAgentTests },
+  { name: "▶ LLM Provider Registry Tests (free-LLM catalog wiring + credential contract)", run: runLlmProviderTests },
+  { name: "▶ Laboratory Tests (isolation, task ledger, approval gate)", run: runLaboratoryTests },
+  { name: "▶ Agent Ecosystem Tests (registry, lifecycle, permissions, audit)", run: runAgentEcosystemTests },
+  { name: "▶ Skill Import & Validation Tests (static import, integrity, quarantine, activation gate)", run: runSkillImportTests },
+  { name: "▶ Integration Catalogue & Adapter Registry Tests (discovery vs authorization, honesty)", run: runIntegrationCatalogueTests },
+  { name: "▶ Governed Memory Store Tests (per-agent memory policy enforcement)", run: runMemoryStoreTests },
+  { name: "▶ Agent Runtime Adapter Tests (registration, planning, permissions, audit)", run: runAgentAdapterTests },
+  { name: "▶ Admin Status Data Layer Tests (canonical state, honesty, endpoint)", run: runAdminStatusTests },
+  { name: "▶ Durable Memory Backend Tests (persistence, append-only audit, migration)", run: runDurableMemoryTests },
+  { name: "▶ Model Provider Bridge Tests (selection, fallback, structured output, no key leak)", run: runModelProviderTests },
+  { name: "▶ Secure Model Gateway Tests (staging policy, allowlists, timeout abortion, sanitized audit)", run: runSecureModelGatewayTests },
+  { name: "▶ Admin Approval Action Tests (approve, reject, authorization, audit)", run: runAdminApprovalTests },
+  { name: "▶ Brand Studio Runtime Tests (durable memory, live check, approval reason)", run: runBrandStudioRuntimeTests },
+  { name: "▶ Skill & Knowledge Synchronization Tests (discovery, hash compare, apply, rollback, stale agents)", run: runSkillSyncTests },
+  { name: "▶ RADAR Sonic Engine Project Registration & Skill Tests (project record, retrieval, provenance)", run: runRadarSonicEngineTests },
+  { name: "▶ Agent Loop State Model Tests (statuses, transitions, cycle, priorities, departments)", run: runAgentLoopTests },
+  { name: "▶ Durable Task Queue, Scheduler & Worker Tests (leases, retry, DLQ, recovery, approval gate, end-to-end)", run: runTaskQueueTests },
+  { name: "▶ Control Centre Data Layer & Endpoint Tests (organisation overview, task observatory, extensions, permissions)", run: runControlCentreTests },
+  { name: "▶ Agent Loop End-to-End Tests (10-step operating cycle, approval gate, scheduled execution)", run: runAgentLoopE2ETests },
+  { name: "▶ Multi-Agent Collaboration & Department Operations Tests (teams, independent verification, leads, work queues)", run: runCollaborationTests },
+  { name: "▶ Notification System Tests (founder communication, priorities, preferences, channels)", run: runNotificationTests },
+  { name: "▶ Extension Ecosystem Tests (lifecycle, permission review, trust boundary, no execution)", run: runExtensionTests },
+  { name: "▶ Browser Extension & Task API Tests (manifest security, message validation, build, POST /api/tasks)", run: runBrowserExtensionTests },
+  { name: "▶ Analytics & Continuous Monitoring Tests (real metrics, activity feed, idempotent notifications)", run: runAnalyticsTests },
+  { name: "▶ Practical Acceptance Scenarios (the directive's twelve acceptance scenarios, honestly reported)", run: runAcceptanceTests },
+  { name: "▶ Webhook Verification Tests (provider signatures: GitHub HMAC, generic HMAC+timestamp, Telegram, Discord Ed25519)", run: runWebhookVerificationTests },
+  { name: "▶ Webhook Gateway E2E Tests (signed event → verify → record → route → dispatch → acknowledge; replay, rejection, REVIEW)", run: runWebhookGatewayTests },
+  { name: "▶ D1 Event Gateway Tests (migration constraints, D1 adapters, existing worker on D1 queue, Worker entry handlers)", run: runWebhookD1Tests },
+  { name: "▶ Agent Operations Tests (heartbeats, system monitor thresholds, founder controls + emergency stop, Control Centre views)", run: runAgentOperationsTests },
+  { name: "▶ Event-Driven Automation Acceptance Tests (directive scenarios A1–A6: full pipeline, retry, dead-letter, lease recovery, authorization, emergency stop)", run: runEventAcceptanceTests },
+  { name: "▶ Worker Bundle Compatibility Tests (bundled registry parity, routing/adapter injection, bundled executor, gateway context flow)", run: runWorkerBundleTests },
+  { name: "▶ Master Intelligence Orchestration Tests (domain classification, intake, enqueue, approval, status)", run: runMasterIntelligenceTests },
+  { name: "▶ Integration Gateway Runtime Tests (lifecycle states, health checks, assignments, access control, revocation)", run: runIntegrationGatewayTests },
+  { name: "▶ Project Binding System Tests (registration, validation, approval workflow, isolation, access control)", run: runProjectBindingTests },
+  { name: "▶ Capability-Aware Model Router Tests (profiles, capability gating, fallback chains, credential safety)", run: runModelRouterTests },
+  { name: "▶ Model Invocation Receipts & Provider Lifecycle Tests (hash-chained receipts, lifecycle states, no secret leak)", run: runModelReceiptTests },
+  { name: "▶ Governance Persistence Tests (D1-backed integration state/assignments/audit, project bindings, real integration validation)", run: runGovernancePersistenceTests },
+  { name: "▶ Control Centre Execution Architecture View Tests (real provider lifecycle, gateway, project and receipt state)", run: runExecutionArchitectureViewTests },
+  { name: "▶ Agent Workforce Tests (Phase F — department/skill wiring, operational profiles, PROPOSED stays PROPOSED)", run: runAgentWorkforceTests },
+  { name: "▶ Continuous Operations Tests (Phase G — heartbeats, backlog/DLQ, stale tasks, idempotent health checks, incidents)", run: runContinuousOpsTests },
+  { name: "▶ Data-Metrics Tutoring Engine Tests (daily learning loop, founder-fed sources, idempotent cycles, metrics feedback)", run: runTutoringTests },
+  { name: "▶ Tutoring Fetch + Founder Source Command Tests (SSRF-guarded fetching, founder command, D1 ingestion)", run: runTutoringFetchTests },
 ];
 
 const results = [];

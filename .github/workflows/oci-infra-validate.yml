@@ -1,0 +1,34 @@
+name: OCI ARM64 Infrastructure Validation
+
+on:
+  pull_request:
+    paths:
+      - "infra/oci-arm64/**"
+      - ".github/workflows/oci-infra-validate.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "infra/oci-arm64/**"
+      - ".github/workflows/oci-infra-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/oci-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Terraform format
+        run: terraform fmt -check -recursive
+      - name: Terraform initialize (no backend)
+        run: terraform init -backend=false
+      - name: Terraform validate
+        run: terraform validate

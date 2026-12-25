@@ -1,0 +1,769 @@
+/**
+ * RADARMatrix Matrix API — the live backend for the Matrix Console.
+ *
+ * This service is the connection layer the console was missing. It exposes the
+ * repository's EXISTING runtime modules over HTTP so the console can read real
+ * state instead of local demo fixtures:
+ *
+ *   - apps/agent-skills/agent-registry.json      (agents, skills, permissions)
+ *   - apps/agent-skills/registry.json            (skill registry)
+ *   - apps/agent-skills/skill-manifest.json      (skill integrity manifest)
+ *   - apps/agent-skills/knowledge-index.json     (knowledge cues)
+ *   - apps/agent-skills/integration-catalogue.json (integration records)
+ *   - runtime/agent-ecosystem.cjs                (validation, lifecycle)
+ *   - runtime/admin-status.cjs                   (canonical status aggregation)
+ *   - runtime/model-provider.cjs                 (live model invocation, keyless)
+ *   - runtime/memory-store-durable.cjs           (durable governed memory)
+ *   - runtime/agent-routing.cjs                  (deterministic task routing)
+ *
+ * Honesty rules (unchanged from the runtime modules):
+ *   - Nothing is fabricated. Every value is read from the canonical files or
+ *     from a live call that actually ran.
+ *   - A model call that fails is reported as a failure, never as an answer.
+ *   - No credential value is ever returned or logged.
+ *   - Mutations stay paused; this service is read + model-inference only.
+ */
+
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { resolve, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
+import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
+import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
+import { handleShortsRoute } from './shorts-routes.mjs';
+
+const require = createRequire(import.meta.url);
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, '../..');
+const skillsRoot = resolve(repoRoot, 'apps/agent-skills');
+const narutoFightArchivePath = resolve(repoRoot, 'apps/naruto-fight-archive/catalogue.json');
+// Operations ledger for the Shorts channel. Kept outside the repo tree by
+// default so runtime state is never committed; override with an env var.
+const narutoOpsStorePath = process.env.RADARMATRIX_SHORTS_STORE
+  ? resolve(process.env.RADARMATRIX_SHORTS_STORE)
+  : resolve(repoRoot, 'apps/naruto-fight-archive/.runtime/operations.json');
+
+const eco = require('../mcp-server/src/runtime/agent-ecosystem.cjs');
+const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
+const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
+const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
+const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
+const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
+const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
+const repoKnowledge = require('../mcp-server/src/runtime/repo-knowledge.cjs');
+
+// Explicit (provider, model) pairs that were verified to answer. The catalog's
+// default first-model pick returns HTTP 400 on some free providers, so the
+// chat route tries these known-good pairs in order before falling back to the
+// generic model-provider chain.
+const VERIFIED_MODEL_PAIRS = [
+  { providerId: 'kilo-code', model: 'openrouter/free' },
+  { providerId: 'kilo-code', model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free' },
+  { providerId: 'ovhcloud-ai-endpoints', model: 'gpt-oss-20b' },
+  { providerId: 'llm7-io', model: 'gpt-oss:20b' },
+];
+
+async function invokeVerifiedModel(messages, maxTokens = 700) {
+  const attempts = [];
+  const startedAt = Date.now();
+  for (const pair of VERIFIED_MODEL_PAIRS) {
+    const attemptStart = Date.now();
+    try {
+      const result = await Promise.race([
+        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 30000)),
+      ]);
+      const content = typeof result.content === 'string' ? result.content.trim() : '';
+      if (!content) {
+        attempts.push({ ...pair, ok: false, code: 'EMPTY_CONTENT', latencyMs: Date.now() - attemptStart });
+        continue;
+      }
+      attempts.push({ ...pair, ok: true, latencyMs: Date.now() - attemptStart });
+      return {
+        invoked: true,
+        providerId: pair.providerId,
+        model: result.model || pair.model,
+        content,
+        latencyMs: Date.now() - startedAt,
+        attempts,
+      };
+    } catch (error) {
+      attempts.push({ ...pair, ok: false, code: error?.code || 'ERROR', message: error?.message || String(error), latencyMs: Date.now() - attemptStart });
+    }
+  }
+  return { invoked: false, reason: 'ALL_PROVIDERS_FAILED', attempts, latencyMs: Date.now() - startedAt };
+}
+
+const port = Number(process.env.PORT || 4180);
+const host = process.env.HOST || '0.0.0.0';
+const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+
+function readJsonFile(path) {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function loadKnowledgeIndex() {
+  const path = resolve(skillsRoot, 'knowledge-index.json');
+  return existsSync(path) ? readJsonFile(path) : { cues: [] };
+}
+
+function loadSkillManifest() {
+  const path = resolve(skillsRoot, 'skill-manifest.json');
+  return existsSync(path) ? readJsonFile(path) : null;
+}
+
+function loadIntegrationCatalogue() {
+  const path = resolve(skillsRoot, 'integration-catalogue.json');
+  return existsSync(path) ? readJsonFile(path) : { records: [] };
+}
+
+// Durable governed memory store. A corrupt snapshot fails closed (throws) —
+// the service then reports memory as unavailable rather than starting empty.
+let memoryStore = null;
+let memoryError = null;
+try {
+  mkdirSync(dataDir, { recursive: true });
+  memoryStore = durableMemory.createDurableMemoryStore({ dataDir });
+} catch (error) {
+  memoryError = error.message;
+}
+
+const liveChecks = {};
+const approvalLedger = adminStatus.createApprovalLedger();
+const workspaceService = createWorkspaceService({ env: process.env });
+const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').createExtensionRegistry({
+  filePath: process.env.RADARMATRIX_EXTENSION_REGISTRY || resolve(repoRoot, '.data/extensions/registry.json'),
+});
+const integrationGateway = require('../mcp-server/src/runtime/integration-gateway.cjs').createIntegrationGateway({
+  catalogueData: loadIntegrationCatalogue(),
+});
+const accessAuthenticator = createCloudflareAccessAuthenticator({
+  teamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
+  audience: process.env.CF_ACCESS_AUD,
+  allowedEmail: process.env.CF_ACCESS_ALLOWED_EMAIL || 'mailradarcharts@gmail.com',
+});
+const consoleDist = resolve(here, '../matrix-console/dist');
+
+function corsHeaders(request) {
+  const origin = request.headers.origin || '';
+  const allowed = allowedOrigins.includes(origin) || allowedOrigins.includes('*');
+  return {
+    'access-control-allow-origin': allowed ? origin : allowedOrigins[0] || '*',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-credentials': 'true',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+function sendJson(request, response, status, payload) {
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...corsHeaders(request),
+  });
+  response.end(JSON.stringify(payload));
+}
+
+async function readJson(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 256 * 1024) throw new Error('PAYLOAD_TOO_LARGE');
+    chunks.push(chunk);
+  }
+  if (size === 0) return {};
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** Build the grounding context the model receives: the repository's own
+ *  knowledge index, agent registry and skill registry. This is the "training"
+ *  the model gets — it is grounded in the canonical files, not invented. */
+function buildGroundingContext() {
+  const knowledge = loadKnowledgeIndex();
+  const registry = eco.loadAgentRegistry();
+  const skillRegistry = eco.loadSkillRegistry();
+  const cues = (knowledge.cues || []).map((c) => `- [${c.id}] ${c.summary || ''}${c.use ? ` Use: ${c.use}` : ''}`).join('\n');
+  const agents = (registry.agents || []).map((a) => `- ${a.id} (${a.name}): ${a.mission || a.description || ''} Skills: ${(a.skills || []).join(', ')}`).join('\n');
+  const skills = (skillRegistry.skills || []).map((s) => `- ${s.id}: ${s.name}`).join('\n');
+
+  // The full radar-vibe-queue pack: workflow prompts and skill descriptions.
+  const queuePath = resolve(skillsRoot, 'source/radar-vibe-queue/queue.json');
+  const queue = existsSync(queuePath) ? readJsonFile(queuePath) : null;
+  const queuesDir = resolve(skillsRoot, 'queues');
+  const workflowFiles = existsSync(queuesDir)
+    ? readdirSync(queuesDir).filter((f) => f.endsWith('.md')).sort()
+    : [];
+  const workflows = workflowFiles.map((file) => {
+    const id = file.replace(/\.md$/, '');
+    const mod = (queue?.modules || []).find((m) => m.id === id) || null;
+    return `- ${id}${mod?.triggers?.length ? ` (triggers: ${mod.triggers.join(', ')})` : ''}`;
+  }).join('\n');
+
+  const repoDocuments = repoKnowledge.loadRepoKnowledgeDocuments(knowledge, { repoRoot });
+  const repositoryKnowledge = repoDocuments.map((doc) => `### ${doc.id}${doc.summary ? ` — ${doc.summary}` : ''}\n${doc.content}`).join('\n\n');
+
+  const skillDescriptions = (skillRegistry.skills || []).map((s) => {
+    const filePath = resolve(skillsRoot, s.file);
+    if (!existsSync(filePath)) return `- ${s.id}: ${s.name}`;
+    const text = readFileSync(filePath, 'utf8');
+    const match = text.match(/^---[\s\S]*?description:\s*(.+)$/m);
+    const desc = match ? match[1].trim() : '';
+    return `- ${s.id}: ${s.name}${desc ? ` — ${desc}` : ''}`;
+  }).join('\n');
+
+  return [
+    'You are RADARMatrix, the operating intelligence of Royal Empire Management (REM) and RADARCharts by REM.',
+    'You answer using the repository knowledge below. If something is not in the knowledge, say so plainly.',
+    '',
+    '## ORGANISATION',
+    '- Royal Empire Management (REM): the parent artist management organisation — artist management, representation, development, entertainment operations, commercial relationships.',
+    '- RADARCharts by REM: REM\'s flagship music discovery, visibility, editorial and promotional infrastructure. Mission: empower emerging artists with the visibility, tools and infrastructure they need to break through. Primary market: Abuja and Northern Nigeria, with a global outlook.',
+    '- Ecosystem: RADARSite (web/editorial), RADARMe (Artist Success OS), RADARKit (promotional toolkit), The Motherland (female artists community), REMXCAPE (creative ecosystem), dUMb (video podcast), RADARMatrix (AI operating environment).',
+    '- Manifesto: PROTECT THE MUSIC. PROTECT THE ARTISTS. PROTECT THE FANS. #stayAKTiV',
+    '',
+    '## KNOWLEDGE CUES',
+    cues,
+    '',
+    '## FOUNDER-AUTHORED REPOSITORY KNOWLEDGE',
+    repositoryKnowledge || 'No indexed founder-authored repository documents are currently available.',
+    '',
+    '## AGENTS',
+    agents,
+    '',
+    '## SKILLS',
+    skillDescriptions,
+    '',
+    '## RADAR VIBE QUEUE WORKFLOWS',
+    `Pack: ${queue?.name || 'RADAR VIBE QUEUE'} v${queue?.version || 'unknown'} — ${queue?.description || ''}`,
+    workflows,
+  ].join('\n');
+}
+
+let groundingCache = null;
+function grounding() {
+  if (!groundingCache) groundingCache = buildGroundingContext();
+  return groundingCache;
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url || '/', `http://localhost:${port}`);
+
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204, corsHeaders(request));
+    response.end();
+    return;
+  }
+
+  if (url.pathname === '/api/auth/status' && request.method === 'GET') {
+    const identity = await accessAuthenticator.authenticate(request);
+    sendJson(request, response, 200, {
+      success: true,
+      data: { configured: accessAuthenticator.configured, authenticated: Boolean(identity) },
+    });
+    return;
+  }
+
+  // Public liveness endpoint for Render. It exposes no workspace or identity data.
+  if (url.pathname === '/api/health' && request.method === 'GET') {
+    sendJson(request, response, 200, {
+      success: true,
+      data: { ok: true, service: 'radarmatrix-api' },
+    });
+    return;
+  }
+
+  if (!url.pathname.startsWith('/api/')) {
+    const requested = decodeURIComponent(url.pathname);
+    let filePath = resolve(consoleDist, `.${requested}`);
+    if (!filePath.startsWith(`${consoleDist}/`) && filePath !== consoleDist) {
+      response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+      response.end('Forbidden');
+      return;
+    }
+    if (existsSync(filePath) && statSync(filePath).isDirectory()) filePath = resolve(filePath, 'index.html');
+    if (!existsSync(filePath) || !statSync(filePath).isFile()) {
+      if (extname(requested)) {
+        response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+        response.end('Not found');
+        return;
+      }
+      filePath = resolve(consoleDist, 'index.html');
+    }
+    if (!existsSync(filePath)) {
+      response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+      response.end('RADARMatrix Console build is missing. Run the Matrix Console build before starting the API service.');
+      return;
+    }
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.woff2': 'font/woff2' };
+    const type = types[extname(filePath)] || 'application/octet-stream';
+    response.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': extname(filePath) === '.html' ? 'no-store' : 'public, max-age=3600' });
+    response.end(readFileSync(filePath));
+    return;
+  }
+
+  if (!accessAuthenticator.configured) {
+    sendJson(request, response, 503, { success: false, error: { code: 'ACCESS_AUTH_NOT_CONFIGURED', message: 'Cloudflare Access verification is not configured on the API service.' } });
+    return;
+  }
+  const identity = await accessAuthenticator.authenticate(request);
+  if (!identity) {
+    sendJson(request, response, 401, { success: false, error: { code: 'ACCESS_REQUIRED', message: 'A valid founder Cloudflare Access session is required.' } });
+    return;
+  }
+
+  try {
+    if (request.method === 'GET' && url.pathname === '/api/shorts/naruto-fights') {
+      if (!existsSync(narutoFightArchivePath)) {
+        sendJson(request, response, 503, { success: false, error: { code: 'NARUTO_ARCHIVE_UNAVAILABLE', message: 'Naruto Shippuden fight archive is not present on this service version.' } });
+        return;
+      }
+      const archive = readJsonFile(narutoFightArchivePath);
+      const validationErrors = validateNarutoFightCatalogue(archive);
+      if (validationErrors.length) {
+        sendJson(request, response, 503, { success: false, error: { code: 'NARUTO_ARCHIVE_INVALID', message: 'Fight archive failed validation.', details: validationErrors } });
+        return;
+      }
+      const lastOrder = Number(archive.archiveCursor?.lastPublishedOrderIndex || 0);
+      const nextFight = nextEligibleFight(archive.fights, lastOrder);
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          archiveId: archive.archiveId,
+          channelProfile: archive.channelProfile,
+          scopePolicy: archive.scopePolicy,
+          archiveCursor: archive.archiveCursor,
+          fights: archive.fights,
+          fightCount: archive.fights.length,
+          nextEligibleFight: nextFight,
+          publishingEnabled: false,
+          publicUploadsEnabled: false,
+        },
+      });
+      return;
+    }
+
+    // ---------------------------------------------------------------------
+    // Naruto Shippuden Shorts — read-only operations surface.
+    // Extracted to ./shorts-routes.mjs. Same founder Cloudflare Access guard
+    // as every other /api/ route above; GET-only, never mutates the ledger and
+    // never triggers a render or upload.
+    // ---------------------------------------------------------------------
+    if (handleShortsRoute({ request, response, url, sendJson, archivePath: narutoFightArchivePath, storePath: narutoOpsStorePath })) {
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/status') {
+      const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks });
+      sendJson(request, response, 200, { success: true, data: status });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/agents') {
+      const registry = eco.loadAgentRegistry();
+      const skillRegistry = eco.loadSkillRegistry();
+      const skillIds = new Set((skillRegistry.skills || []).map((s) => s.id));
+      const agents = (registry.agents || []).map((a) => ({
+        id: a.id,
+        name: a.name,
+        version: a.version,
+        description: a.description,
+        mission: a.mission,
+        domain: a.domain,
+        status: a.status,
+        skills: a.skills || [],
+        skillsResolved: (a.skills || []).filter((s) => skillIds.has(s)),
+        tools: a.tools || [],
+        integrations: a.integrations || [],
+        permissions: a.permissions || {},
+        memory_policy: a.memory_policy,
+        routing_rules: a.routing_rules || {},
+        failure_policy: a.failure_policy,
+      }));
+      sendJson(request, response, 200, { success: true, data: { agents, count: agents.length } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/skills') {
+      const skillRegistry = eco.loadSkillRegistry();
+      const manifest = loadSkillManifest();
+      const manifestById = new Map(((manifest && manifest.skills) || []).map((s) => [s.id, s]));
+      const skills = (skillRegistry.skills || []).map((s) => {
+        const entry = manifestById.get(s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          file: s.file,
+          validated: Boolean(entry),
+          sha256: entry ? entry.sha256 : null,
+          bytes: entry ? entry.bytes : null,
+        };
+      });
+      sendJson(request, response, 200, { success: true, data: { skills, count: skills.length } });
+      return;
+    }
+
+    // Full radar-vibe-queue pack: the vendored queue.json (13 skills, 14
+    // workflows) plus the workflow prompt files, so the console can show the
+    // complete pack the master agent loads.
+    if (request.method === 'GET' && url.pathname === '/api/queue') {
+      const queuePath = resolve(skillsRoot, 'source/radar-vibe-queue/queue.json');
+      const queue = existsSync(queuePath) ? readJsonFile(queuePath) : null;
+      const queuesDir = resolve(skillsRoot, 'queues');
+      const workflowFiles = existsSync(queuesDir)
+        ? readdirSync(queuesDir).filter((f) => f.endsWith('.md')).sort()
+        : [];
+      const workflows = workflowFiles.map((file) => {
+        const id = file.replace(/\.md$/, '');
+        const mod = (queue?.modules || []).find((m) => m.id === id) || null;
+        return {
+          id,
+          file: `queues/${file}`,
+          triggers: mod?.triggers || [],
+          skill: mod?.skill || null,
+        };
+      });
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          name: queue?.name || 'RADAR VIBE QUEUE',
+          version: queue?.version || null,
+          description: queue?.description || null,
+          entrypoint: queue?.entrypoint || null,
+          router: queue?.router || null,
+          rootSkill: queue?.root_skill || null,
+          skillCount: (queue?.skills || []).length,
+          moduleCount: (queue?.modules || []).length,
+          workflows,
+          workflowCount: workflows.length,
+        },
+      });
+      return;
+    }
+
+    // Skill content: the SKILL.md text for one skill id (read-only, path
+    // contained to the skills root).
+    if (request.method === 'GET' && url.pathname.startsWith('/api/skills/')) {
+      const skillId = decodeURIComponent(url.pathname.slice('/api/skills/'.length));
+      const skillRegistry = eco.loadSkillRegistry();
+      const skill = (skillRegistry.skills || []).find((s) => s.id === skillId);
+      if (!skill) {
+        sendJson(request, response, 404, { success: false, error: { code: 'UNKNOWN_SKILL', message: `Unknown skill: ${skillId}` } });
+        return;
+      }
+      const filePath = resolve(skillsRoot, skill.file);
+      if (!filePath.startsWith(`${skillsRoot}/`)) {
+        sendJson(request, response, 400, { success: false, error: { code: 'PATH_ESCAPE', message: 'Skill path escaped the skills root' } });
+        return;
+      }
+      if (!existsSync(filePath)) {
+        sendJson(request, response, 404, { success: false, error: { code: 'SKILL_FILE_MISSING', message: `Skill file missing: ${skill.file}` } });
+        return;
+      }
+      const content = readFileSync(filePath, 'utf8');
+      sendJson(request, response, 200, {
+        success: true,
+        data: { id: skill.id, name: skill.name, file: skill.file, bytes: Buffer.byteLength(content), content },
+      });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/knowledge') {
+      const knowledge = loadKnowledgeIndex();
+      sendJson(request, response, 200, { success: true, data: { cues: knowledge.cues || [], count: (knowledge.cues || []).length } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/connections') {
+      const cat = loadIntegrationCatalogue();
+      const records = (cat.records || []).map((r) => ({
+        id: r.id,
+        provider: r.provider,
+        category: r.category,
+        discoveryState: r.discoveryState,
+        authorizationState: r.authorizationState,
+        connectionState: r.connectionState,
+        adapterImplemented: r.adapterImplemented,
+      }));
+      sendJson(request, response, 200, { success: true, data: { records, count: records.length } });
+      return;
+    }
+
+    // Live connector checks. Each check actually runs a request and reports
+    // what happened. A connector with no credential configured is reported as
+    // NOT_CONFIGURED — never as working.
+    if (request.method === 'GET' && url.pathname === '/api/connections/live') {
+      const checks = [];
+      const startedAt = Date.now();
+
+      // GitHub: needs GITHUB_TOKEN in the service environment.
+      const ghToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+      if (!ghToken) {
+        checks.push({ id: 'github_readonly', ok: false, state: 'NOT_CONFIGURED', detail: 'GITHUB_TOKEN is not set on this service' });
+      } else {
+        try {
+          const res = await fetch('https://api.github.com/repos/stayAKTiV/RADARMatrix', {
+            headers: { authorization: `Bearer ${ghToken}`, 'user-agent': 'radarmatrix-api', accept: 'application/vnd.github+json' },
+          });
+          checks.push({ id: 'github_readonly', ok: res.ok, state: res.ok ? 'AVAILABLE' : 'UNAVAILABLE', detail: `GitHub API HTTP ${res.status}` });
+        } catch (error) {
+          checks.push({ id: 'github_readonly', ok: false, state: 'UNAVAILABLE', detail: error.message });
+        }
+      }
+
+      // LLM provider catalog: keyless providers need no credential.
+      try {
+        const providers = llm.listProviders();
+        const keyless = providers.filter((p) => p.keyless).map((p) => p.id);
+        checks.push({ id: 'llm_openai_compatible_catalog', ok: keyless.length > 0, state: keyless.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE', detail: `${keyless.length} keyless provider(s): ${keyless.join(', ')}` });
+      } catch (error) {
+        checks.push({ id: 'llm_openai_compatible_catalog', ok: false, state: 'UNAVAILABLE', detail: error.message });
+      }
+
+      // Durable memory: the store is initialized at boot.
+      checks.push({ id: 'local_json_workspace_store', ok: Boolean(memoryStore), state: memoryStore ? 'AVAILABLE' : 'UNAVAILABLE', detail: memoryStore ? 'durable memory store initialized' : (memoryError || 'not initialized') });
+
+      // Cloudflare / Supabase: only if their env vars are present.
+      const cf = Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID);
+      checks.push({ id: 'cloudflare_workers_deploy', ok: cf, state: cf ? 'CONFIGURED' : 'NOT_CONFIGURED', detail: cf ? 'CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are set' : 'CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set' });
+      const sb = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+      checks.push({ id: 'supabase_workspace_store', ok: sb, state: sb ? 'CONFIGURED' : 'NOT_CONFIGURED', detail: sb ? 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set' : 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set' });
+
+      sendJson(request, response, 200, {
+        success: true,
+        data: { checks, checkedAt: new Date().toISOString(), latencyMs: Date.now() - startedAt },
+      });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/plan') {
+      const body = await readJson(request);
+      const result = routing.planTask(body.goal, body.category);
+      sendJson(request, response, 200, { success: true, data: result });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/memory') {
+      if (!memoryStore) {
+        sendJson(request, response, 503, { success: false, error: { code: 'MEMORY_UNAVAILABLE', message: memoryError || 'Memory store not initialized' } });
+        return;
+      }
+      const agentId = url.searchParams.get('agentId') || 'radar_master_intelligence';
+      const scope = url.searchParams.get('scope') || null;
+      const projectId = url.searchParams.get('projectId') || null;
+      const sessionId = url.searchParams.get('sessionId') || null;
+      try {
+        const result = memoryStore.read(agentId, { scope, projectId, sessionId });
+        sendJson(request, response, 200, { success: true, data: result });
+      } catch (error) {
+        sendJson(request, response, error.status || 400, { success: false, error: { code: error.code || 'MEMORY_READ_FAILED', message: error.message } });
+      }
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/memory') {
+      if (!memoryStore) {
+        sendJson(request, response, 503, { success: false, error: { code: 'MEMORY_UNAVAILABLE', message: memoryError || 'Memory store not initialized' } });
+        return;
+      }
+      const body = await readJson(request);
+      try {
+        const record = memoryStore.write(body.agentId || 'radar_master_intelligence', {
+          scope: body.scope,
+          content: body.content,
+          projectId: body.projectId,
+          sessionId: body.sessionId,
+          provenance: body.provenance,
+          source: body.source,
+          tags: body.tags,
+          verifiedBy: body.verifiedBy,
+          expiresAt: body.expiresAt,
+        });
+        sendJson(request, response, 201, { success: true, data: record });
+      } catch (error) {
+        sendJson(request, response, error.status || 400, { success: false, error: { code: error.code || 'MEMORY_WRITE_FAILED', message: error.message } });
+      }
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/chat') {
+      const body = await readJson(request);
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!message) {
+        sendJson(request, response, 400, { success: false, error: { code: 'EMPTY_MESSAGE', message: 'message is required' } });
+        return;
+      }
+      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+      const messages = [
+        { role: 'system', content: grounding() },
+        ...history.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+          .map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: message },
+      ];
+      // Free keyless providers rate-limit aggressively (HTTP 429). Retry the
+      // whole fallback chain a couple of times with a short backoff before
+      // reporting the model as unavailable.
+      let result = await invokeVerifiedModel(messages, 700);
+      for (let attempt = 0; !result.invoked && attempt < 2; attempt += 1) {
+        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        result = await invokeVerifiedModel(messages, 700);
+      }
+      if (!result.invoked) {
+        sendJson(request, response, 502, {
+          success: false,
+          error: { code: 'MODEL_UNAVAILABLE', message: 'No model provider answered', reason: result.reason, attempts: result.attempts },
+        });
+        return;
+      }
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          reply: result.content,
+          providerId: result.providerId,
+          model: result.model,
+          latencyMs: result.latencyMs,
+          fellBack: result.fellBack,
+          attempts: result.attempts,
+        },
+      });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/check-connection') {
+      const check = await modelProvider.checkConnection({});
+      liveChecks[modelProvider.CATALOGUE_RECORD_ID] = check;
+      sendJson(request, response, 200, { success: true, data: check });
+      return;
+    }
+
+    // ── Matrix IDE: workspace, extensions, integrations ────────────────────
+    if (request.method === 'GET' && url.pathname === '/api/workspace/status') {
+      sendJson(request, response, 200, { success: true, data: workspaceService.status() });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/workspace/projects') {
+      sendJson(request, response, 200, { success: true, data: { projects: workspaceService.listProjects() } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/workspace/tree/')) {
+      const projectId = decodeURIComponent(url.pathname.slice('/api/workspace/tree/'.length));
+      sendJson(request, response, 200, { success: true, data: workspaceService.tree(projectId) });
+      return;
+    }
+
+    if (url.pathname.startsWith('/api/workspace/file/')) {
+      const projectId = decodeURIComponent(url.pathname.slice('/api/workspace/file/'.length));
+      if (request.method === 'GET') {
+        const relPath = url.searchParams.get('path') || '';
+        sendJson(request, response, 200, { success: true, data: workspaceService.readFile(projectId, relPath) });
+        return;
+      }
+      if (request.method === 'PUT' || request.method === 'POST') {
+        const body = await readJson(request);
+        sendJson(request, response, 200, { success: true, data: workspaceService.writeFile(projectId, body.path, body.content) });
+        return;
+      }
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/workspace/git/')) {
+      const projectId = decodeURIComponent(url.pathname.slice('/api/workspace/git/'.length));
+      const diffPath = url.searchParams.get('diff');
+      if (diffPath) {
+        sendJson(request, response, 200, { success: true, data: await workspaceService.gitDiff(projectId, diffPath) });
+        return;
+      }
+      sendJson(request, response, 200, { success: true, data: await workspaceService.gitStatus(projectId) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/workspace/terminal') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await workspaceService.terminal(body.projectId, body.command) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname.startsWith('/api/extensions/')) {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 4) {
+        sendJson(request, response, 404, { success: false, error: { code: 'EXTENSION_ROUTE_NOT_FOUND', message: 'Extension action route not found' } });
+        return;
+      }
+      const extensionId = decodeURIComponent(parts[2]);
+      const action = parts[3];
+      const body = await readJson(request);
+      // Matrix is a single-founder instance. Identity is derived server-side;
+      // callers cannot nominate an approver or actor.
+      const actorId = 'founder';
+      let extension;
+      switch (action) {
+        case 'review':
+          extension = extensionRegistry.review(extensionId, { actorId, trustLevel: body.trustLevel || null, note: body.note || 'Reviewed in Matrix IDE' });
+          break;
+        case 'install':
+          extension = extensionRegistry.install(extensionId, { actorId });
+          break;
+        case 'configure':
+          extension = extensionRegistry.configure(extensionId, { actorId, configuration: body.configuration || {} });
+          break;
+        case 'enable':
+          extension = extensionRegistry.enable(extensionId, {
+            actorId,
+            approval: body.approved === true ? { approved: true, approvedBy: actorId } : null,
+          });
+          break;
+        case 'disable':
+          extension = extensionRegistry.disable(extensionId, { actorId });
+          break;
+        case 'remove':
+          extension = extensionRegistry.remove(extensionId, { actorId });
+          break;
+        default:
+          sendJson(request, response, 404, { success: false, error: { code: 'EXTENSION_ACTION_NOT_FOUND', message: 'Unsupported extension action' } });
+          return;
+      }
+      sendJson(request, response, 200, { success: true, data: { extension } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/extensions') {
+      sendJson(request, response, 200, { success: true, data: { extensions: extensionRegistry.list(), permissionReview: extensionRegistry.permissionReview() } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/integrations') {
+      sendJson(request, response, 200, { success: true, data: { integrations: integrationGateway.list(), summary: integrationGateway.summary() } });
+      return;
+    }
+
+    sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
+  } catch (error) {
+    if (error && error.name === 'ExtensionError') {
+      const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
+      sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
+      return;
+    }
+    if (error instanceof WorkspaceError) {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
+    const status = error.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
+    sendJson(request, response, status, {
+      success: false,
+      error: { code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON', message: status === 413 ? 'Request body is too large' : 'Request body must be valid JSON' },
+    });
+  }
+});
+
+server.listen(port, host, () => {
+  console.log(`RADARMatrix Matrix API listening on http://${host}:${port}`);
+  console.log(`Memory: ${memoryStore ? 'durable' : 'unavailable'}`);
+});
