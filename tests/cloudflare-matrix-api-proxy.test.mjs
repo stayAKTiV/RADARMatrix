@@ -15,7 +15,8 @@ try {
   const response = await proxy.fetch(new Request('https://matrix.radarcharts.net/api/agents?active=true', {
     headers: {
       'cf-access-jwt-assertion': 'signed-access-jwt',
-      cookie: 'CF_Authorization=reusable-session-token; preference=dark',
+      cookie: 'radarmatrix_admin_session=signed-session-cookie; preference=dark',
+      authorization: 'Bearer rdrm_live_test-secret',
       origin: 'https://matrix.radarcharts.net',
     },
   }));
@@ -23,7 +24,8 @@ try {
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(forwarded.request.url, 'https://radarmatrix-api.onrender.com/api/agents?active=true');
   assert.equal(forwarded.request.headers.get('cf-access-jwt-assertion'), 'signed-access-jwt');
-  assert.equal(forwarded.request.headers.get('cookie'), null);
+  assert.equal(forwarded.request.headers.get('cookie'), 'radarmatrix_admin_session=signed-session-cookie; preference=dark');
+  assert.equal(forwarded.request.headers.get('authorization'), 'Bearer rdrm_live_test-secret');
   assert.equal(forwarded.request.headers.get('x-forwarded-host'), 'matrix.radarcharts.net');
 
   const notApi = await proxy.fetch(new Request('https://matrix.radarcharts.net/private'));
