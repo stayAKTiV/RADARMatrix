@@ -275,7 +275,13 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === '/api/auth/login' && request.method === 'POST') {
-    const body = await readJson(request);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch {
+      sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'Login request must contain valid JSON.' } });
+      return;
+    }
     const ip = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
     const result = await founderAuthenticator.login(body.passcode, ip);
     if (!result.ok) {
