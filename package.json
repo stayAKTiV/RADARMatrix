@@ -6,6 +6,11 @@
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
     "test": "node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs && node tests/browser-session-control.test.mjs",
+    "test": "node tests/test-runner.mjs && npm run test:os-scaffold",
+    "test:os-scaffold": "bash os/radar-os/tests/manifest.test.sh && bash os/radar-os/tests/distribution.test.sh && bash os/radar-os/tests/image-validation.test.sh && bash os/radar-os/tests/qemu-validation.test.sh && bash os/radar-os/tests/build-live.test.sh && bash os/radar-os/tests/harness-fail-closed.test.sh",
+    "test:harness": "bash os/radar-os/tests/harness-fail-closed.test.sh",
+    "test:gateway": "node tests/v0.7-gateway.test.mjs",
+    "test": "node --test tests/naruto-fight-archive.test.mjs && node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs && node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs",
     "test:gateway": "RADARMATRIX_RUNTIME_MODE=test node tests/v0.7-gateway.test.mjs",
     "test:contract": "node tests/v0.8-chatgpt-contract.test.mjs",
     "test:agents": "RADARMATRIX_RUNTIME_MODE=test node tests/agent-routing.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/brand-gateway-routing.test.mjs",
@@ -31,6 +36,8 @@
     "deploy:matrix-console:wrangler": "bash scripts/deploy-matrix-console-wrangler.sh",
     "test:security": "RADARMATRIX_RUNTIME_MODE=test node tests/gateway-integration-security.test.mjs",
     "check:authority-boundary": "node scripts/check-authority-boundary.mjs",
+    "test:m2-3-1": "node tests/m2-3-1-boundary-contracts.test.mjs",
+    "typecheck:matrix-console": "npm --prefix apps/matrix-console run typecheck"
     "upgrade-agent": "node scripts/upgrade-master-agent.mjs",
     "verify-agent": "node scripts/upgrade-master-agent.mjs --verify",
     "manifest:agent": "node scripts/rebuild-skill-manifest.mjs",
@@ -51,7 +58,10 @@
     "tutor:run": "node scripts/run-data-metrics-tutor.mjs",
     "founder:sources": "node scripts/founder-feed-sources.mjs",
     "test:tutoring-fetch": "RADARMATRIX_RUNTIME_MODE=test node tests/tutoring-fetch.test.mjs",
-    "start:matrix": "node apps/matrix-api/server.mjs"
+    "start:matrix": "node apps/matrix-api/server.mjs",
+    "test:naruto-fight-archive": "node --test tests/naruto-fight-archive.test.mjs",
+    "test:naruto-shorts": "node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs",
+    "test:naruto-render": "RADARMATRIX_ALLOW_VIDEO_ENCODE=1 node --test tests/naruto-shorts-render.test.mjs"
   },
   "keywords": [
     "radarmatrix",

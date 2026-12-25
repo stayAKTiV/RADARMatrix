@@ -26,4 +26,37 @@ const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
 for (const endpoint of ['/api/health', '/api/agents', '/api/skills', '/api/knowledge', '/api/connections', '/api/chat']) {
   if (!apiSource.includes(endpoint)) throw new Error(`missing API client endpoint: ${endpoint}`);
 }
-console.log('matrix console smoke passed: build artifacts, routes, screens, live API, 3D neural fibres and electrical lightning markers present');
+// Naruto Shippuden Shorts operational dashboard: the panel must exist, be wired
+// into the console, read the read-only ops routes, and never trigger a render
+// or an upload from the UI.
+const shortsSource = readFileSync(join(root, 'src', 'ShortsDashboard.tsx'), 'utf8');
+for (const marker of [
+  'export function ShortsDashboard',
+  'api.shortsOps()',
+  'api.shortsPublishes()',
+  'api.shortsAnalytics()',
+  'YouTube connection',
+  'Connected channel',
+  'Current fight',
+  'Story arc',
+  'Fight-scene queue',
+  'Next fight to process',
+  'Clips awaiting review',
+  'Published Shorts',
+  'Failed jobs',
+  'PUBLISHED TODAY',
+  'Analytics',
+  'Publishing history',
+]) {
+  if (!shortsSource.includes(marker)) throw new Error(`missing Shorts dashboard marker: ${marker}`);
+}
+if (!source.includes("from './ShortsDashboard'")) throw new Error('ShortsDashboard is not imported by App.tsx');
+if (!source.includes('<ShortsDashboard')) throw new Error('ShortsDashboard is not rendered by App.tsx');
+for (const endpoint of ['/api/shorts/ops', '/api/shorts/publishes', '/api/shorts/analytics']) {
+  if (!apiSource.includes(endpoint)) throw new Error(`missing Shorts API client endpoint: ${endpoint}`);
+}
+// The dashboard is read-only: it must not call any mutating endpoint.
+for (const forbidden of ['uploadVideo', 'renderShort', 'publishClip', 'POST', 'DELETE']) {
+  if (shortsSource.includes(forbidden)) throw new Error(`Shorts dashboard must stay read-only, found: ${forbidden}`);
+}
+console.log('matrix console smoke passed: build artifacts, routes, screens, live API, 3D neural fibres, electrical lightning and Shorts dashboard markers present');

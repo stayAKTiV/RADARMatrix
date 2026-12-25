@@ -6,6 +6,7 @@ import { neuralNodeLayout } from './components/neural-core/NeuralNodeRegistry';
 import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry';
 import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
+import { ShortsDashboard } from './ShortsDashboard';
 import { api } from './api';
 import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
@@ -27,6 +28,7 @@ const nav: { id: Screen; label: string; group: string }[] = [
   { id: 'skills', label: 'Skills Library', group: 'Workspace' },
   { id: 'knowledge', label: 'Knowledge Centre', group: 'Workspace' },
   { id: 'tasks', label: 'Task Centre', group: 'Workspace' },
+  { id: 'shorts', label: 'Naruto Shorts', group: 'Workspace' },
   { id: 'ide', label: 'Matrix IDE', group: 'Workspace' },
   { id: 'connections', label: 'Connections', group: 'System' },
   { id: 'operator', label: 'Operator Screen', group: 'Future surfaces' },
@@ -50,7 +52,7 @@ function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: str
 function screenFromLocation(): Screen | null {
   const queryScreen = new URLSearchParams(window.location.search).get('screen');
   if (queryScreen === 'halo') return 'halo';
-  const segment = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
+  const segment = window.location.pathname.replace(/^\/+|\.+$/g, '').split('/')[0];
   return (nav.some((item) => item.id === segment) ? segment : null) as Screen | null;
 }
 
@@ -193,6 +195,8 @@ function App() {
           return <Overview go={(next) => navigate(next)} live={live} />;
         case 'tasks':
           return <Tasks filter={taskFilter} setFilter={setTaskFilter} />;
+        case 'shorts':
+          return <ShortsDashboard />;
         case 'ide':
           return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDEWorkspace embedded onExit={() => navigate('chat')} /></Suspense>;
         default:
@@ -280,6 +284,7 @@ function App() {
       {activeScreen === 'skills' && <><QueuePack queue={live.queue} /><Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Live skill registry with manifest integrity from apps/agent-skills/registry.json." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} /></>}
       {activeScreen === 'knowledge' && <Knowledge cues={live.cues} />}
       {activeScreen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
+      {activeScreen === 'shorts' && <ShortsDashboard />}
       {activeScreen === 'connections' && <Connections records={live.connections} health={live.health} liveChecks={live.liveChecks} />}
       {activeScreen && future[activeScreen] && <FutureScreen {...future[activeScreen]} />}
     </NeuralModulePanel>}
