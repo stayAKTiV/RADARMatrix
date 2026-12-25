@@ -82,6 +82,7 @@ import { recordFailure, getFailureCount, getFailures, resetFailures } from "./ha
 import { runAllTests as runGatewayTests } from "./v0.7-gateway.test.mjs";
 import { runAllTests as runContractTests } from "./v0.8-chatgpt-contract.test.mjs";
 import { runAllTests as runAgentRoutingTests } from "./agent-routing.test.mjs";
+import { runAllTests as runAgentModelWorkerTests } from "./agent-model-worker.test.mjs";
 import { runAllTests as runBrandGatewayRoutingTests } from "./brand-gateway-routing.test.mjs";
 import { runAllTests as runBrowserBridgeTests } from "./browser-bridge.test.mjs";
 import { runAllTests as runGatewayIntegrationTests } from "./gateway-integration-security.test.mjs";
@@ -171,6 +172,7 @@ const suites = [
   { name: "MCP Gateway Tests (v0.7 foundation)", run: runGatewayTests },
   { name: "▶ ChatGPT Contract Tests (v0.8 foundation)", run: runContractTests },
   { name: "▶ RADAR Agent Routing Tests", run: runAgentRoutingTests },
+  { name: "▶ Model-backed Agent Worker Tests", run: runAgentModelWorkerTests },
   { name: "▶ Brand Gateway Routing Tests", run: runBrandGatewayRoutingTests },
   { name: "▶ Browser Bridge Contract Tests", run: runBrowserBridgeTests },
   { name: "▶ Gateway Integration Security Tests (M1a — real implementation)", run: runGatewayIntegrationTests },
