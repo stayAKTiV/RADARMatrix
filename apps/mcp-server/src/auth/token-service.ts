@@ -46,6 +46,7 @@ import {
   createPublicKey,
   randomUUID,
 } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 export interface GatewayTokenClaims {
   sub: string;
@@ -56,6 +57,7 @@ export interface GatewayTokenClaims {
   nbf?: number;
   jti: string;
   token_use?: "access" | "service";
+  scope?: string;
 }
 
 /**
@@ -327,6 +329,10 @@ export function verifyGatewayToken(
     }
   }
 
+  if (c.scope !== undefined) {
+    if (typeof c.scope !== "string" || c.scope.trim() === "") return null;
+  }
+
   if (options.isDenied && options.isDenied(c.jti)) {
     return null;
   }
@@ -354,6 +360,30 @@ export function createTokenDenylist(): {
     },
     size(): number {
       return denied.size;
+    },
+  };
+}
+
+export function createFileTokenDenylist(
+  filePath: string | undefined,
+): { has(jti: string): boolean } {
+  if (!filePath) {
+    return { has: () => false };
+  }
+  return {
+    has(jti: string): boolean {
+      if (typeof jti !== "string" || jti.length === 0) return false;
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(filePath, "utf8"));
+        if (!parsed || typeof parsed !== "object") return true;
+        const revoked = (parsed as { revokedAccessTokens?: unknown }).revokedAccessTokens;
+        if (!Array.isArray(revoked) || revoked.some((value) => typeof value !== "string")) {
+          return true;
+        }
+        return revoked.includes(jti);
+      } catch {
+        return true;
+      }
     },
   };
 }

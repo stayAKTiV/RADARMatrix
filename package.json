@@ -5,7 +5,7 @@
   "type": "module",
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
-    "test": "node --test tests/naruto-fight-archive.test.mjs && node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs && node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs && npm run test:os-scaffold && node tests/browser-session-control.test.mjs",
+    "test": "node --test tests/naruto-fight-archive.test.mjs && node --test tests/naruto-shorts-pipeline.test.mjs && node --test tests/naruto-shorts-routes.test.mjs && node --test tests/naruto-shorts-channel-identity.test.mjs && node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs && npm run test:os-scaffold && node tests/browser-session-control.test.mjs && node --test tests/oauth-server.test.mjs tests/mcp-server.test.mjs tests/mcp-production.test.mjs",
     "test:os-scaffold": "bash os/radar-os/tests/manifest.test.sh && bash os/radar-os/tests/distribution.test.sh && bash os/radar-os/tests/image-validation.test.sh && bash os/radar-os/tests/qemu-validation.test.sh && bash os/radar-os/tests/build-live.test.sh && bash os/radar-os/tests/harness-fail-closed.test.sh",
     "test:harness": "bash os/radar-os/tests/harness-fail-closed.test.sh",
     "test:gateway": "RADARMATRIX_RUNTIME_MODE=test node tests/v0.7-gateway.test.mjs",
@@ -70,7 +70,9 @@
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
   "engines": {
     "node": ">=22.18"
   }

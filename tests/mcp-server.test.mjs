@@ -1,252 +1,142 @@
-/**
- * Tests for the RADARMatrix MCP Server (mcp-server.ts)
- *
- * Tests the MCP protocol implementation:
- * - initialize handshake
- * - tools/list discovery
- * - tools/call execution
- * - Authentication challenges
- * - Error handling
- */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { test } from "node:test";
-import assert from "node:assert";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { generateEd25519KeyPair } from "../apps/mcp-server/src/auth/token-service.ts";
 
-// Set test mode before importing
 process.env.RADARMATRIX_RUNTIME_MODE = "test";
+process.env.RADARMATRIX_WORKSPACE_ID = "w_dev";
 
-// Mock HTTP request
-function createMockReq(method, headers = {}, body = "") {
-  const chunks = [];
-  if (body) chunks.push(Buffer.from(body));
+const { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } = await import("../apps/mcp-server/src/mcp-server.ts");
+const { authorize } = await import("../apps/mcp-server/src/mcp-gateway.ts");
 
-  return {
-    method,
-    headers,
-    [Symbol.asyncIterator]: async function* () {
-      for (const chunk of chunks) yield chunk;
-    },
-  };
+let server;
+let baseUrl;
+let oauthDirectory;
+
+before(async () => {
+  server = createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.pathname === "/mcp") return handleMCPRequest(req, res);
+    if (url.pathname === "/mcp/health") return handleMCPHealth(res);
+    if (url.pathname === "/.well-known/oauth-protected-resource") return handleProtectedResourceMetadata(req, res);
+    if (url.pathname === "/.well-known/oauth-authorization-server") return handleAuthorizationServerMetadata(req, res);
+    res.writeHead(404);
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  oauthDirectory = mkdtempSync(join(tmpdir(), "radarmatrix-mcp-oauth-"));
+  const keys = generateEd25519KeyPair();
+  const membershipFile = join(oauthDirectory, "membership.json");
+  writeFileSync(membershipFile, JSON.stringify({
+    admin_123: [{ workspace: "w_dev", role: "admin" }],
+  }));
+  process.env.RADARMATRIX_OAUTH_ISSUER = `${baseUrl}/oauth`;
+  process.env.RADARMATRIX_MCP_RESOURCE_URL = `${baseUrl}/mcp`;
+  process.env.RADARMATRIX_AUDIENCE = "radarmatrix-test";
+  process.env.RADARMATRIX_AUTH_PRIVATE_KEY = keys.privateKeyPem;
+  process.env.RADARMATRIX_AUTH_PUBLIC_KEY = keys.publicKeyPem;
+  process.env.RADARMATRIX_MEMBERSHIP_FILE = membershipFile;
+  process.env.RADARMATRIX_OAUTH_STORE_FILE = join(oauthDirectory, "oauth-store.json");
+  process.env.RADARMATRIX_OAUTH_CLIENTS = JSON.stringify([{
+    client_id: "test-client",
+    client_name: "Test Client",
+    redirect_uris: ["http://127.0.0.1/callback"],
+    agent_id: "admin_123",
+    workspace_id: "w_dev",
+    scopes: ["radar.read", "radar.write"],
+  }]);
+});
+
+after(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
+  if (oauthDirectory) rmSync(oauthDirectory, { recursive: true, force: true });
+});
+
+async function makeClient() {
+  const client = new Client({ name: "radarmatrix-test-client", version: "1.0.0" }, { capabilities: {} });
+  const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+    requestInit: { headers: { "x-caller-id": "admin_123", "x-workspace-id": "w_dev" } },
+  });
+  await client.connect(transport);
+  return { client, transport };
 }
 
-function createMockRes() {
-  return {
-    _statusCode: 0,
-    _headers: {},
-    _body: "",
-    setHeader(name, value) {
-      this._headers[name] = value;
-    },
-    writeHead(status, headers) {
-      this._statusCode = status;
-      if (headers) Object.assign(this._headers, headers);
-    },
-    end(data) {
-      if (data) this._body = data;
-    },
-  };
-}
-
-test("MCP GET /mcp returns server info", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-  const req = createMockReq("GET");
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.name, "radarmatrix");
-  assert.strictEqual(body.protocolVersion, "2024-11-05");
-  assert.strictEqual(body.transport, "streamable-http");
-});
-
-test("MCP initialize handshake", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-  const req = createMockReq(
-    "POST",
-    {
-      "x-caller-id": "test-user",
-      "x-workspace-id": "w_test",
-      "content-type": "application/json",
-    },
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: {
-        protocolVersion: "2024-11-05",
-        capabilities: {},
-        clientInfo: { name: "test-client", version: "1.0.0" },
-      },
-    }),
-  );
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.jsonrpc, "2.0");
-  assert.strictEqual(body.id, 1);
-  assert.ok(body.result);
-  assert.strictEqual(body.result.protocolVersion, "2024-11-05");
-  assert.strictEqual(body.result.serverInfo.name, "radarmatrix");
-});
-
-test("MCP tools/list returns tool catalogue", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-  const req = createMockReq(
-    "POST",
-    {
-      "x-caller-id": "test-user",
-      "x-workspace-id": "w_test",
-      "content-type": "application/json",
-    },
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 2,
-      method: "tools/list",
-    }),
-  );
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.jsonrpc, "2.0");
-  assert.strictEqual(body.id, 2);
-  assert.ok(body.result.tools);
-  assert.ok(Array.isArray(body.result.tools));
-  assert.ok(body.result.tools.length > 0);
-
-  // Verify known tools exist
-  const toolNames = body.result.tools.map((t) => t.name);
-  assert.ok(toolNames.includes("radar.search"));
-  assert.ok(toolNames.includes("radar.list_agents"));
-});
-
-test("MCP tools/call executes a tool", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-  const req = createMockReq(
-    "POST",
-    {
-      "x-caller-id": "test-user",
-      "x-workspace-id": "w_test",
-      "content-type": "application/json",
-    },
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 3,
-      method: "tools/call",
-      params: {
-        name: "radar.list_agents",
-        arguments: { category: "all" },
-      },
-    }),
-  );
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.jsonrpc, "2.0");
-  assert.strictEqual(body.id, 3);
-  assert.ok(body.result);
-  assert.ok(body.result.content);
-  assert.ok(Array.isArray(body.result.content));
-});
-
-test("MCP rejects unauthenticated requests in fail_closed mode", async () => {
-  // Save and override mode
-  const originalMode = process.env.RADARMATRIX_RUNTIME_MODE;
-  process.env.RADARMATRIX_RUNTIME_MODE = "fail_closed";
-
+test("official MCP client initializes, discovers tools, and calls a tool", async () => {
+  const { client, transport } = await makeClient();
   try {
-    const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-    const req = createMockReq(
-      "POST",
-      { "content-type": "application/json" },
-      JSON.stringify({
-        jsonrpc: "2.0",
-        id: 4,
-        method: "tools/list",
-      }),
-    );
-    const res = createMockRes();
-
-    await handleMCPRequest(req, res);
-
-    assert.strictEqual(res._statusCode, 401);
-    const body = JSON.parse(res._body);
-    assert.strictEqual(body.error.code, -32001);
+    assert.ok(transport.sessionId, "server should issue an MCP session ID");
+    const tools = await client.listTools();
+    const names = tools.tools.map((tool) => tool.name);
+    assert.ok(names.includes("radar.search"));
+    assert.ok(names.includes("radar.list_agents"));
+    const result = await client.callTool({ name: "radar.list_agents", arguments: { workspace_id: "w_dev", category: "auto" } });
+    assert.ok(Array.isArray(result.content));
+    assert.notEqual(result.isError, true);
   } finally {
-    process.env.RADARMATRIX_RUNTIME_MODE = originalMode;
+    await client.close();
+    await transport.close();
   }
 });
 
-test("MCP rejects invalid JSON", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
-
-  const req = createMockReq(
-    "POST",
-    {
-      "x-caller-id": "test-user",
-      "x-workspace-id": "w_test",
-      "content-type": "application/json",
-    },
-    "not valid json",
-  );
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 400);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.error.code, -32700);
+test("unauthenticated production requests receive a Bearer challenge", async () => {
+  const previousMode = process.env.RADARMATRIX_RUNTIME_MODE;
+  process.env.RADARMATRIX_RUNTIME_MODE = "production";
+  try {
+    const response = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get("www-authenticate") || "", /Bearer/);
+    assert.match(response.headers.get("www-authenticate") || "", /oauth-protected-resource/);
+  } finally {
+    process.env.RADARMATRIX_RUNTIME_MODE = previousMode;
+  }
 });
 
-test("MCP rejects unknown method", async () => {
-  const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
+test("protected resource and authorization server metadata are discoverable", async () => {
+  const resourceResponse = await fetch(`${baseUrl}/.well-known/oauth-protected-resource`);
+  assert.equal(resourceResponse.status, 200);
+  const resource = await resourceResponse.json();
+  assert.equal(resource.resource, `${baseUrl}/mcp`);
+  assert.deepEqual(resource.authorization_servers, [`${baseUrl}/oauth`]);
 
-  const req = createMockReq(
-    "POST",
-    {
-      "x-caller-id": "test-user",
-      "x-workspace-id": "w_test",
-      "content-type": "application/json",
-    },
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 5,
-      method: "unknown/method",
-    }),
-  );
-  const res = createMockRes();
-
-  await handleMCPRequest(req, res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.error.code, -32601);
+  const authorizationResponse = await fetch(`${baseUrl}/.well-known/oauth-authorization-server`);
+  assert.equal(authorizationResponse.status, 200);
+  const authorization = await authorizationResponse.json();
+  assert.ok(authorization.issuer);
+  assert.equal(authorization.issuer, `${baseUrl}/oauth`);
+  assert.equal(authorization.token_endpoint, `${baseUrl}/oauth/token`);
+  assert.deepEqual(authorization.code_challenge_methods_supported, ["S256"]);
 });
 
-test("MCP health endpoint returns status", async () => {
-  const { handleMCPHealth } = await import("../apps/mcp-server/src/mcp-server.ts");
+test("OAuth scopes are enforced in addition to workspace roles", () => {
+  const principal = {
+    caller_id: "admin_123",
+    caller_roles: ["admin"],
+    workspace_id: "w_dev",
+    tool: "radar.remember",
+    params: { workspace_id: "w_dev" },
+  };
+  assert.equal(authorize({ ...principal, caller_scopes: ["radar.read"] }), false);
+  assert.equal(authorize({ ...principal, caller_scopes: ["radar.write"] }), true);
+  assert.equal(authorize({ ...principal, tool: "radar.search", caller_scopes: ["radar.read"] }), true);
+  assert.equal(authorize({ ...principal, tool: "radar.search", caller_scopes: ["radar.write"] }), false);
+});
 
-  const res = createMockRes();
-  handleMCPHealth(res);
-
-  assert.strictEqual(res._statusCode, 200);
-  const body = JSON.parse(res._body);
-  assert.strictEqual(body.success, true);
-  assert.strictEqual(body.data.service, "radarmatrix-mcp");
-  assert.strictEqual(body.data.status, "ok");
+test("MCP health reports the actual runtime mode", async () => {
+  const response = await fetch(`${baseUrl}/mcp/health`);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(body.data.service, "radarmatrix-mcp");
+  assert.equal(body.data.runtimeMode, "test");
 });

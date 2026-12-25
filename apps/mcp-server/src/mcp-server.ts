@@ -1,221 +1,236 @@
-/**
- * RADARMatrix MCP Server — Production MCP Protocol Implementation
- *
- * Implements the Model Context Protocol over Streamable HTTP.
- * Supports: initialize, tools/list, tools/call, notifications.
- *
- * Security: Integrates with the existing RADARMatrix gateway
- * for authentication, authorization, workspace isolation, and audit.
- */
-
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
+
 import { TOOL_REGISTRY } from "./chatgpt-app-contract.ts";
-import { handleRequest as gatewayHandleRequest } from "./mcp-gateway.ts";
+import {
+  authenticate as gatewayAuthenticate,
+  handleRequest as gatewayHandleRequest,
+  validateWorkspaceIsolation,
+} from "./mcp-gateway.ts";
+import { oauthConfigFromEnv } from "./auth/oauth-server.ts";
+import { createRateLimiter } from "./auth/rate-limit.ts";
 
-// ---------------------------------------------------------------------------
-// MCP Protocol Constants
-// ---------------------------------------------------------------------------
-
-const PROTOCOL_VERSION = "2024-11-05";
 const SERVER_INFO = { name: "radarmatrix", version: "0.9.0" };
+const MAX_SESSIONS = 128;
+const SESSION_TTL_MS = 30 * 60 * 1000;
 
-// ---------------------------------------------------------------------------
-// JSON-RPC Types
-// ---------------------------------------------------------------------------
-
-interface JSONRPCRequest {
-  jsonrpc: "2.0";
-  id: string | number | null;
-  method: string;
-  params?: Record<string, unknown>;
+interface Session {
+  server: Server;
+  transport: StreamableHTTPServerTransport;
+  identity: RequestIdentity;
+  lastActive: number;
 }
 
-interface JSONRPCResponse {
-  jsonrpc: "2.0";
-  id: string | number | null;
-  result?: unknown;
-  error?: { code: number; message: string; data?: unknown };
+interface RequestIdentity {
+  caller_id: string;
+  workspace_id: string;
+  roles: string[];
+  scopes: string[];
+  token: string;
 }
 
-// ---------------------------------------------------------------------------
-// Tool Conversion
-// ---------------------------------------------------------------------------
+const sessions = new Map<string, Session>();
+const mcpRateLimiter = createRateLimiter({ maxRequests: 120, windowMs: 60_000 });
+
+function requestRateLimitKey(req: IncomingMessage): string {
+  const forwarded = process.env.RADARMATRIX_TRUST_PROXY === "true"
+    ? req.headers["x-forwarded-for"]
+    : undefined;
+  const address = typeof forwarded === "string"
+    ? forwarded.split(",", 1)[0].trim()
+    : req.socket.remoteAddress;
+  return address || "unknown";
+}
+
+function runtimeMode(): string {
+  return process.env.RADARMATRIX_RUNTIME_MODE || "fail_closed";
+}
+
+function publicBaseUrl(req: IncomingMessage): string {
+  const configured = process.env.RADARMATRIX_PUBLIC_URL;
+  if (configured) return configured.replace(/\/$/, "");
+  const host = req.headers.host;
+  if (!host || !/^[a-z0-9.:-]+$/i.test(host)) return "http://localhost";
+  const protocol = req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+  return `${protocol}://${host}`;
+}
+
+function corsOrigin(req: IncomingMessage): string {
+  const origins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || "*")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+  if (!origin || origins.includes("*") || origins.includes(origin)) return origin || "*";
+  return origins[0] || "*";
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    ...headers,
+  });
+  res.end(JSON.stringify(body));
+}
+
+function sendRpcError(res: ServerResponse, status: number, code: number, message: string, headers: Record<string, string> = {}): void {
+  sendJson(res, status, { jsonrpc: "2.0", id: null, error: { code, message } }, headers);
+}
+
+function workspaceFromRequest(req: IncomingMessage): string {
+  const header = req.headers["x-workspace-id"];
+  if (typeof header === "string" && header.trim()) return header.trim();
+  if (process.env.RADARMATRIX_WORKSPACE_ID) return process.env.RADARMATRIX_WORKSPACE_ID;
+  return runtimeMode() === "production" ? "" : "w_dev";
+}
+
+function bearerToken(req: IncomingMessage): string {
+  const authorization = req.headers.authorization;
+  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return "";
+  return authorization.slice(7).trim();
+}
+
+function authenticateRequest(req: IncomingMessage): RequestIdentity | null {
+  const mode = runtimeMode();
+  const workspaceId = workspaceFromRequest(req);
+  const token = bearerToken(req);
+  const callerHeader = req.headers["x-caller-id"];
+  const callerId = mode === "development" || mode === "test"
+    ? (typeof callerHeader === "string" && callerHeader.trim() ? callerHeader.trim() : "admin_123")
+    : "";
+
+  const authenticated = gatewayAuthenticate({
+    tool: "radar.get_context",
+    params: { workspace_id: workspaceId },
+    context: {
+      caller_id: callerId,
+      workspace_id: workspaceId,
+      token,
+      request_id: randomUUID(),
+      timestamp: new Date().toISOString(),
+    },
+  });
+  if (!authenticated) return null;
+
+  const isolationRequest = {
+    ...authenticated,
+    caller_roles: authenticated.caller_roles,
+  };
+  if (!validateWorkspaceIsolation(isolationRequest)) return null;
+
+  return {
+    caller_id: authenticated.caller_id,
+    workspace_id: authenticated.workspace_id,
+    roles: authenticated.caller_roles,
+    scopes: authenticated.caller_scopes || [],
+    token,
+  };
+}
+
+function authInfo(identity: RequestIdentity): AuthInfo {
+  return {
+    token: identity.token || "development-fixture",
+    clientId: identity.caller_id,
+    scopes: identity.scopes,
+    extra: { workspace_id: identity.workspace_id },
+  };
+}
 
 function listTools() {
   return Object.values(TOOL_REGISTRY).map((tool) => ({
     name: tool.name,
     description: tool.description,
     inputSchema: {
-      type: "object",
+      type: "object" as const,
       properties: tool.input_schema.properties || {},
       required: tool.input_schema.required || [],
     },
   }));
 }
 
-// ---------------------------------------------------------------------------
-// Context Extraction
-// ---------------------------------------------------------------------------
-
-interface RequestContext {
-  caller_id: string;
-  workspace_id: string;
-  roles: string[];
-  token?: string;
-}
-
-function extractContext(req: IncomingMessage): RequestContext | null {
-  const mode = process.env.RADARMATRIX_RUNTIME_MODE;
-
-  // Development/test: fixture identities from headers
-  if (mode === "development" || mode === "test") {
-    return {
-      caller_id: (req.headers["x-caller-id"] as string) || "dev-admin",
-      workspace_id: (req.headers["x-workspace-id"] as string) || "w_dev",
-      roles: ["admin"],
-    };
-  }
-
-  // Production: require Bearer token (full JWT validation TODO)
-  if (mode === "production") {
-    const auth = req.headers.authorization;
-    if (!auth?.startsWith("Bearer ")) return null;
-    // TODO: Validate JWT, extract subject/roles from membership
-    // For now, fail closed — production auth requires M3 implementation
-    return null;
-  }
-
-  // fail_closed or unknown: deny everything
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Tool Execution
-// ---------------------------------------------------------------------------
-
-async function callTool(
-  name: string,
-  args: Record<string, unknown>,
-  ctx: RequestContext,
-): Promise<{ content: Array<{ type: "text"; text: string }>; isError?: boolean }> {
-  const gatewayRequest = {
-    tool: name,
-    params: args,
-    context: {
-      caller_id: ctx.caller_id,
-      workspace_id: ctx.workspace_id,
-      request_id: `mcp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      timestamp: new Date().toISOString(),
-      token: ctx.token,
-    },
-  };
-
-  const response = gatewayHandleRequest(gatewayRequest);
-
-  if (response.success && response.data) {
-    return {
-      content: [{ type: "text", text: JSON.stringify(response.data, null, 2) }],
-    };
-  }
-
-  const err = response.error;
-  return {
-    content: [
-      {
-        type: "text",
-        text: err ? `${err.code}: ${err.message}` : "Unknown error",
+function createServer(identity: RequestIdentity): Server {
+  const server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: listTools() }));
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const name = request.params.name;
+    const args = request.params.arguments || {};
+    if (!TOOL_REGISTRY[name]) {
+      return {
+        content: [{ type: "text" as const, text: `Unknown tool: ${name}` }],
+        isError: true,
+      };
+    }
+    const response = gatewayHandleRequest({
+      tool: name,
+      params: args,
+      context: {
+        caller_id: identity.caller_id,
+        workspace_id: identity.workspace_id,
+        request_id: randomUUID(),
+        timestamp: new Date().toISOString(),
+        token: identity.token,
       },
-    ],
-    isError: true,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// MCP Method Handlers
-// ---------------------------------------------------------------------------
-
-async function handleInitialize(): Promise<unknown> {
-  return {
-    protocolVersion: PROTOCOL_VERSION,
-    capabilities: { tools: {} },
-    serverInfo: SERVER_INFO,
-  };
-}
-
-async function handleToolsList(): Promise<unknown> {
-  return { tools: listTools() };
-}
-
-async function handleToolsCall(
-  params: Record<string, unknown>,
-  ctx: RequestContext,
-): Promise<unknown> {
-  const name = params.name as string;
-  const args = (params.arguments as Record<string, unknown>) || {};
-
-  if (!name || !TOOL_REGISTRY[name]) {
+    });
+    if (response.success && response.data) {
+      return { content: [{ type: "text" as const, text: JSON.stringify(response.data, null, 2) }] };
+    }
+    const error = response.error;
     return {
-      content: [{ type: "text", text: `Unknown tool: ${name}` }],
+      content: [{ type: "text" as const, text: error ? `${error.code}: ${error.message}` : "Tool execution failed" }],
       isError: true,
     };
-  }
-
-  return callTool(name, args, ctx);
-}
-
-// ---------------------------------------------------------------------------
-// Main Request Handler
-// ---------------------------------------------------------------------------
-
-function sendJSONRPC(
-  res: ServerResponse,
-  id: string | number | null,
-  result?: unknown,
-  error?: { code: number; message: string },
-): void {
-  const response: JSONRPCResponse = { jsonrpc: "2.0", id };
-  if (error) {
-    response.error = error;
-  } else {
-    response.result = result;
-  }
-
-  res.writeHead(200, {
-    "Content-Type": "application/json",
-    "Cache-Control": "no-cache",
   });
-  res.end(JSON.stringify(response));
+  return server;
 }
 
-function sendError(
-  res: ServerResponse,
-  status: number,
-  code: number,
-  message: string,
-): void {
-  res.writeHead(status, { "Content-Type": "application/json" });
-  res.end(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      error: { code, message },
-    }),
-  );
+function pruneSessions(now = Date.now()): void {
+  for (const [id, session] of sessions) {
+    if (now - session.lastActive > SESSION_TTL_MS) {
+      sessions.delete(id);
+      void session.transport.close().catch(() => undefined);
+      void session.server.close().catch(() => undefined);
+    }
+  }
 }
 
-/**
- * Handle an MCP request at /mcp.
- * Supports POST (JSON-RPC) and GET (health/info).
- */
-export async function handleMCPRequest(
-  req: IncomingMessage,
-  res: ServerResponse,
-): Promise<void> {
-  // CORS headers
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+function isInitializeBody(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const message = body as { method?: unknown };
+  return message.method === "initialize";
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > 1_048_576) throw new Error("PAYLOAD_TOO_LARGE");
+    chunks.push(buffer);
+  }
+  if (size === 0) return undefined;
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+export async function handleMCPRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  res.setHeader("access-control-allow-origin", corsOrigin(req));
+  res.setHeader("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("access-control-allow-headers", "content-type, authorization, mcp-session-id, mcp-protocol-version, x-workspace-id, x-caller-id");
+  res.setHeader("access-control-expose-headers", "mcp-session-id, www-authenticate");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -223,111 +238,150 @@ export async function handleMCPRequest(
     return;
   }
 
-  if (req.method === "GET") {
-    // MCP info endpoint
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        name: SERVER_INFO.name,
-        version: SERVER_INFO.version,
-        protocolVersion: PROTOCOL_VERSION,
-        transport: "streamable-http",
-        capabilities: ["tools"],
-      }),
-    );
+  const rateLimit = mcpRateLimiter.consume(requestRateLimitKey(req));
+  if (!rateLimit.allowed) {
+    sendRpcError(res, 429, -32000, "Rate limit exceeded", { "retry-after": String(rateLimit.retryAfterSeconds) });
     return;
   }
 
-  if (req.method !== "POST") {
-    sendError(res, 405, -32600, "Method not allowed");
+  const identity = authenticateRequest(req);
+  if (!identity) {
+    sendRpcError(res, 401, -32001, "Unauthorized: a valid access token and workspace membership are required", {
+      "www-authenticate": `Bearer resource_metadata="${publicBaseUrl(req)}/.well-known/oauth-protected-resource"`,
+    });
+    return;
+  }
+  if (req.method !== "POST" && req.method !== "DELETE" && req.method !== "GET") {
+    sendRpcError(res, 405, -32600, "Method not allowed", { allow: "GET, POST, DELETE" });
     return;
   }
 
-  // Extract authentication context
-  const ctx = extractContext(req);
-  if (!ctx) {
-    sendError(res, 401, -32001, "Unauthorized: authentication required");
-    return;
-  }
-
-  // Read and parse body
-  let body = "";
-  for await (const chunk of req) {
-    body += chunk;
-    if (body.length > 1_000_000) {
-      sendError(res, 413, -32600, "Request too large");
+  pruneSessions();
+  const sessionIdHeader = req.headers["mcp-session-id"];
+  const sessionId = typeof sessionIdHeader === "string" ? sessionIdHeader : "";
+  let body: unknown;
+  if (req.method === "POST") {
+    try {
+      body = await readBody(req);
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message === "PAYLOAD_TOO_LARGE";
+      sendRpcError(res, tooLarge ? 413 : 400, tooLarge ? -32600 : -32700, tooLarge ? "Request body is too large" : "Invalid JSON");
       return;
     }
   }
 
-  let message: JSONRPCRequest;
   try {
-    message = JSON.parse(body);
-  } catch {
-    sendError(res, 400, -32700, "Parse error: invalid JSON");
-    return;
-  }
-
-  if (message.jsonrpc !== "2.0" || typeof message.method !== "string") {
-    sendError(res, 400, -32600, "Invalid Request");
-    return;
-  }
-
-  const id = message.id ?? null;
-
-  try {
-    switch (message.method) {
-      case "initialize":
-        sendJSONRPC(res, id, await handleInitialize());
-        break;
-
-      case "tools/list":
-        sendJSONRPC(res, id, await handleToolsList());
-        break;
-
-      case "tools/call":
-        sendJSONRPC(res, id, await handleToolsCall(message.params || {}, ctx));
-        break;
-
-      case "notifications/initialized":
-        // Notification — no response needed
-        res.writeHead(202);
-        res.end();
-        break;
-
-      case "ping":
-        sendJSONRPC(res, id, {});
-        break;
-
-      default:
-        sendJSONRPC(res, id, undefined, {
-          code: -32601,
-          message: `Method not found: ${message.method}`,
-        });
+    if (req.method === "DELETE") {
+      const session = sessionId ? sessions.get(sessionId) : undefined;
+      if (!session) {
+        sendRpcError(res, 404, -32001, "Session not found");
+        return;
+      }
+      if (session.identity.caller_id !== identity.caller_id || session.identity.workspace_id !== identity.workspace_id) {
+        sendRpcError(res, 403, -32003, "Forbidden: session identity mismatch");
+        return;
+      }
+      sessions.delete(sessionId);
+      await session.transport.close();
+      await session.server.close();
+      res.writeHead(200);
+      res.end();
+      return;
     }
+
+    let session = sessionId ? sessions.get(sessionId) : undefined;
+    if (session && (session.identity.caller_id !== identity.caller_id || session.identity.workspace_id !== identity.workspace_id)) {
+      sendRpcError(res, 403, -32003, "Forbidden: session identity mismatch");
+      return;
+    }
+    if (session) session.lastActive = Date.now();
+    if (!session && !sessionId && isInitializeBody(body)) {
+      if (sessions.size >= MAX_SESSIONS) {
+        sendRpcError(res, 503, -32000, "Too many active MCP sessions");
+        return;
+      }
+      const server = createServer(identity);
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        enableJsonResponse: true,
+        maxRequestBodySize: 1_048_576,
+        onsessioninitialized: (id) => {
+          sessions.set(id, { server, transport, identity, lastActive: Date.now() });
+        },
+      });
+      transport.onclose = () => {
+        if (transport.sessionId) sessions.delete(transport.sessionId);
+      };
+      await server.connect(transport);
+      (req as IncomingMessage & { auth?: AuthInfo }).auth = authInfo(identity);
+      await transport.handleRequest(req, res, body);
+      res.on("close", () => {
+        if (!transport.sessionId) {
+          void transport.close().catch(() => undefined);
+          void server.close().catch(() => undefined);
+        }
+      });
+      return;
+    }
+    if (!session) {
+      sendRpcError(res, sessionId ? 404 : 400, -32001, sessionId ? "Session not found" : "A valid MCP session is required");
+      return;
+    }
+    (req as IncomingMessage & { auth?: AuthInfo }).auth = authInfo(identity);
+    await session.transport.handleRequest(req, res, body);
   } catch (error) {
-    sendJSONRPC(res, id, undefined, {
-      code: -32603,
-      message: error instanceof Error ? error.message : "Internal error",
-    });
+    if (!res.headersSent) {
+      sendRpcError(res, 500, -32603, "Internal server error");
+    } else {
+      res.end();
+    }
   }
 }
 
-/**
- * MCP health check endpoint at /mcp/health.
- */
 export function handleMCPHealth(res: ServerResponse): void {
-  res.writeHead(200, { "Content-Type": "application/json" });
-  res.end(
-    JSON.stringify({
-      success: true,
-      data: {
-        status: "ok",
-        service: "radarmatrix-mcp",
-        version: SERVER_INFO.version,
-        protocolVersion: PROTOCOL_VERSION,
-        runtimeMode: process.env.RADARMATRIX_RUNTIME_MODE || "fail_closed",
-      },
-    }),
-  );
+  sendJson(res, 200, {
+    success: true,
+    data: {
+      status: "ok",
+      service: "radarmatrix-mcp",
+      version: SERVER_INFO.version,
+      transport: "streamable-http",
+      runtimeMode: runtimeMode(),
+      activeSessions: sessions.size,
+    },
+  });
+}
+
+export function handleProtectedResourceMetadata(_req: IncomingMessage, res: ServerResponse): void {
+  const config = oauthConfigFromEnv(process.env);
+  if (!config) {
+    sendJson(res, 503, { error: "authorization_server_not_configured" });
+    return;
+  }
+  sendJson(res, 200, {
+    resource: config.resource,
+    authorization_servers: [config.issuer],
+    scopes_supported: [...new Set(config.clients.flatMap((client) => client.scopes))],
+    bearer_methods_supported: ["header"],
+    resource_name: "RADARMatrix MCP",
+  });
+}
+
+export function handleAuthorizationServerMetadata(_req: IncomingMessage, res: ServerResponse): void {
+  const config = oauthConfigFromEnv(process.env);
+  if (!config) {
+    sendJson(res, 503, { error: "authorization_server_not_configured" });
+    return;
+  }
+  sendJson(res, 200, {
+    issuer: config.issuer,
+    authorization_endpoint: `${config.issuer}/authorize`,
+    token_endpoint: `${config.issuer}/token`,
+    revocation_endpoint: `${config.issuer}/revoke`,
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    code_challenge_methods_supported: ["S256"],
+    token_endpoint_auth_methods_supported: ["none"],
+    scopes_supported: [...new Set(config.clients.flatMap((client) => client.scopes))],
+  });
 }
