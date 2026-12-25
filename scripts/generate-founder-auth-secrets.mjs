@@ -18,7 +18,7 @@ if (!passcode || passcode.length < 12) {
   process.exit(1);
 }
 
-const apiKey = `rdrm_live_${randomBytes(32).toString('base64url')}`;
+const apiKey = `remRADARbyREMsince2019_${randomBytes(32).toString('base64url')}`;
 const output = {
   RADARMATRIX_ADMIN_PASSCODE_HASH: await hashAdminPasscode(passcode),
   RADARMATRIX_SESSION_SECRET: randomBytes(48).toString('base64url'),
