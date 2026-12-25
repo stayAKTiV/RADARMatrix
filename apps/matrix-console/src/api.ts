@@ -139,6 +139,112 @@ export interface ApiLiveCheck {
 
 export interface ApiAuthStatus { configured: boolean; authenticated: boolean }
 
+/** One entry in the chronological Naruto fight queue. */
+export interface ApiShortsQueueEntry {
+  id: string;
+  canonicalOrderIndex: number;
+  episodeStart: number;
+  episodeEnd: number;
+  arc: string;
+  fightLabel: string;
+  canonClassification: string;
+  verificationStatus: string;
+  rightsStatus: string;
+  state: string;
+  attempts: number;
+  blockReason: string | null;
+  publishedVideoId: string | null;
+}
+
+/** GET /api/shorts/ops — the operational dashboard payload. */
+export interface ApiShortsOps {
+  channel: {
+    id: string;
+    series: string;
+    status: string;
+    timezone: string;
+    publishingEnabled: boolean;
+    publicUploadsEnabled: boolean;
+  };
+  youtube: {
+    connectionStatus: string;
+    channelId: string | null;
+    channelTitle: string | null;
+    channelUrl: string | null;
+    handle: string | null;
+    subscribers: number | null;
+    publicVideos: number | null;
+    totalViews: number | null;
+    identityVerified: boolean;
+    identityVerifiedAt: string | null;
+    identityVerifiedBy: string | null;
+    identitySource: string | null;
+    uploadScopeVerified: boolean;
+    scopesVerified: boolean;
+    scopes: string[] | null;
+    scopesVerifiedAt: string | null;
+  };
+  schedule: { timezone: string; slots: string[]; dailyTarget: number; dailyMaximum: number };
+  today: { lagosDate: string; lagosTime: string; publishedToday: number };
+  current: {
+    fightId: string;
+    episode: number;
+    arc: string;
+    fightLabel: string;
+    caption: string;
+    canonClassification: string;
+    verificationStatus: string;
+    rightsStatus: string;
+  } | null;
+  queue: {
+    total: number;
+    ready: number;
+    published: number;
+    blocked: number;
+    awaitingApproval: number;
+    next: ApiShortsQueueEntry | null;
+    blocker: ApiShortsQueueEntry | null;
+    entries: ApiShortsQueueEntry[];
+  };
+  rights: { posture: Record<string, number>; clearedCount: number; total: number };
+  ledger: {
+    cursor: { lastPublishedOrderIndex: number; lastPublishedFightId?: string | null };
+    counters: Record<string, number>;
+    jobCounts: Record<string, number>;
+    publishedCount: number;
+    failedCount: number;
+    awaitingApproval: number;
+    updatedAt: string | null;
+  };
+}
+
+export interface ApiShortsPublish {
+  fightId: string;
+  status: string;
+  videoId?: string;
+  url?: string;
+  privacyStatus?: string;
+  uploadStatus?: string;
+  localDate?: string;
+  slot?: string;
+  publishedAt?: string;
+  error?: string;
+}
+
+export interface ApiShortsPublishes {
+  count: number;
+  published: number;
+  failed: number;
+  publishes: ApiShortsPublish[];
+}
+
+export interface ApiShortsAnalytics {
+  collected: boolean;
+  videoCount: number;
+  totals: { views: number; likes: number; comments: number; shares: number };
+  videos: { videoId: string; latest: { metrics?: Record<string, number> } | null; samples: number }[];
+}
+
 export const api = {
   authStatus: () => request<ApiAuthStatus>('/api/auth/status'),
   health: () => request<ApiHealth>('/api/health'),
@@ -153,4 +259,7 @@ export const api = {
     request<ApiChatReply>('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) }),
   plan: (goal: string) => request<ApiPlan>('/api/plan', { method: 'POST', body: JSON.stringify({ goal }) }),
   memory: (agentId: string) => request<{ records: unknown[] }>(`/api/memory?agentId=${encodeURIComponent(agentId)}`),
+  shortsOps: () => request<ApiShortsOps>('/api/shorts/ops'),
+  shortsPublishes: () => request<ApiShortsPublishes>('/api/shorts/publishes'),
+  shortsAnalytics: () => request<ApiShortsAnalytics>('/api/shorts/analytics'),
 };

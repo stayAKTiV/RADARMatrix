@@ -14,6 +14,7 @@ export type NeuralScreenId =
   | 'skills'
   | 'knowledge'
   | 'tasks'
+  | 'shorts'
   | 'connections'
   | 'operator'
   | 'ide'
@@ -74,6 +75,13 @@ export const neuralNodeLayout: Record<NeuralScreenId, NeuralNodeLayout> = {
     y: 85,
     route: '/tasks',
     description: 'Planning, approval and execution states',
+    availability: 'implemented',
+  },
+  shorts: {
+    x: 50,
+    y: 72,
+    route: '/shorts',
+    description: 'Naruto Shippuden Shorts: fight queue, rights posture and publishing state',
     availability: 'implemented',
   },
   ide: {
