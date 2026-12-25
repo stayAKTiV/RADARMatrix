@@ -147,8 +147,8 @@ async function runTapped(run) {
   const originalError = console.error;
   const tap = (original) => (...args) => {
     const line = args.map((value) => typeof value === "string" ? value : String(value)).join(" ");
-    if (/^\\s*✓\\s/.test(line)) passes += 1;
-    if (/^\\s*✗\\s/.test(line)) {
+    if (/^\s*✓\s/.test(line)) passes += 1;
+    if (/^\s*✗\s/.test(line)) {
       markers += 1;
       recordFailure(line.trim());
     }
