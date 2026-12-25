@@ -140,6 +140,31 @@ import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs"
 import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
 import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 
+async function runTapped(run) {
+  let passes = 0;
+  let markers = 0;
+  const originalLog = console.log;
+  const originalError = console.error;
+  const tap = (original) => (...args) => {
+    const line = args.map((value) => typeof value === "string" ? value : String(value)).join(" ");
+    if (/^\\s*✓\\s/.test(line)) passes += 1;
+    if (/^\\s*✗\\s/.test(line)) {
+      markers += 1;
+      recordFailure(line.trim());
+    }
+    original.apply(console, args);
+  };
+  console.log = tap(originalLog);
+  console.error = tap(originalError);
+  try {
+    await run();
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+  return { passes, markers };
+}
+
 const startTime = Date.now();
 
 const suites = [
@@ -276,6 +301,5 @@ if (totalFailures > 0) {
   process.exit(1);
 }
 
-console.log("RESULT: PASSED");
 console.log("RESULT: PASSED");
 process.exit(0);
