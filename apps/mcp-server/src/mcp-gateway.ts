@@ -158,6 +158,7 @@ import {
   getAgentDirectory,
   planTask,
 } from "./runtime/agent-routing.cjs";
+import { executeRepositoryTool } from "./repository-tools.ts";
 
 /**
  * Runtime mode (M2.2 security correction — fail closed by default).
@@ -389,6 +390,18 @@ function authorize(
   return request.caller_scopes.includes(requiredScope);
 }
 
+function matchesJsonType(value: unknown, type: string): boolean {
+  switch (type) {
+    case "string": return typeof value === "string";
+    case "integer": return typeof value === "number" && Number.isInteger(value);
+    case "number": return typeof value === "number" && Number.isFinite(value);
+    case "boolean": return typeof value === "boolean";
+    case "array": return Array.isArray(value);
+    case "object": return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+    default: return true;
+  }
+}
+
 /**
  * --------------------------------------------------------------------------
  * REQUEST VALIDATION
@@ -482,6 +495,43 @@ function validateRequest(
       errors.push(
         `Missing required field: ${field}`,
       );
+    }
+  }
+
+  const properties = tool.input_schema?.properties && typeof tool.input_schema.properties === "object"
+    ? tool.input_schema.properties as Record<string, any>
+    : {};
+
+  for (const [field, definition] of Object.entries(properties)) {
+    if (!Object.prototype.hasOwnProperty.call(request.params, field)) continue;
+    const value = request.params[field];
+    if (typeof definition?.type === "string" && !matchesJsonType(value, definition.type)) {
+      errors.push(`Invalid type for field: ${field}`);
+      continue;
+    }
+    if (typeof value === "string") {
+      if (typeof definition?.minLength === "number" && value.length < definition.minLength) {
+        errors.push(`Field is too short: ${field}`);
+      }
+      if (typeof definition?.maxLength === "number" && value.length > definition.maxLength) {
+        errors.push(`Field is too long: ${field}`);
+      }
+    }
+    if (typeof value === "number") {
+      if (typeof definition?.minimum === "number" && value < definition.minimum) {
+        errors.push(`Field is below minimum: ${field}`);
+      }
+      if (typeof definition?.maximum === "number" && value > definition.maximum) {
+        errors.push(`Field is above maximum: ${field}`);
+      }
+    }
+  }
+
+  if (tool.input_schema?.additionalProperties === false) {
+    for (const field of Object.keys(request.params)) {
+      if (!Object.prototype.hasOwnProperty.call(properties, field)) {
+        errors.push(`Unknown field: ${field}`);
+      }
     }
   }
 
@@ -656,6 +706,18 @@ function executeTool(
         recorded_at:
           new Date().toISOString(),
       };
+
+    case "radar.health":
+    case "radar.list_projects":
+    case "radar.inspect_project":
+    case "radar.search_code":
+    case "radar.read_file":
+    case "radar.load_skill":
+      return executeRepositoryTool(
+        request.tool,
+        request.params,
+        request.workspace_id,
+      );
 
     default:
       throw new GatewayError(
@@ -1041,6 +1103,21 @@ function normalizeError(
     return {
       code: String(error.code),
       message: error instanceof Error ? error.message : "Invalid routing request",
+      status: Number(error.status),
+    };
+  }
+
+  if (
+    error &&
+    typeof error === "object" &&
+    "name" in error &&
+    (error.name === "WorkspaceError" || error.name === "RepositoryToolError") &&
+    "code" in error &&
+    "status" in error
+  ) {
+    return {
+      code: String(error.code),
+      message: error instanceof Error ? error.message : "Repository tool failed",
       status: Number(error.status),
     };
   }

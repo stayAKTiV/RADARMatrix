@@ -485,6 +485,90 @@ const TOOL_RADAR_PLAN_TASK: MCPToolDefinition = {
 };
 
 // ============================================================================
+// REPOSITORY AND DISCOVERY TOOL CONTRACTS
+// ============================================================================
+
+function repositoryToolSchema(
+  properties: Record<string, any> = {},
+  required: string[] = [],
+): Record<string, any> {
+  return {
+    type: "object",
+    properties: {
+      workspace_id: { type: "string", description: "Authenticated workspace ID" },
+      ...properties,
+    },
+    required: ["workspace_id", ...required],
+    additionalProperties: false,
+  };
+}
+
+const TOOL_RADAR_HEALTH: MCPToolDefinition = {
+  name: "radar.health",
+  description: "Report MCP runtime health and projects available to the authenticated workspace",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema(),
+  output_schema: { type: "object" },
+};
+
+const TOOL_RADAR_LIST_PROJECTS: MCPToolDefinition = {
+  name: "radar.list_projects",
+  description: "List registered projects explicitly authorized for the authenticated workspace",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema(),
+  output_schema: { type: "object" },
+};
+
+const TOOL_RADAR_INSPECT_PROJECT: MCPToolDefinition = {
+  name: "radar.inspect_project",
+  description: "Inspect the confined file tree of an authorized project",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema({
+    project_id: { type: "string", description: "Registered project ID" },
+  }, ["project_id"]),
+  output_schema: { type: "object" },
+};
+
+const TOOL_RADAR_SEARCH_CODE: MCPToolDefinition = {
+  name: "radar.search_code",
+  description: "Lexically search text files in an authorized project with bounded results",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema({
+    project_id: { type: "string", description: "Registered project ID" },
+    query: { type: "string", minLength: 2, maxLength: 200, description: "Case-insensitive text to find" },
+    limit: { type: "integer", minimum: 1, maximum: 50, description: "Maximum results (default 20)" },
+  }, ["project_id", "query"]),
+  output_schema: { type: "object" },
+};
+
+const TOOL_RADAR_READ_FILE: MCPToolDefinition = {
+  name: "radar.read_file",
+  description: "Read a confined text file from an authorized project",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema({
+    project_id: { type: "string", description: "Registered project ID" },
+    path: { type: "string", minLength: 1, maxLength: 1024, description: "Project-relative file path" },
+  }, ["project_id", "path"]),
+  output_schema: { type: "object" },
+};
+
+const TOOL_RADAR_LOAD_SKILL: MCPToolDefinition = {
+  name: "radar.load_skill",
+  description: "Load a registered agent skill and its integrity hash",
+  required_role: "viewer",
+  is_write_operation: false,
+  input_schema: repositoryToolSchema({
+    skill_id: { type: "string", description: "Registered skill ID" },
+  }, ["skill_id"]),
+  output_schema: { type: "object" },
+};
+
+// ============================================================================
 // TOOL REGISTRY
 // ============================================================================
 
@@ -502,6 +586,12 @@ const TOOL_REGISTRY: Record<string, MCPToolDefinition> = {
   "radar.plan_task": TOOL_RADAR_PLAN_TASK,
   "radar.remember": TOOL_RADAR_REMEMBER,
   "radar.record_decision": TOOL_RADAR_RECORD_DECISION,
+  "radar.health": TOOL_RADAR_HEALTH,
+  "radar.list_projects": TOOL_RADAR_LIST_PROJECTS,
+  "radar.inspect_project": TOOL_RADAR_INSPECT_PROJECT,
+  "radar.search_code": TOOL_RADAR_SEARCH_CODE,
+  "radar.read_file": TOOL_RADAR_READ_FILE,
+  "radar.load_skill": TOOL_RADAR_LOAD_SKILL,
 };
 
 // ============================================================================
@@ -632,6 +722,12 @@ export {
   TOOL_RADAR_PLAN_TASK,
   TOOL_RADAR_REMEMBER,
   TOOL_RADAR_RECORD_DECISION,
+  TOOL_RADAR_HEALTH,
+  TOOL_RADAR_LIST_PROJECTS,
+  TOOL_RADAR_INSPECT_PROJECT,
+  TOOL_RADAR_SEARCH_CODE,
+  TOOL_RADAR_READ_FILE,
+  TOOL_RADAR_LOAD_SKILL,
   validateToolDefinition,
   validateRegistry,
   validateRequestParams,

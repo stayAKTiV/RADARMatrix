@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,6 +37,11 @@ before(async () => {
   writeFileSync(membershipFile, JSON.stringify({
     admin_123: [{ workspace: "w_dev", role: "admin" }],
   }));
+  const projectRoot = join(oauthDirectory, "project");
+  mkdirSync(projectRoot, { recursive: true });
+  writeFileSync(join(projectRoot, "README.md"), "MCP repository tool evidence\n");
+  process.env.RADARMATRIX_WORKSPACE_ROOTS = JSON.stringify({ project_test: projectRoot });
+  process.env.RADARMATRIX_WORKSPACE_PROJECTS = JSON.stringify({ w_dev: ["project_test"] });
   process.env.RADARMATRIX_OAUTH_ISSUER = `${baseUrl}/oauth`;
   process.env.RADARMATRIX_MCP_RESOURCE_URL = `${baseUrl}/mcp`;
   process.env.RADARMATRIX_AUDIENCE = "radarmatrix-test";
@@ -57,6 +62,8 @@ before(async () => {
 after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
   if (oauthDirectory) rmSync(oauthDirectory, { recursive: true, force: true });
+  delete process.env.RADARMATRIX_WORKSPACE_ROOTS;
+  delete process.env.RADARMATRIX_WORKSPACE_PROJECTS;
 });
 
 async function makeClient() {
@@ -75,10 +82,20 @@ test("official MCP client initializes, discovers tools, and calls a tool", async
     const tools = await client.listTools();
     const names = tools.tools.map((tool) => tool.name);
     assert.ok(names.includes("radar.search"));
+    assert.ok(names.includes("radar.search_code"));
+    assert.ok(names.includes("radar.read_file"));
     assert.ok(names.includes("radar.list_agents"));
     const result = await client.callTool({ name: "radar.list_agents", arguments: { workspace_id: "w_dev", category: "auto" } });
     assert.ok(Array.isArray(result.content));
     assert.notEqual(result.isError, true);
+    const readFileTool = tools.tools.find((tool) => tool.name === "radar.read_file");
+    assert.equal(readFileTool.inputSchema.additionalProperties, false);
+    const projects = await client.callTool({ name: "radar.list_projects", arguments: { workspace_id: "w_dev" } });
+    assert.notEqual(projects.isError, true);
+    assert.deepEqual(JSON.parse(projects.content[0].text).projects, [{ id: "project_test", name: "project_test" }]);
+    const file = await client.callTool({ name: "radar.read_file", arguments: { workspace_id: "w_dev", project_id: "project_test", path: "README.md" } });
+    assert.notEqual(file.isError, true);
+    assert.match(JSON.parse(file.content[0].text).content, /MCP repository tool evidence/);
   } finally {
     await client.close();
     await transport.close();
