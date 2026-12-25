@@ -61,6 +61,10 @@ function verifySession(token, secret, now = Date.now()) {
 export async function createFounderAuthenticatorFromEnv(env = process.env) {
   const passcode = env.RADARMATRIX_ADMIN_PASSCODE || '';
   const apiKey = env.RADARMATRIX_API_KEY || '';
+  if (passcode && passcode.length < 16) throw new Error('RADARMATRIX_ADMIN_PASSCODE must be at least 16 characters.');
+  if (apiKey && (!apiKey.startsWith('remRADARbyREMsince2019_') || apiKey.length < 64)) {
+    throw new Error('RADARMATRIX_API_KEY must use the remRADARbyREMsince2019_ prefix and a long random suffix.');
+  }
   const passcodeHash = env.RADARMATRIX_ADMIN_PASSCODE_HASH
     || (passcode ? await hashAdminPasscode(passcode) : '');
   const apiKeyHash = env.RADARMATRIX_API_KEY_SHA256
