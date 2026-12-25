@@ -56,7 +56,7 @@ test('missing secrets fail closed', () => {
 test('Render plaintext secrets are converted to verifiers and removed from process env', async () => {
   const env = {
     RADARMATRIX_ADMIN_PASSCODE: 'a-fresh-private-passcode-2026',
-    RADARMATRIX_API_KEY: 'remRADARbyREMsince2019_test-random-secret',
+    RADARMATRIX_API_KEY: `remRADARbyREMsince2019_${randomBytes(32).toString('base64url')}`,
     RADARMATRIX_SESSION_SECRET: randomBytes(48).toString('base64url'),
     RADARMATRIX_OWNER_EMAIL: 'founder@example.test',
   };
