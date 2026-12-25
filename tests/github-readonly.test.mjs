@@ -295,7 +295,6 @@ test("unknown arguments deny (strict argument contract)", async () => {
   assert.equal(r.notes, "unknown_argument");
 });
 
-test("the adapter builds and encodes the URL itself (path traversal encoded away)", async () => {
 test("the adapter encodes legitimate nested content paths after validation", async () => {
   const { config, transport } = okConfig();
   const adapter = createGitHubReadOnlyAdapter(config);

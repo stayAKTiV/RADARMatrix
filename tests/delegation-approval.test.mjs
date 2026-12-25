@@ -639,6 +639,23 @@ test("M2.2: atomic redemption — claim() is a check-and-set, second claim loses
   assert.equal(red.size(), 1);
 });
 
+export async function runAllTests() {
+  let failed = 0;
+  let passed = 0;
+  for (const { name, fn } of tests) {
+    try {
+      await fn();
+      passed += 1;
+      console.log("  ✓ " + name);
+    } catch (error) {
+      failed += 1;
+      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
+    }
+  }
+  console.log("\nDelegation & approval tests: " + passed + " passed, " + failed + " failed");
+  return { failed, passed };
+}
+
 if (import.meta.url === "file://" + process.argv[1]) {
   const { failed } = await runAllTests();
   process.exit(failed > 0 ? 1 : 0);
