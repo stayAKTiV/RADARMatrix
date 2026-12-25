@@ -99,6 +99,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dev dependencies for harness checks
+        run: npm install --no-audit --no-fund
+
       - name: Bash syntax check
         run: bash -n os/radar-os/scripts/*.sh os/radar-os/live/auto/config
 
