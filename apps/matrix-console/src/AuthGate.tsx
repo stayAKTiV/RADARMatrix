@@ -4,14 +4,12 @@ import { api } from './api';
 import { CommandPromptMark } from './CommandPromptMark';
 import './auth-gate.css';
 
-// Cloudflare Access login URLs are scoped to the application's AUD tag,
-// not its hostname.
-const ACCESS_AUD = '15a022568fabe54f423f5d59052d842932aedfa7e11610811e39737dd2fc23d3';
-
 export function AuthGate() {
   const [status, setStatus] = useState<{ configured: boolean; authenticated: boolean } | null>(null);
+  const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -28,29 +26,45 @@ export function AuthGate() {
 
   useEffect(() => { void refresh(); }, []);
 
-  function signIn() {
-    window.location.assign(`/cdn-cgi/access/login/${ACCESS_AUD}`);
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting || !passcode) return;
+    setSubmitting(true);
+    setError('');
+    const result = await api.login(passcode);
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error?.message || 'Admin login failed.');
+      return;
+    }
+    setPasscode('');
+    await refresh();
   }
 
-  function signOut() {
-    window.location.assign('/cdn-cgi/access/logout');
+  async function signOut() {
+    await api.logout();
+    await refresh();
   }
 
-  if (loading) return <main className="auth-gate"><div className="auth-card"><CommandPromptMark size={42}/><p>Verifying Google Access session…</p></div></main>;
+  if (loading) return <main className="auth-gate"><div className="auth-card"><CommandPromptMark size={42}/><p>Verifying RADARMatrix admin session…</p></div></main>;
 
-  if (status?.authenticated) return <><App/><button className="matrix-lock-button" onClick={signOut} aria-label="Sign out of RADARMatrix">LOCK</button></>;
+  if (status?.authenticated) return <><App/><button className="matrix-lock-button" onClick={() => void signOut()} aria-label="Lock RADARMatrix">LOCK</button></>;
 
   return <main className="auth-gate">
     <section className="auth-card">
       <div className="auth-mark"><CommandPromptMark size={42}/><span>RADAR<span>MATRIX</span></span></div>
-      <p className="auth-kicker">NEURAL OPERATING ENVIRONMENT</p>
-      <h1>{status?.configured === false ? 'Secure access is unavailable' : 'Google sign-in required'}</h1>
+      <p className="auth-kicker">PRIVATE FOUNDER CONSOLE</p>
+      <h1>{status?.configured === false ? 'Admin access is not configured' : 'Enter admin passcode'}</h1>
       <p className="auth-copy">{status?.configured === false
-        ? 'The API is not configured to verify Cloudflare Access. Contact the RADARMatrix administrator.'
-        : 'Continue with the authorized Google account to enter the private RADARMatrix environment.'}</p>
-      <button type="button" onClick={signIn}>CONTINUE WITH GOOGLE</button>
+        ? 'The founder passcode hash and session signing secret must be configured on the RADARMatrix API service before login can be enabled.'
+        : 'Enter the founder admin passcode to unlock the private RADARMatrix environment.'}</p>
+      {status?.configured !== false && <form className="auth-form" onSubmit={signIn}>
+        <label htmlFor="radarmatrix-passcode">ADMIN PASSCODE</label>
+        <input id="radarmatrix-passcode" type="password" autoComplete="current-password" value={passcode} onChange={(event) => setPasscode(event.target.value)} placeholder="Enter passcode" required maxLength={256} />
+        <button type="submit" disabled={submitting || !passcode}>{submitting ? 'VERIFYING…' : 'UNLOCK CONSOLE'}</button>
+      </form>}
       {error && <p className="auth-error" role="alert">{error}</p>}
-      <button className="auth-refresh" onClick={() => void refresh()}>RECHECK ACCESS</button>
+      <button className="auth-refresh" onClick={() => void refresh()}>RECHECK SECURITY STATUS</button>
     </section>
   </main>;
 }
