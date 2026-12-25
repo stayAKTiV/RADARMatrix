@@ -275,8 +275,12 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url || '/', `http://localhost:${port}`);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, corsHeaders(request));
-    response.end();
+    if (url.pathname === '/mcp') {
+      await handleMCPRequest(request, response);
+    } else {
+      response.writeHead(204, corsHeaders(request));
+      response.end();
+    }
     return;
   }
 

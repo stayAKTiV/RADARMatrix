@@ -24,7 +24,8 @@ Use the platform secret manager for private values. Do not commit keys, tokens, 
 | `CF_ACCESS_TEAM_DOMAIN` | Founder Cloudflare Access team domain. |
 | `CF_ACCESS_AUD` | Cloudflare Access application audience tag. |
 | `CF_ACCESS_ALLOWED_EMAIL` | Founder email allowed to approve connections. |
-| `RADARMATRIX_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS. |
+| `RADARMATRIX_ALLOWED_ORIGINS` | Comma-separated fallback browser origins for non-MCP API CORS and MCP when the MCP-specific variable is unset. |
+| `RADARMATRIX_MCP_ALLOWED_ORIGINS` | Explicit MCP browser origin allowlist. Unlisted origins receive `403`; wildcard CORS is not enabled. Defaults to the two Matrix production origins. |
 | `RADARMATRIX_TRUST_PROXY` | Set only to `true` when a trusted proxy supplies `x-forwarded-for` for MCP rate-limit keys. |
 
 Example public-client configuration (replace every placeholder; do not put a client secret in this file):

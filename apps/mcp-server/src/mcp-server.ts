@@ -63,14 +63,23 @@ function publicBaseUrl(req: IncomingMessage): string {
   return `${protocol}://${host}`;
 }
 
-function corsOrigin(req: IncomingMessage): string {
-  const origins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || "*")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
-  if (!origin || origins.includes("*") || origins.includes(origin)) return origin || "*";
-  return origins[0] || "*";
+function applyMcpCors(req: IncomingMessage, res: ServerResponse): boolean {
+  const origin = req.headers.origin;
+  const configured = process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS
+    ?? process.env.RADARMATRIX_ALLOWED_ORIGINS
+    ?? "https://matrix.remradar.com,https://matrix.radarcharts.net";
+  const allowedOrigins = new Set(
+    configured.split(",").map((value) => value.trim()).filter(Boolean),
+  );
+  const originAllowed = typeof origin === "string" && allowedOrigins.has(origin);
+  if (typeof origin === "string" && originAllowed) {
+    res.setHeader("access-control-allow-origin", origin);
+    res.setHeader("vary", "Origin");
+    res.setHeader("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader("access-control-allow-headers", "content-type, authorization, mcp-session-id, mcp-protocol-version, x-workspace-id, x-caller-id");
+    res.setHeader("access-control-expose-headers", "mcp-session-id, www-authenticate");
+  }
+  return !(typeof origin === "string" && origin.length > 0 && !originAllowed);
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
@@ -100,8 +109,8 @@ function workspaceFromRequest(req: IncomingMessage): string {
 
 function bearerToken(req: IncomingMessage): string {
   const authorization = req.headers.authorization;
-  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return "";
-  return authorization.slice(7).trim();
+  const match = typeof authorization === "string" ? /^Bearer\s+(\S+)$/i.exec(authorization) : null;
+  return match?.[1] || "";
 }
 
 function authenticateRequest(req: IncomingMessage): RequestIdentity | null {
@@ -227,10 +236,11 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 }
 
 export async function handleMCPRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  res.setHeader("access-control-allow-origin", corsOrigin(req));
-  res.setHeader("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("access-control-allow-headers", "content-type, authorization, mcp-session-id, mcp-protocol-version, x-workspace-id, x-caller-id");
-  res.setHeader("access-control-expose-headers", "mcp-session-id, www-authenticate");
+  if (!applyMcpCors(req, res)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);

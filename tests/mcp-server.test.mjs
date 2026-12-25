@@ -132,6 +132,38 @@ test("OAuth scopes are enforced in addition to workspace roles", () => {
   assert.equal(authorize({ ...principal, tool: "radar.search", caller_scopes: ["radar.write"] }), false);
 });
 
+test("MCP rejects browser origins that are not explicitly allowlisted", async () => {
+  const previous = process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+  process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = "https://trusted.example";
+  try {
+    const response = await fetch(`${baseUrl}/mcp`, {
+      method: "OPTIONS",
+      headers: { origin: "https://attacker.example" },
+    });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  } finally {
+    if (previous === undefined) delete process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+    else process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = previous;
+  }
+});
+
+test("MCP grants browser CORS only to an explicitly allowlisted origin", async () => {
+  const previous = process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+  process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = "https://trusted.example";
+  try {
+    const response = await fetch(`${baseUrl}/mcp`, {
+      method: "OPTIONS",
+      headers: { origin: "https://trusted.example" },
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://trusted.example");
+  } finally {
+    if (previous === undefined) delete process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+    else process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = previous;
+  }
+});
+
 test("MCP health reports the actual runtime mode", async () => {
   const response = await fetch(`${baseUrl}/mcp/health`);
   assert.equal(response.status, 200);
