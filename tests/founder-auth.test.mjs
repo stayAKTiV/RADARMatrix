@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { createFounderAuthenticator, hashAdminPasscode } from '../apps/matrix-api/founder-auth.mjs';
+import { createFounderAuthenticator, createFounderAuthenticatorFromEnv, hashAdminPasscode } from '../apps/matrix-api/founder-auth.mjs';
 
 test('founder passcode creates a secure HttpOnly session cookie', async () => {
   const passcodeHash = await hashAdminPasscode('test-passcode-only');
@@ -51,4 +51,23 @@ test('missing secrets fail closed', () => {
   assert.equal(auth.apiKeyConfigured, false);
   assert.equal(auth.authenticateConsole({ headers: {} }), null);
   assert.equal(auth.authenticateApiKey({ headers: {} }), false);
+});
+
+test('Render plaintext secrets are converted to verifiers and removed from process env', async () => {
+  const env = {
+    RADARMATRIX_ADMIN_PASSCODE: 'a-fresh-private-passcode-2026',
+    RADARMATRIX_API_KEY: 'remRADARbyREMsince2019_test-random-secret',
+    RADARMATRIX_SESSION_SECRET: randomBytes(48).toString('base64url'),
+    RADARMATRIX_OWNER_EMAIL: 'founder@example.test',
+  };
+  const passcode = env.RADARMATRIX_ADMIN_PASSCODE;
+  const apiKey = env.RADARMATRIX_API_KEY;
+  const auth = await createFounderAuthenticatorFromEnv(env);
+  assert.equal(Object.hasOwn(env, 'RADARMATRIX_ADMIN_PASSCODE'), false);
+  assert.equal(Object.hasOwn(env, 'RADARMATRIX_API_KEY'), false);
+  assert.equal(auth.configured, true);
+  assert.equal(auth.apiKeyConfigured, true);
+  const login = await auth.login(passcode, 'test-client');
+  assert.equal(login.ok, true);
+  assert.equal(auth.authenticateApiKey({ headers: { authorization: `Bearer ${apiKey}` } }), true);
 });
