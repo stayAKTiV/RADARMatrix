@@ -5,6 +5,7 @@
   "type": "module",
   "main": "apps/mcp-server/src/mcp-gateway.ts",
   "scripts": {
+    "test": "node tests/cloudflare-access-auth.test.mjs && node tests/cloudflare-matrix-api-proxy.test.mjs && node tests/matrix-workspace-service.test.mjs && node tests/matrix-api-ide-routes.test.mjs && node tests/local-ollama-agent.test.mjs && node tests/windsor-action-policy.test.mjs && node tests/repo-knowledge.test.mjs && node tests/local-rag.test.mjs && RADARMATRIX_RUNTIME_MODE=test node tests/test-runner.mjs && node tests/browser-session-control.test.mjs",
     "test": "node tests/test-runner.mjs && npm run test:os-scaffold",
     "test:os-scaffold": "bash os/radar-os/tests/manifest.test.sh && bash os/radar-os/tests/distribution.test.sh && bash os/radar-os/tests/image-validation.test.sh && bash os/radar-os/tests/qemu-validation.test.sh && bash os/radar-os/tests/build-live.test.sh && bash os/radar-os/tests/harness-fail-closed.test.sh",
     "test:harness": "bash os/radar-os/tests/harness-fail-closed.test.sh",

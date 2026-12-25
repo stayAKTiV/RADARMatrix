@@ -179,7 +179,7 @@ function App() {
   }
 
   if (activeScreen === 'halo') {
-    return <HaloDesktop onExit={() => go(null)} renderRoute={(screen, navigate) => {
+    return <HaloDesktop renderRoute={(screen, navigate) => {
       switch (screen as Screen) {
         case 'chat':
           return <Chat input={chatInput} setInput={setChatInput} messages={chatMessages} onSubmit={sendChat} busy={chatBusy} live={live} />;
@@ -198,7 +198,7 @@ function App() {
         case 'shorts':
           return <ShortsDashboard />;
         case 'ide':
-          return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDEWorkspace onExit={() => navigate('chat')} /></Suspense>;
+          return <Suspense fallback={<div className="ide-boot" role="status">Loading Matrix IDE…</div>}><MatrixIDEWorkspace embedded onExit={() => navigate('chat')} /></Suspense>;
         default:
           return <FutureScreen {...(future[screen] || { title: screen, description: 'This Halo application is not registered yet.', status: 'Planned' as Status })} />;
       }
@@ -297,8 +297,8 @@ function App() {
 
 
 /** Shared neural environment behind the IDE, using the same renderer and tokens as Matrix home and Halo OS. */
-function MatrixIDEWorkspace({ onExit }: { onExit: () => void }) {
-  return <div className="matrix-ide-stage">
+function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; embedded?: boolean }) {
+  return <div className={`matrix-ide-stage${embedded ? ' is-halo-embedded' : ''}`}>
     <div className="matrix-ide-brain" aria-hidden="true">
       <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
     </div>

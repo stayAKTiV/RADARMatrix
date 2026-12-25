@@ -1,9 +1,9 @@
 /**
  * Halo OS application registry.
  *
- * Every launcher entry has a registered identity and a real destination:
- * either a Matrix Console route (a working screen) or an in-Halo surface
- * that renders real content. Nothing here is a placeholder.
+ * Every launcher entry has a registered identity and destination. Availability
+ * is explicit: unavailable runtimes open a truthful in-Halo capability state
+ * rather than pretending that a provider is connected.
  */
 export type HaloAppId =
   | 'matrix'
@@ -14,11 +14,12 @@ export type HaloAppId =
   | 'settings'
   | 'network'
   | 'store'
-  | 'about';
+  | 'about'
+  | 'deck';
 
 export type HaloDestination =
   | { kind: 'route'; screen: string }
-  | { kind: 'surface'; surface: 'gallery' | 'settings' | 'about' | 'network' };
+  | { kind: 'surface'; surface: 'gallery' | 'settings' | 'about' | 'network' | 'browser' | 'deck' };
 
 export type HaloApp = {
   id: HaloAppId;
@@ -46,10 +47,21 @@ export const HALO_APPS: HaloApp[] = [
     id: 'browser',
     label: 'Browser',
     glyph: '◎',
-    tint: 'blue',
-    description: 'Connections and host-browser guidance. Halo cannot embed a separate browser engine.',
-    destination: { kind: 'route', screen: 'connections' },
+    tint: 'gold',
+    description: 'Website preview and the shared browser workspace.',
+    destination: { kind: 'surface', surface: 'browser' },
     available: true,
+    unavailableReason: 'Live shared browser control awaits the RADAR session runtime.',
+  },
+  {
+    id: 'deck',
+    label: 'Deck',
+    glyph: '▤',
+    tint: 'slate',
+    description: 'Project presentations and editable decks.',
+    destination: { kind: 'surface', surface: 'deck' },
+    available: false,
+    unavailableReason: 'The artifact renderer and deck store are not connected yet.',
   },
   {
     id: 'files',

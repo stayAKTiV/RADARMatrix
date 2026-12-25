@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType, SVGProps, ReactNode } from 'react';
+import type { ComponentType, SVGProps, ReactNode, FormEvent } from 'react';
 import './halo-os.css';
 import NeuralBrain from './components/neural-core/NeuralBrainCore';
 import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
@@ -27,6 +27,7 @@ const ICONS: Record<HaloAppId, ComponentType<SVGProps<SVGSVGElement>> | undefine
   settings: LgSettings,
   store: LgPuzzle,
   about: LgInfo,
+  deck: undefined,
 };
 
 const WINDOW_STATE_KEY = 'halo.windowState.v1';
@@ -77,7 +78,7 @@ function isStandaloneDisplay() {
   return window.matchMedia('(display-mode: standalone)').matches || safariNavigator.standalone === true;
 }
 
-export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: string, navigate: (screen: string) => void) => ReactNode; onExit?: () => void }) {
+export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, navigate: (screen: string) => void) => ReactNode }) {
   const [time, setTime] = useState(getTime);
   const [date, setDate] = useState(getDate);
   const [windowState, setWindowState] = useState<WindowState>(loadWindowState);
@@ -214,7 +215,7 @@ export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: st
       <div className="halo-brain-backdrop" aria-hidden="true"><NeuralBrain {...neuralBrainConfig} brainScale={1.12} nodeBrightness={0.58} lineBrightness={0.3} edgeGlow={0.42} pulseInterval={7.2} pulseBrightness={0.58} backgroundParticleCount={58} /></div>
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
-        <div className="halo-top-brand"><button type="button" className="halo-matrix-home" onClick={onExit} aria-label="Return to RADARMatrix brain overview" title="Matrix home">⌂</button><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
+        <div className="halo-top-brand"><button type="button" className="halo-matrix-home" onClick={() => { setStartOpen((open) => !open); setQuickOpen(false); setInstallHelpOpen(false); }} aria-label="Open Halo applications" aria-expanded={startOpen} title="Halo Start">⊞</button><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
         <div className="halo-top-center"><span className="halo-live-dot" /> RADAR ECOSYSTEM <b>/</b> DESKTOP</div>
         <div className="halo-top-right">
           <span className="halo-top-date">{date}</span>
@@ -241,7 +242,7 @@ export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: st
 
       <section className="halo-desktop-area">
         <div className="halo-icon-grid" role="group" aria-label="Desktop applications">
-          {HALO_APPS.slice(0, 8).map((app) => (
+          {HALO_APPS.slice(0, 9).map((app) => (
             <button className="halo-desktop-icon" key={app.id} onClick={() => openApp(app.id)} aria-label={`Open ${app.label}`}>
               <AppGlyph app={app} className="halo-app-glyph" />
               <span>{app.label}</span>
@@ -266,7 +267,7 @@ export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: st
         </aside>
 
         {selected && (
-          <section className="halo-window" role="dialog" aria-labelledby="halo-window-title">
+          <section className={`halo-window ${selected.destination.kind === 'surface' ? `halo-window-${selected.destination.surface}` : 'halo-window-route'}`} role="dialog" aria-labelledby="halo-window-title">
             <div className="halo-window-titlebar">
               <div className="halo-window-app">
                 <button className="halo-window-back" aria-label="Back to previous window" disabled={!canGoBack} onClick={goBack}>←</button>
@@ -285,6 +286,8 @@ export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: st
                 const destination = HALO_APPS.find((item) => item.destination.kind === 'route' && item.destination.screen === screen);
                 if (destination) setWindowState((current) => openWindow(current, destination.id));
               })}
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'browser' && <HaloBrowserWorkspace />}
+              {selected.destination.kind === 'surface' && selected.destination.surface === 'deck' && <div className="halo-browser-empty"><span>DECK WORKSPACE</span><strong>Artifact renderer not connected</strong><p>RADARMatrix will open and edit decks here when its artifact workspace adapter is connected. No sample deck is being presented as a live project.</p></div>}
               {selected.destination.kind === 'surface' && selected.destination.surface === 'gallery' && (
                 <div className="halo-gallery">
                   <figure><img src="/assets/halo-lime-wallpaper.webp" alt="Lime-on-black terminal sphere wallpaper, landscape" loading="lazy" /><figcaption>Lime terminal · landscape</figcaption></figure>
@@ -379,4 +382,73 @@ export function HaloDesktop({ renderRoute, onExit }: { renderRoute?: (screen: st
       <div className="halo-preview-mark">HALO OS · RADARMATRIX</div>
     </main>
   );
+}
+
+
+function HaloBrowserWorkspace() {
+  type ViewMode = 'preview' | 'browser' | 'desktop' | 'deck';
+  const [mode, setMode] = useState<ViewMode>('preview');
+  const [address, setAddress] = useState('https://example.com');
+  const [activeUrl, setActiveUrl] = useState('');
+  const [error, setError] = useState('');
+
+  function openPreview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const raw = address.trim();
+    try {
+      const url = new URL(raw.includes('://') ? raw : `https://${raw}`);
+      const host = url.hostname.toLowerCase();
+      const privateHost = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+        /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || privateHost) {
+        setError('Use a public HTTP(S) address without embedded credentials.');
+        return;
+      }
+      setAddress(url.toString());
+      setActiveUrl(url.toString());
+      setMode('preview');
+      setError('');
+    } catch {
+      setError('Enter a valid HTTP(S) address.');
+    }
+  }
+
+  const modes: { id: ViewMode; label: string; available: boolean }[] = [
+    { id: 'preview', label: 'Preview', available: true },
+    { id: 'browser', label: 'Live browser', available: false },
+    { id: 'desktop', label: 'Desktop', available: false },
+    { id: 'deck', label: 'Deck', available: false },
+  ];
+
+  return <section className="halo-browser-workspace" aria-label="RADAR browser and screen workspace">
+    <div className="halo-browser-modebar" role="tablist" aria-label="Workspace view">
+      {modes.map((item) => <button key={item.id} type="button" role="tab" aria-selected={mode === item.id}
+        className={mode === item.id ? 'is-active' : ''} onClick={() => { setMode(item.id); setError(''); }}>
+        {item.label}{!item.available && <small>Pending</small>}
+      </button>)}
+    </div>
+    {mode === 'preview' ? <>
+      <form className="halo-browser-address" onSubmit={openPreview}>
+        <span aria-hidden="true">⌕</span>
+        <input aria-label="Preview address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Enter a public website address" />
+        <button type="submit">Open preview</button>
+      </form>
+      {error && <p className="halo-browser-error" role="alert">{error}</p>}
+      <div className="halo-browser-frame">
+        {activeUrl ? <iframe title="Sandboxed website preview" src={activeUrl} sandbox="allow-scripts allow-forms allow-popups" referrerPolicy="no-referrer" /> :
+          <div className="halo-browser-empty"><span>RADAR PREVIEW</span><strong>Open a website to begin</strong><p>This isolated preview is not the shared agent browser. Some sites may block embedding.</p></div>}
+      </div>
+    </> : <div className="halo-browser-empty">
+      <span>{mode === 'browser' ? 'LIVE BROWSER SESSION' : mode === 'desktop' ? 'SCREEN VIEW' : 'DECK WORKSPACE'}</span>
+      <strong>{mode === 'browser' ? 'Shared browser runtime not connected' : mode === 'desktop' ? 'Remote desktop runtime not connected' : 'Deck renderer not connected'}</strong>
+      <p>{mode === 'browser' ? 'The production session service must provide a persistent browser, tab state, a live stream and agent/user input arbitration.' : mode === 'desktop' ? 'A remote desktop host and interactive screen stream are required before an agent or founder can control the same desktop session.' : 'Connect the artifact store and deck renderer to open editable project presentations here.'}</p>
+    </div>}
+    <div className="halo-browser-ownership">
+      <div><span className="halo-live-dot" /><strong>Shared session</strong><small>Not connected</small></div>
+      <div><strong>Control owner</strong><small>Unassigned</small></div>
+      <button type="button" disabled title="Available when a verified shared session is connected">Take over control</button>
+    </div>
+    <p className="halo-browser-footnote">Preview pages are untrusted content and cannot access RADARMatrix credentials. Agent/user takeover becomes available only through the authenticated session control plane.</p>
+  </section>;
 }
