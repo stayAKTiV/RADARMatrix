@@ -5,9 +5,21 @@ import { fileURLToPath } from 'node:url';
 import { WorkspaceStore } from '../mcp-server/src/runtime/workspace-store.mjs';
 import { SupabaseWorkspaceStore } from '../mcp-server/src/runtime/supabase-store.mjs';
 import { BrandGateway } from '../mcp-server/src/runtime/brand-gateway.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const adminStatus = require('../mcp-server/src/runtime/admin-status.cjs');
+const durableMemory = require('../mcp-server/src/runtime/memory-store-durable.cjs');
+const modelProvider = require('../mcp-server/src/runtime/model-provider.cjs');
+const controlCentre = require('../mcp-server/src/runtime/control-centre.cjs');
+const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
+const { createNotificationStore } = require('../mcp-server/src/runtime/notifications.cjs');
+const { createExtensionRegistry } = require('../mcp-server/src/runtime/extensions.cjs');
+const loopEngine = require('../mcp-server/src/runtime/agent-loop-engine.cjs');
+const { computeAnalytics, monitorOnce } = require('../mcp-server/src/runtime/analytics.cjs');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || '0.0.0.0';
 const workspaceId = process.env.RADARMATRIX_WORKSPACE_ID || 'w_dev';
 const runtimeMode = process.env.RADARMATRIX_RUNTIME_MODE || 'development';
 const callerId = process.env.RADARMATRIX_CALLER_ID || (runtimeMode === 'development' ? 'admin_123' : '');
@@ -18,11 +30,31 @@ export async function createRuntime() {
   const store = storageMode === 'supabase'
     ? new SupabaseWorkspaceStore({ workspaceId })
     : new WorkspaceStore(process.env.RADARMATRIX_DATA_FILE || join(root, '../../.data/workspace.json'));
+  const memoryDir = process.env.RADARMATRIX_MEMORY_DIR || join(root, '../../.data/memory');
+  // Optional durable task queue for the control centre task observatory.
+  // Only configured when the owner explicitly provides a queue file path;
+  // otherwise the observatory honestly reports unavailable.
+  const taskQueue = process.env.RADARMATRIX_TASK_QUEUE_PATH
+    ? createTaskQueue({ filePath: process.env.RADARMATRIX_TASK_QUEUE_PATH })
+    : null;
+  // Persistent founder notification centre. The file location is configurable;
+  // the store is created empty on first use, never pre-populated.
+  const notifier = createNotificationStore({
+    filePath: process.env.RADARMATRIX_NOTIFICATION_FILE || join(root, '../../.data/notifications.json'),
+  });
+  // Durable extension registry with controlled lifecycle and permission model.
+  const extensions = createExtensionRegistry({
+    filePath: process.env.RADARMATRIX_EXTENSION_REGISTRY || join(root, '../../.data/extensions.json'),
+  });
   try {
     await store.init();
-    return { store, gateway: new BrandGateway(store), storageMode, runtimeError: null };
+    // Durable governed memory store: initialized on server start. A corrupt
+    // snapshot fails closed (createDurableMemoryStore throws) rather than
+    // silently starting empty.
+    const memoryStore = durableMemory.createDurableMemoryStore({ dataDir: memoryDir });
+    return { store, gateway: new BrandGateway(store), storageMode, memoryStore, taskQueue, notifier, extensions, runtimeError: null };
   } catch (error) {
-    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, runtimeError: error.message };
+    if (runtimeMode === 'production') return { store: null, gateway: null, storageMode, memoryStore: null, taskQueue, notifier, extensions, runtimeError: error.message };
     throw error;
   }
 }
@@ -56,7 +88,8 @@ function contextFor(request) {
   return { caller_id: requestCaller, workspace_id: workspaceId, request_id: `ui_${Date.now()}` };
 }
 
-export function createRequestHandler({ gateway, storageMode, runtimeError }) {
+export function createRequestHandler({ gateway, storageMode, runtimeError, memoryStore = null, liveChecks = {}, approvalLedger = adminStatus.createApprovalLedger(), taskQueue = null, notifier = null, extensions = null }) {
+  const liveCheckState = { ...liveChecks };
   return async (request, response) => {
     const url = new URL(request.url || '/', `http://localhost:${port}`);
     if (url.pathname.startsWith('/api/')) {
@@ -72,6 +105,33 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
         const invoke = (tool, params, requestBody = {}) => gateway.invoke({ tool, params: { ...params, workspace_id: workspaceId }, context: contextFor(request), approval: requestBody.approval, consent: requestBody.consent });
         if (request.method === 'GET' && url.pathname === '/api/health') {
           sendJson(response, 200, { success: true, data: { ok: true, storage: storageMode, runtime: runtimeMode, mutations_paused: true } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/tasks') {
+          // Submit work to the agent loop. UNDERSTAND happens before QUEUED:
+          // the project and executing agent are resolved by the loop engine,
+          // and unroutable work is rejected rather than guessed. The caller
+          // identity comes from the authenticated context, never the body.
+          if (!taskQueue) {
+            sendJson(response, 503, { success: false, error: { code: 'TASK_QUEUE_UNAVAILABLE', message: 'Set RADARMATRIX_TASK_QUEUE_PATH to enable the durable task queue', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const result = loopEngine.submitTask(taskQueue, {
+              text: body.text,
+              input: body.input || null,
+              projectId: body.projectId || null,
+              departmentId: body.departmentId || null,
+              priority: body.priority || 'P2',
+              requiresApproval: body.requiresApproval === true,
+              collaborate: body.collaborate === true,
+            });
+            sendJson(response, 201, { success: true, data: { task: result.task, resolution: result.resolution } });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'TASK_SUBMISSION_FAILED', message: error.message, status } });
+          }
           return;
         }
         if (request.method === 'GET' && url.pathname === '/api/agents') {
@@ -109,6 +169,218 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
           sendJson(response, result.success ? 200 : result.error.status, result);
           return;
         }
+        if (request.method === 'GET' && url.pathname === '/api/admin/status') {
+          // Read-only view of the canonical agent/skill/integration state.
+          // Connection state comes only from a live check that actually ran;
+          // without one it stays UNKNOWN and no integration is operational.
+          const status = adminStatus.buildAdminStatus({ approvalLedger, liveChecks: liveCheckState });
+          sendJson(response, 200, { success: true, data: status });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/overview') {
+          // Control centre organisation overview: actual registry, catalogue
+          // and queue state. Read-only; no credentials are returned.
+          sendJson(response, 200, { success: true, data: controlCentre.organisationOverview({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/tasks') {
+          // Task observatory: real task queue contents. Honestly unavailable
+          // when no queue file is configured.
+          sendJson(response, 200, { success: true, data: controlCentre.taskObservatory({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/extensions') {
+          // Extension registry: durable, controlled lifecycle state.
+          const registry = extensions || { list: () => controlCentre.extensionRegistry().extensions, permissionReview: () => [] };
+          sendJson(response, 200, { success: true, data: { extensions: registry.list(), lifecycle: controlCentre.EXTENSION_LIFECYCLE } });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/extensions/permissions') {
+          // Permission review: requested permissions, risk and approvals.
+          const registry = extensions || { permissionReview: () => [] };
+          sendJson(response, 200, { success: true, data: registry.permissionReview() });
+          return;
+        }
+        {
+          // Extension lifecycle actions: discover/review/install/configure/
+          // enable/disable/remove. Actor identity always comes from the
+          // authenticated caller, never from the request body.
+          const match = url.pathname.match(/^\/api\/admin\/extensions\/([A-Za-z0-9_-]+)\/(discover|review|install|configure|enable|disable|remove)$/);
+          const discoverMatch = request.method === 'POST' && url.pathname === '/api/admin/extensions/discover';
+          if ((request.method === 'POST' && match) || discoverMatch) {
+            if (!extensions) {
+              sendJson(response, 503, { success: false, error: { code: 'EXTENSION_REGISTRY_UNAVAILABLE', message: 'Extension registry is not initialized', status: 503 } });
+              return;
+            }
+            const body = await readJson(request);
+            const actorId = contextFor(request).caller_id;
+            try {
+              let result;
+              if (discoverMatch) {
+                result = extensions.discover(body);
+              } else {
+                const [, id, action] = match;
+                if (action === 'review') result = extensions.review(id, { actorId, trustLevel: body.trustLevel, note: body.note });
+                else if (action === 'install') result = extensions.install(id, { actorId });
+                else if (action === 'configure') result = extensions.configure(id, { actorId, configuration: body.configuration || {} });
+                else if (action === 'enable') result = extensions.enable(id, { actorId, approval: body.approval });
+                else if (action === 'disable') result = extensions.disable(id, { actorId });
+                else if (action === 'remove') result = extensions.remove(id, { actorId });
+              }
+              sendJson(response, 200, { success: true, data: result });
+            } catch (error) {
+              const status = error.status || 400;
+              sendJson(response, status, { success: false, error: { code: error.code || 'EXTENSION_ACTION_FAILED', message: error.message, status } });
+            }
+            return;
+          }
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/permissions') {
+          sendJson(response, 200, { success: true, data: controlCentre.permissionReview() });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/mcp-tools') {
+          sendJson(response, 200, { success: true, data: controlCentre.mcpToolDiscovery() });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/connectors') {
+          // Connector management: discovery vs authorization vs live
+          // connection state. Never claims connected without a real check.
+          sendJson(response, 200, { success: true, data: controlCentre.connectorManagement({ liveChecks: liveCheckState }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/departments') {
+          // Department operations: leads, capabilities and real work queues.
+          sendJson(response, 200, { success: true, data: controlCentre.departmentOperations({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/admin/analytics') {
+          // Operational analytics computed from real task execution history.
+          sendJson(response, 200, { success: true, data: computeAnalytics({ taskQueue }) });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/monitor') {
+          // One continuous-monitoring pass: observe queue health and emit
+          // real, idempotent founder notifications for relevant conditions.
+          sendJson(response, 200, { success: true, data: monitorOnce({ taskQueue, notifier }) });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/notifications') {
+          // Founder notification centre: real events only, newest first.
+          // Without ?all=1 the founder's surface priority threshold applies.
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const all = url.searchParams.get('all') === '1';
+          const unreadOnly = url.searchParams.get('unread') === '1';
+          const notes = all ? notifier.listAll({ unreadOnly }) : notifier.list({ unreadOnly });
+          sendJson(response, 200, { success: true, data: { notifications: notes, summary: notifier.summary(), channels: notifier.channelStates() } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/notifications/read') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const result = body.id ? notifier.markRead(body.id) : notifier.markAllRead();
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'NOTIFICATION_READ_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/notifications/preferences') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          sendJson(response, 200, { success: true, data: { preferences: notifier.getPreferences(), channels: notifier.channelStates() } });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/notifications/preferences') {
+          if (!notifier) {
+            sendJson(response, 503, { success: false, error: { code: 'NOTIFIER_UNAVAILABLE', message: 'Notification store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const preferences = notifier.updatePreferences({ minPriority: body.minPriority, batching: body.batching, channels: body.channels });
+            sendJson(response, 200, { success: true, data: { preferences, channels: notifier.channelStates() } });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'PREFERENCES_UPDATE_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/check-connection') {
+          // Live connection check for the model-provider integration. The
+          // result is recorded and reflected in the admin status view.
+          const check = await modelProvider.checkConnection({});
+          liveCheckState[modelProvider.CATALOGUE_RECORD_ID] = check;
+          sendJson(response, 200, { success: true, data: check });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/memory') {
+          if (!memoryStore) {
+            sendJson(response, 503, { success: false, error: { code: 'MEMORY_STORE_UNAVAILABLE', message: 'Durable memory store is not initialized', status: 503 } });
+            return;
+          }
+          const agentId = url.searchParams.get('agentId');
+          const scope = url.searchParams.get('scope') || null;
+          const projectId = url.searchParams.get('projectId') || null;
+          const sessionId = url.searchParams.get('sessionId') || null;
+          try {
+            const result = memoryStore.read(agentId, { scope, projectId, sessionId });
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'MEMORY_READ_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/memory') {
+          if (!memoryStore) {
+            sendJson(response, 503, { success: false, error: { code: 'MEMORY_STORE_UNAVAILABLE', message: 'Durable memory store is not initialized', status: 503 } });
+            return;
+          }
+          const body = await readJson(request);
+          try {
+            const record = memoryStore.write(body.agentId, {
+              scope: body.scope,
+              content: body.content,
+              projectId: body.projectId,
+              sessionId: body.sessionId,
+              provenance: body.provenance,
+              source: body.source,
+              tags: body.tags,
+              verifiedBy: body.verifiedBy,
+              expiresAt: body.expiresAt,
+            });
+            sendJson(response, 201, { success: true, data: record });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'MEMORY_WRITE_FAILED', message: error.message, status } });
+          }
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/admin/approvals') {
+          // Approval decisions go through the skill-import approval gate.
+          // The approver identity is the authenticated caller, never a body field.
+          const body = await readJson(request);
+          const approverId = contextFor(request).caller_id;
+          try {
+            const result = approvalLedger.decide({ skillId: body.skillId, decision: body.decision, approverId, reason: body.reason || null });
+            sendJson(response, 200, { success: true, data: result });
+          } catch (error) {
+            const status = error.status || 400;
+            sendJson(response, status, { success: false, error: { code: error.code || 'APPROVAL_FAILED', message: error.message, status } });
+          }
+          return;
+        }
         sendJson(response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found', status: 404 } });
       } catch (error) {
         const status = error.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
@@ -129,8 +401,8 @@ export function createRequestHandler({ gateway, storageMode, runtimeError }) {
 if (process.env.RADARMATRIX_NO_LISTEN !== '1') {
   const runtime = await createRuntime();
   const server = createServer(createRequestHandler(runtime));
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`RADARMatrix Brand Studio running at http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    console.log(`RADARMatrix Brand Studio running at http://${host}:${port}`);
     console.log(`Workspace storage: ${runtime.storageMode}`);
     console.log(`Development caller: ${callerId || 'not configured'}`);
   });

@@ -1,0 +1,77 @@
+name: Agent Knowledge Freshness
+
+# Supplementary scheduled + manual skill/knowledge freshness audit using the
+# existing read-only monitor (scripts/check-skill-freshness.mjs). Produces a
+# diagnostic artifact; it does not gate merges and performs no network I/O.
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  freshness:
+    name: Skill & knowledge freshness report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+      - name: Generate freshness report (diagnostic)
+        run: |
+          set +e
+          npm run freshness:skills -- --json > /tmp/freshness-report.json
+          code=$?
+          echo "Freshness monitor exit code: $code (1 = stale skills/agents detected — see report)"
+          {
+            echo "## Skill & knowledge freshness"
+            echo ""
+            echo "Monitor exit code: $code"
+            echo '```json'
+            cat /tmp/freshness-report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect configured upstream source (real freshness check)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          npm run freshness:skills:upstream -- --json > /tmp/freshness-upstream-report.json
+          code=$?
+          echo "Upstream freshness exit code: $code (0 = current, 1 = stale, 2 = upstream unavailable)"
+          {
+            echo "## Upstream skill freshness (real upstream inspection)"
+            echo ""
+            echo "Exit code: $code"
+            echo '```json'
+            cat /tmp/freshness-upstream-report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Daily data-metrics tutoring cycle (read-only learning loop)
+        run: |
+          set +e
+          npm run tutor:run -- --json > /tmp/tutoring-cycle.json
+          code=$?
+          echo "Tutoring cycle exit code: $code"
+          {
+            echo "## Data-metrics tutoring cycle"
+            echo ""
+            echo "Exit code: $code"
+            echo '```json'
+            cat /tmp/tutoring-cycle.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skill-freshness-report
+          path: |
+            /tmp/freshness-report.json
+            /tmp/freshness-upstream-report.json
+            /tmp/tutoring-cycle.json
+          if-no-files-found: ignore

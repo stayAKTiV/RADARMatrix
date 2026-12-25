@@ -1,5 +1,7 @@
 # Local durable workspace state
 .data/
+.wrangler/
+node_modules/
 
 # Runtime logs and temporary verification files
 *.log
@@ -11,8 +13,18 @@ apps/matrix-console/node_modules/
 apps/matrix-console/dist/
 apps/matrix-console/*.tsbuildinfo
 
-# Generated Debian Live build configuration/work products
-os/radar-os/live/config/
-os/radar-os/live/chroot/
-os/radar-os/live/binary/
-os/radar-os/live/.build/
+# Matrix IDE test suite build output (tests/matrix-ide.test.mjs)
+apps/matrix-console/.ide-test-build/
+
+# Local environment files (secrets must never be committed)
+.env
+.env.*
+# ...but committed example templates are allowed
+!.env.example
+!.env.*.example
+
+# API vault local decrypted env
+api-vault/.env
+
+# Naruto Shorts operations ledger (runtime state, never committed)
+apps/naruto-fight-archive/.runtime/

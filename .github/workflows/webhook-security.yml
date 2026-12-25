@@ -1,0 +1,29 @@
+name: Webhook Security
+
+# Supplementary scheduled + manual webhook security audit. GitHub Actions
+# scheduled jobs are NOT guaranteed to run at exact times and are not the
+# production runtime; the production event path is the Cloudflare Worker.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Webhook signature, replay and ingress security suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+      - name: Webhook verification + gateway E2E suites
+        run: npm run test:webhook-security
+      - name: Secret scan + workflow permission checks
+        run: npm run security:webhooks
