@@ -17,7 +17,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 WORK="$TMP/repo"
 mkdir -p "$WORK"
-# Copy only what the runner needs.
+# Copy the complete local source graph needed by the runner, including the
+# authority-boundary checker and its TypeScript dependency resolution context.
 cp -r "$ROOT/tests" "$WORK/tests"
 cp -r "$ROOT/apps" "$WORK/apps"
 cp -r "$ROOT/scripts" "$WORK/scripts"
