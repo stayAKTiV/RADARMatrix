@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { App } from './App';
 import { api } from './api';
 import { CommandPromptMark } from './CommandPromptMark';
@@ -26,7 +27,7 @@ export function AuthGate() {
 
   useEffect(() => { void refresh(); }, []);
 
-  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+  async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || !passcode) return;
     setSubmitting(true);
