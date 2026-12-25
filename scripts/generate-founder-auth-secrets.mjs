@@ -13,8 +13,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { hashAdminPasscode } from '../apps/matrix-api/founder-auth.mjs';
 
 const passcode = process.env.RADARMATRIX_ADMIN_PASSCODE;
-if (!passcode || passcode.length < 12) {
-  process.stderr.write('Set RADARMATRIX_ADMIN_PASSCODE to a private passcode of at least 12 characters.\n');
+if (!passcode || passcode.length < 16) {
+  process.stderr.write('Set RADARMATRIX_ADMIN_PASSCODE to a private passcode of at least 16 characters.\n');
   process.exit(1);
 }
 
