@@ -861,42 +861,6 @@ test("E: the concurrent multi-instance limitation is explicitly documented in th
   assert.ok(source.includes("TORN writes") && source.includes("LOST writes"), "atomic rename must not be overclaimed");
 });
 
-// ---------------------------------------------------------------------------
-// Harness (M1a/M2 convention): failures propagate to the exit code.
-// The runner awaits this suite, so async denial tests are verified
-// exactly like sync ones.
-// ---------------------------------------------------------------------------
-export async function runAllTests() {
-  let failed = 0;
-  let passed = 0;
-  let skipped = 0;
-  for (const { name, fn, skip } of tests) {
-    if (skip) {
-      skipped += 1;
-      console.log("  ○ " + name + " — SKIPPED: " + skip);
-      continue;
-    }
-    try {
-      await fn();
-      passed += 1;
-      console.log("  ✓ " + name);
-    } catch (error) {
-      failed += 1;
-      console.log("  ✗ " + name + ": " + (error && error.message ? error.message : String(error)));
-    }
-  }
-  console.log(
-    "\nM2.2.1 security correction tests: " +
-      passed +
-      " passed, " +
-      failed +
-      " failed, " +
-      skipped +
-      " skipped",
-  );
-  return { failed, passed, skipped };
-}
-
 if (import.meta.url === "file://" + process.argv[1]) {
   const { failed } = await runAllTests();
   process.exit(failed > 0 ? 1 : 0);
