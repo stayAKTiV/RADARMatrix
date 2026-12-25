@@ -17,10 +17,17 @@ trap 'rm -rf "$TMP"' EXIT
 
 WORK="$TMP/repo"
 mkdir -p "$WORK"
-# Copy only what the runner needs.
+# Copy the complete local source graph needed by the runner, including the
+# authority-boundary checker and its TypeScript dependency resolution context.
 cp -r "$ROOT/tests" "$WORK/tests"
 cp -r "$ROOT/apps" "$WORK/apps"
+cp -r "$ROOT/scripts" "$WORK/scripts"
+cp -r "$ROOT/packages" "$WORK/packages"
+cp -r "$ROOT/docs" "$WORK/docs"
 cp "$ROOT/package.json" "$WORK/package.json"
+if [ -d "$ROOT/node_modules" ]; then
+  ln -s "$ROOT/node_modules" "$WORK/node_modules"
+fi
 
 # --- Positive control: unmodified copy must pass with exit 0 ---
 if ! (cd "$WORK" && node tests/test-runner.mjs >"$TMP/clean.log" 2>&1); then
