@@ -29,7 +29,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node
 import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { createFounderAuthenticator } from './founder-auth.mjs';
+import { createFounderAuthenticatorFromEnv } from './founder-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 import { handleShortsRoute } from './shorts-routes.mjs';
@@ -141,7 +141,7 @@ const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').cr
 const integrationGateway = require('../mcp-server/src/runtime/integration-gateway.cjs').createIntegrationGateway({
   catalogueData: loadIntegrationCatalogue(),
 });
-const founderAuthenticator = createFounderAuthenticator();
+const founderAuthenticator = await createFounderAuthenticatorFromEnv();
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
