@@ -33,6 +33,8 @@ import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mj
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 import { handleShortsRoute } from './shorts-routes.mjs';
+import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } from '../mcp-server/src/mcp-server.ts';
+import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -99,7 +101,7 @@ async function invokeVerifiedModel(messages, maxTokens = 700) {
 const port = Number(process.env.PORT || 4180);
 const host = process.env.HOST || '0.0.0.0';
 const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
-const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.remradar.com,https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 function readJsonFile(path) {
@@ -146,6 +148,21 @@ const accessAuthenticator = createCloudflareAccessAuthenticator({
   audience: process.env.CF_ACCESS_AUD,
   allowedEmail: process.env.CF_ACCESS_ALLOWED_EMAIL || 'mailradarcharts@gmail.com',
 });
+const oauthConfig = oauthConfigFromEnv(process.env);
+let oauthService = null;
+let oauthInitializationError = null;
+if (oauthConfig) {
+  try {
+    oauthService = createOAuthService({
+      config: oauthConfig,
+      authenticateFounder: async (request) => accessAuthenticator.configured
+        ? accessAuthenticator.authenticate(request)
+        : null,
+    });
+  } catch (error) {
+    oauthInitializationError = error instanceof Error ? error.message : 'OAuth initialization failed';
+  }
+}
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
@@ -153,8 +170,9 @@ function corsHeaders(request) {
   const allowed = allowedOrigins.includes(origin) || allowedOrigins.includes('*');
   return {
     'access-control-allow-origin': allowed ? origin : allowedOrigins[0] || '*',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization, mcp-session-id, mcp-protocol-version, x-workspace-id, x-caller-id',
+    'access-control-expose-headers': 'mcp-session-id, www-authenticate',
     'access-control-allow-credentials': 'true',
     'access-control-max-age': '86400',
     vary: 'Origin',
@@ -257,8 +275,76 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url || '/', `http://localhost:${port}`);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, corsHeaders(request));
-    response.end();
+    if (url.pathname === '/mcp') {
+      await handleMCPRequest(request, response);
+    } else {
+      response.writeHead(204, corsHeaders(request));
+      response.end();
+    }
+    return;
+  }
+
+  if (url.pathname === '/.well-known/oauth-protected-resource' || url.pathname === '/.well-known/oauth-protected-resource/mcp') {
+    if (request.method !== 'GET') {
+      sendJson(request, response, 405, { success: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET for protected resource metadata.' } });
+      return;
+    }
+    handleProtectedResourceMetadata(request, response);
+    return;
+  }
+
+  if (url.pathname === '/.well-known/oauth-authorization-server' || url.pathname === '/.well-known/oauth-authorization-server/oauth') {
+    if (request.method !== 'GET') {
+      sendJson(request, response, 405, { success: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET for authorization server metadata.' } });
+      return;
+    }
+    handleAuthorizationServerMetadata(request, response);
+    return;
+  }
+
+  if (url.pathname.startsWith('/oauth/')) {
+    if (!oauthService) {
+      sendJson(request, response, 503, {
+        success: false,
+        error: {
+          code: oauthInitializationError ? 'OAUTH_STATE_INVALID' : 'OAUTH_NOT_CONFIGURED',
+          message: oauthInitializationError ? 'OAuth state could not be loaded safely.' : 'OAuth is not configured on this service.',
+        },
+      });
+      return;
+    }
+    if ((url.pathname === '/oauth/authorize' || url.pathname === '/oauth/approve') && !accessAuthenticator.configured) {
+      sendJson(request, response, 503, {
+        success: false,
+        error: { code: 'FOUNDER_AUTH_NOT_CONFIGURED', message: 'Founder Cloudflare Access authentication is not configured.' },
+      });
+      return;
+    }
+    try {
+      if (url.pathname === '/oauth/authorize') {
+        await oauthService.handleAuthorize(request, response, url);
+        return;
+      }
+      if (url.pathname === '/oauth/approve') {
+        await oauthService.handleApprove(request, response);
+        return;
+      }
+      if (url.pathname === '/oauth/token') {
+        await oauthService.handleToken(request, response);
+        return;
+      }
+      if (url.pathname === '/oauth/revoke') {
+        await oauthService.handleRevoke(request, response);
+        return;
+      }
+      sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'OAuth endpoint not found.' } });
+    } catch {
+      if (!response.headersSent) {
+        sendJson(request, response, 500, { success: false, error: { code: 'OAUTH_REQUEST_FAILED', message: 'OAuth request could not be completed.' } });
+      } else {
+        response.end();
+      }
+    }
     return;
   }
 
@@ -277,6 +363,18 @@ const server = createServer(async (request, response) => {
       success: true,
       data: { ok: true, service: 'radarmatrix-api' },
     });
+    return;
+  }
+
+  // MCP health check endpoint
+  if (url.pathname === '/mcp/health' && request.method === 'GET') {
+    handleMCPHealth(response);
+    return;
+  }
+
+  // MCP endpoint — Streamable HTTP transport for Model Context Protocol
+  if (url.pathname === '/mcp') {
+    await handleMCPRequest(request, response);
     return;
   }
 
@@ -767,3 +865,21 @@ server.listen(port, host, () => {
   console.log(`RADARMatrix Matrix API listening on http://${host}:${port}`);
   console.log(`Memory: ${memoryStore ? 'durable' : 'unavailable'}`);
 });
+
+let shuttingDown = false;
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const forceTimer = setTimeout(() => {
+    server.closeAllConnections();
+    process.exit(1);
+  }, 10_000);
+  forceTimer.unref();
+  server.close(() => {
+    clearTimeout(forceTimer);
+    process.exit(0);
+  });
+  server.closeIdleConnections();
+}
+process.once('SIGTERM', shutdown);
+process.once('SIGINT', shutdown);

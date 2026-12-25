@@ -124,15 +124,11 @@ The architecture enforces strict boundaries between:
 - Validation functions
 - RBAC lookup functions
 
-### 3. OAuth Protected Resource (`.well-known/oauth-protected-resource.json`)
+### 3. OAuth Protected Resource and Authorization Server
 
-**Responsibility**: Advertise OAuth resource definition for integration.
+**Responsibility**: Advertise standards-based discovery metadata and implement the founder-consented authorization-code + PKCE flow.
 
-**Contents**:
-- Resource identification
-- Scopes (read, write, admin)
-- Authorization server metadata
-- Token endpoint information
+**Implementation**: `apps/mcp-server/src/mcp-server.ts` and `apps/mcp-server/src/auth/oauth-server.ts`; configuration and operational limits are documented in `docs/MCP-OAUTH.md`.
 
 ### 4. Test Suites
 

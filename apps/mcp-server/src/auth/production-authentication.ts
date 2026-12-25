@@ -60,6 +60,7 @@ export interface ProductionAuthOptions {
 export interface ProductionPrincipal {
   caller_id: string;
   roles: string[];
+  caller_scopes?: string[];
   workspace_id: string;
   request_id: string;
   timestamp: string;
@@ -78,7 +79,7 @@ interface RequestShape {
 /**
  * Complete production auth configuration = ALL of:
  * - RADARMATRIX_AUTH_PUBLIC_KEY  (control-plane public key, PEM)
- * - RADARMATRIX_TOKEN_ISSUER     (exact expected issuer)
+ * - RADARMATRIX_TOKEN_ISSUER or RADARMATRIX_OAUTH_ISSUER (exact expected issuer)
  * - RADARMATRIX_AUDIENCE         (exact expected audience)
  * - RADARMATRIX_MEMBERSHIP_FILE  (durable membership record path)
  *
@@ -90,7 +91,7 @@ export function isProductionAuthConfigured(
 ): boolean {
   return Boolean(
     env.RADARMATRIX_AUTH_PUBLIC_KEY &&
-      env.RADARMATRIX_TOKEN_ISSUER &&
+      (env.RADARMATRIX_TOKEN_ISSUER || env.RADARMATRIX_OAUTH_ISSUER) &&
       env.RADARMATRIX_AUDIENCE &&
       env.RADARMATRIX_MEMBERSHIP_FILE,
   );
@@ -216,6 +217,21 @@ export class ProductionAuthenticationProvider {
       return null;
     }
 
+    let callerScopes: string[] | undefined;
+    if (claims.scope !== undefined) {
+      if (typeof claims.scope !== "string") {
+        this.onAuthFailure("invalid_scope", subject);
+        return null;
+      }
+      callerScopes = claims.scope.split(/\s+/).filter(Boolean);
+      const allowedScopes = new Set(["radar.read", "radar.write", "radar.admin"]);
+      if (callerScopes.length === 0 || callerScopes.some((scope) => !allowedScopes.has(scope))) {
+        this.onAuthFailure("invalid_scope", subject);
+        return null;
+      }
+      callerScopes = [...new Set(callerScopes)];
+    }
+
     /**
      * Roles come from the membership record ONLY. If a token ever
      * carried role-like claims, they are ignored here by construction.
@@ -223,6 +239,7 @@ export class ProductionAuthenticationProvider {
     return {
       caller_id: subject,
       roles: [role],
+      caller_scopes: callerScopes,
       workspace_id: workspaceId,
       request_id:
         context && typeof context.request_id === "string"
