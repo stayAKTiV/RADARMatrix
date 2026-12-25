@@ -16,7 +16,7 @@ try {
     headers: {
       'cf-access-jwt-assertion': 'signed-access-jwt',
       cookie: 'radarmatrix_admin_session=signed-session-cookie; preference=dark',
-      authorization: 'Bearer rdrm_live_test-secret',
+      authorization: 'Bearer remRADARbyREMsince2019_test-secret',
       origin: 'https://matrix.radarcharts.net',
     },
   }));
