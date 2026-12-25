@@ -33,6 +33,7 @@ import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mj
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 import { handleShortsRoute } from './shorts-routes.mjs';
+import { handleMCPRequest, handleMCPHealth } from '../mcp-server/src/mcp-server.ts';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -277,6 +278,18 @@ const server = createServer(async (request, response) => {
       success: true,
       data: { ok: true, service: 'radarmatrix-api' },
     });
+    return;
+  }
+
+  // MCP health check endpoint
+  if (url.pathname === '/mcp/health' && request.method === 'GET') {
+    handleMCPHealth(response);
+    return;
+  }
+
+  // MCP endpoint — Streamable HTTP transport for Model Context Protocol
+  if (url.pathname === '/mcp') {
+    await handleMCPRequest(request, response);
     return;
   }
 
