@@ -15,7 +15,7 @@ RADARMatrix uses separate credentials for the browser Console and machine client
 Send the API key as:
 
 ```http
-Authorization: Bearer rdrm_live_<secret>
+Authorization: Bearer remRADARbyREMsince2019_<random-secret>
 ```
 
 The service stores only the SHA-256 digest in `RADARMATRIX_API_KEY_SHA256`. The key label is for operator reference only; it is not the secret.
