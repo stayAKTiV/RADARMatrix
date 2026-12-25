@@ -68,7 +68,9 @@ interface RequestContext {
 function extractContext(req: IncomingMessage): RequestContext | null {
   const mode = process.env.RADARMATRIX_RUNTIME_MODE;
 
-  // Development/test: fixture identities from headers
+  // Development/test identities are explicit fixtures and are never accepted
+  // in production. Production identity is re-derived and verified by the
+  // gateway's Ed25519 token provider; no role is accepted from the client.
   if (mode === "development" || mode === "test") {
     return {
       caller_id: (req.headers["x-caller-id"] as string) || "dev-admin",
@@ -77,17 +79,36 @@ function extractContext(req: IncomingMessage): RequestContext | null {
     };
   }
 
-  // Production: require Bearer token (full JWT validation TODO)
-  if (mode === "production") {
-    const auth = req.headers.authorization;
-    if (!auth?.startsWith("Bearer ")) return null;
-    // TODO: Validate JWT, extract subject/roles from membership
-    // For now, fail closed — production auth requires M3 implementation
+  if (mode !== "production") return null;
+
+  const authorization = req.headers.authorization;
+  const match = typeof authorization === "string"
+    ? /^Bearer\\s+(\\S+)$/i.exec(authorization)
+    : null;
+  const workspaceId = req.headers["x-workspace-id"];
+  if (!match || typeof workspaceId !== "string" || !workspaceId.trim()) return null;
+
+  // The JWT payload is decoded only to populate the gateway's required
+  // caller_id field. It is NOT trusted here: gatewayHandleRequest verifies
+  // the Ed25519 signature, issuer, audience, expiry, token purpose, and
+  // subject equality before accepting the request.
+  let callerId = "";
+  try {
+    const segments = match[1].split(".");
+    if (segments.length !== 3) return null;
+    const claims = JSON.parse(Buffer.from(segments[1], "base64url").toString("utf8"));
+    if (typeof claims.sub !== "string" || !claims.sub.trim()) return null;
+    callerId = claims.sub;
+  } catch {
     return null;
   }
 
-  // fail_closed or unknown: deny everything
-  return null;
+  return {
+    caller_id: callerId,
+    workspace_id: workspaceId,
+    roles: [],
+    token: match[1],
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -212,12 +233,32 @@ export async function handleMCPRequest(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void> {
-  // CORS headers
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  // CORS is opt-in and origin-allowlisted. Non-browser MCP clients do not
+  // need CORS; browser clients must be explicitly configured by the owner.
+  const origin = req.headers.origin;
+  const allowedOrigins = new Set(
+    (process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  );
+  const originAllowed = typeof origin === "string" && allowedOrigins.has(origin);
+  if (originAllowed) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization, X-Workspace-ID",
+    );
+  }
 
   if (req.method === "OPTIONS") {
+    if (typeof origin === "string" && !originAllowed) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
     res.writeHead(204);
     res.end();
     return;
