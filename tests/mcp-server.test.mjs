@@ -250,3 +250,35 @@ test("MCP health endpoint returns status", async () => {
   assert.strictEqual(body.data.service, "radarmatrix-mcp");
   assert.strictEqual(body.data.status, "ok");
 });
+
+test("MCP rejects browser origins that are not explicitly allowlisted", async () => {
+  const previous = process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+  process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = "https://trusted.example";
+  try {
+    const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
+    const req = createMockReq("OPTIONS", { origin: "https://attacker.example" });
+    const res = createMockRes();
+    await handleMCPRequest(req, res);
+    assert.strictEqual(res._statusCode, 403);
+    assert.strictEqual(res._headers["Access-Control-Allow-Origin"], undefined);
+  } finally {
+    if (previous === undefined) delete process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+    else process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = previous;
+  }
+});
+
+test("MCP grants browser CORS only to an explicitly allowlisted origin", async () => {
+  const previous = process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+  process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = "https://trusted.example";
+  try {
+    const { handleMCPRequest } = await import("../apps/mcp-server/src/mcp-server.ts");
+    const req = createMockReq("OPTIONS", { origin: "https://trusted.example" });
+    const res = createMockRes();
+    await handleMCPRequest(req, res);
+    assert.strictEqual(res._statusCode, 204);
+    assert.strictEqual(res._headers["Access-Control-Allow-Origin"], "https://trusted.example");
+  } finally {
+    if (previous === undefined) delete process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS;
+    else process.env.RADARMATRIX_MCP_ALLOWED_ORIGINS = previous;
+  }
+});
