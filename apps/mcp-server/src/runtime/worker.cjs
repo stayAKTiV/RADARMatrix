@@ -76,6 +76,74 @@ function createAgentPlanExecutor({ adapterRegistry = null, now = () => new Date(
 }
 
 /**
+ * Built-in model-backed PREPARE executor. This invokes the adapter's existing
+ * model-provider bridge when the provider catalogue, integration authority,
+ * secure gateway policy, and credentials permit it. It never performs
+ * external side effects; model output remains explicitly unverified.
+ */
+function createAgentPrepareExecutor({
+  adapterRegistry = null,
+  now = () => new Date(),
+  modelOptions = {},
+} = {}) {
+  const registry = adapterRegistry || adapters.createAdapterRegistry();
+  return async function executeAgentPrepare(task) {
+    if (!task.agentId) {
+      throw new WorkerError('AGENT_REQUIRED', 'Task of kind agent.prepare requires agentId', { taskId: task.id });
+    }
+    let adapter;
+    try {
+      adapter = registry.get(task.agentId);
+    } catch (error) {
+      throw new WorkerError('UNKNOWN_AGENT', `Unknown agent: ${task.agentId}`, { taskId: task.id, cause: error.message });
+    }
+    const validation = adapter.validate();
+    if (!validation.valid) {
+      throw new WorkerError('AGENT_INVALID', `Agent ${task.agentId} failed validation: ${validation.errors.join('; ')}`, { taskId: task.id });
+    }
+    if (typeof adapter.execute !== 'function') {
+      throw new WorkerError('AGENT_PREPARE_UNAVAILABLE', `Agent ${task.agentId} has no model-backed prepare adapter`, { taskId: task.id });
+    }
+
+    const prepared = await adapter.execute(task.input || {}, {
+      projectId: task.projectId || null,
+      sessionId: task.id,
+      structured: task.structured === true,
+      preferredProviderId: task.preferredProviderId || null,
+      model: task.model || null,
+      ...modelOptions,
+    });
+    const execution = prepared && prepared.execution
+      ? prepared.execution
+      : { started: false, modelInvoked: false, sideEffectsPerformed: false, reason: 'prepare_result_missing_execution_receipt' };
+    const modelInvoked = execution.modelInvoked === true;
+    const sideEffectsPerformed = execution.sideEffectsPerformed === true;
+
+    return {
+      output: prepared,
+      modelInvoked,
+      execution: {
+        started: execution.started === true,
+        modelInvoked,
+        sideEffectsPerformed,
+        reason: execution.reason || (modelInvoked ? 'model_prepare_completed' : 'provider_unavailable'),
+      },
+      verification: {
+        passed: validation.valid && Boolean(prepared && typeof prepared.status === 'string') && !sideEffectsPerformed,
+        checks: [
+          { check: 'agent_validated', passed: validation.valid },
+          { check: 'prepare_result_present', passed: Boolean(prepared && typeof prepared.status === 'string') },
+          { check: 'no_external_side_effects', passed: !sideEffectsPerformed },
+        ],
+        outputTrust: 'UNVERIFIED_MODEL_OUTPUT',
+        verifiedBy: 'worker:agent-prepare-executor',
+        verifiedAt: now().toISOString(),
+      },
+    };
+  };
+}
+
+/**
  * Independent verification: an agent outside the executing team reviews the
  * primary result. The verifier validates independence and the result
  * contract, and generates its own plan when the task input satisfies its
@@ -133,6 +201,9 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
   const registry = new Map(Object.entries(executors));
   if (!registry.has('agent.plan')) {
     registry.set('agent.plan', createAgentPlanExecutor({ now }));
+  }
+  if (!registry.has('agent.prepare')) {
+    registry.set('agent.prepare', createAgentPrepareExecutor({ now }));
   }
 
   function registerExecutor(kind, fn) {
@@ -271,5 +342,6 @@ module.exports = {
   WorkerError,
   createWorker,
   createAgentPlanExecutor,
+  createAgentPrepareExecutor,
   runIndependentVerification,
 };
