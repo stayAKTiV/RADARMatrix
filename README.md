@@ -142,6 +142,7 @@ Brand Studio now has a Live Preview view with an HTTP(S)-only URL form and isola
 - `apps/mcp-server/src/mcp-server.ts` — official SDK Streamable HTTP transport and discovery handlers
 - `apps/mcp-server/src/auth/oauth-server.ts` — founder-consented OAuth authorization-code + PKCE flow
 - [docs/MCP-OAUTH.md](docs/MCP-OAUTH.md) — environment, routes, connection flow, and operational limits
+- [docs/MCP-TOOLS.md](docs/MCP-TOOLS.md) — confined repository/discovery tools and workspace project allowlists
 
 ### Durable Transaction Runtime
 

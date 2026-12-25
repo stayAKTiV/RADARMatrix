@@ -164,6 +164,7 @@ function listTools() {
     name: tool.name,
     description: tool.description,
     inputSchema: {
+      ...tool.input_schema,
       type: "object" as const,
       properties: tool.input_schema.properties || {},
       required: tool.input_schema.required || [],
