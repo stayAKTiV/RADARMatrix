@@ -129,9 +129,8 @@ function App() {
    *  second click runs the lecture-style zoom and then opens the portal. */
   function selectNode(id: Screen) {
     if (focusedScreen === id) {
-      // The molecule itself is the focus target; keep the zoom centred on the
-      // brain rather than a legacy viewport-positioned navigation anchor.
-      setZoomTarget({ x: 50, y: 50 });
+      const layout = neuralNodeLayout[id];
+      setZoomTarget({ x: layout.x, y: layout.y });
       setZoomActive(true);
       setProfileOpen(false);
       return;
@@ -219,7 +218,10 @@ function App() {
   const connected = Boolean(live.health?.ok);
 
   return <div className="neural-console">
-    <div className={`neural-brain-field${activeScreen ? ' is-immersed' : ''}`}>
+    <div
+      className={`neural-brain-field${activeScreen ? ' is-immersed' : focusedScreen ? ' is-region-focused' : ''}`}
+      style={{ transformOrigin: focusedScreen ? `${neuralNodeLayout[focusedScreen].x}% ${neuralNodeLayout[focusedScreen].y}%` : '50% 50%' }}
+    >
       <NeuralBrain
         {...neuralBrainConfig}
         zoomActive={zoomActive}
@@ -270,6 +272,8 @@ function App() {
       })}
     </nav>
 
+    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
+
     {current && <NeuralModulePanel
       title={current.label}
       side={neuralNodeLayout[current.id].x > 50 ? 'left' : 'right'}
@@ -301,6 +305,18 @@ function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; 
       <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
     </div>
     <MatrixIDE onExit={onExit} />
+  </div>;
+}
+
+/** First activation reveals the selected neural subfield; a second activation enters it. */
+function NeuralRegionFocus({ screen }: { screen: Screen }) {
+  const item = nav.find((entry) => entry.id === screen)!;
+  const layout = neuralNodeLayout[screen];
+  return <div className="neural-region-focus" style={{ left: `${layout.x}%`, top: `${layout.y}%` }} aria-live="polite">
+    <div className="neural-region-tooltip">
+      <strong>{item.label}</strong>
+      <small>SELECTED · TAP AGAIN TO OPEN</small>
+    </div>
   </div>;
 }
 
