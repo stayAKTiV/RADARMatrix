@@ -15,7 +15,7 @@ type NeuralModuleNode = { id: string; label: string };
 type NeuralBrain3DProps = {
   moduleNodes?: NeuralModuleNode[];
   activeModuleId?: string | null;
-  onModuleSelect?: (id: string) => void;
+  onModuleSelect?: (id: string, point: { x: number; y: number }) => void;
   brainScale?: number;
   backgroundColor?: string;
   particleColor?: string;
@@ -345,7 +345,7 @@ export default function NeuralBrain3D({
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
   const onBackgroundClickRef = useRef<(() => void) | undefined>(undefined);
-  const onModuleSelectRef = useRef<((id: string) => void) | undefined>(undefined);
+  const onModuleSelectRef = useRef<((id: string, point: { x: number; y: number }) => void) | undefined>(undefined);
   const activeModuleIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -861,7 +861,17 @@ export default function NeuralBrain3D({
         const markerHit = raycaster.intersectObjects(moduleMarkerHitTargets, false)[0];
         const selectedMarker = markerHit ? moduleMarkerEntries.find((entry) => entry.hitTarget === markerHit.object) : undefined;
         if (selectedMarker) {
-          onModuleSelectRef.current?.(selectedMarker.id);
+          // Project the selected 3D molecule into the actual canvas viewport.
+          // The DOM subfield reveal and the camera focus therefore track this
+          // exact vertex rather than a legacy, unrelated screen coordinate.
+          root.updateMatrixWorld(true);
+          camera.updateMatrixWorld(true);
+          const projected = selectedMarker.group.getWorldPosition(new THREE.Vector3()).project(camera);
+          const focusPoint = {
+            x: clamp((projected.x + 1) * 50, 0, 100),
+            y: clamp((1 - projected.y) * 50, 0, 100),
+          };
+          onModuleSelectRef.current?.(selectedMarker.id, focusPoint);
           triggerImpulse(selectedMarker.vertexIndex, performance.now());
         } else {
           zoomed = !zoomed;
