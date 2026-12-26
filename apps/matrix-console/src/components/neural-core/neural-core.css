@@ -704,3 +704,55 @@
   clip: auto;
   clip-path: none;
 }
+
+
+/* The selected 3D molecule is the sole visible navigation control.
+   First tap: focus its neural subfield. Second tap: enter the module. */
+.neural-brain-field.is-region-focused {
+  transform: scale(1.12);
+  filter: brightness(1.18) contrast(1.05);
+}
+.neural-brain-field.is-immersed {
+  transform: scale(1.18);
+}
+.neural-region-focus {
+  position: absolute;
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.neural-region-tooltip {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(230px, 68vw);
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 6px;
+  background: rgba(0,0,0,.82);
+  box-shadow: 0 8px 30px rgba(0,0,0,.42), 0 0 22px rgba(216,168,176,.12);
+  backdrop-filter: blur(12px);
+  text-align: center;
+  pointer-events: none;
+}
+.neural-region-tooltip strong {
+  display: block;
+  color: #fff;
+  font: 500 10px/1.3 ui-monospace, monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.neural-region-tooltip small {
+  display: block;
+  margin-top: 4px;
+  color: rgba(255,255,255,.52);
+  font: 8px/1.3 ui-monospace, monospace;
+  letter-spacing: .12em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .neural-brain-field.is-region-focused,
+  .neural-brain-field.is-immersed { transition: none; }
+}
