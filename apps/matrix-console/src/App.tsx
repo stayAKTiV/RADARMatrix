@@ -314,8 +314,9 @@ function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; 
 /** First activation reveals the selected neural subfield; a second activation enters it. */
 function NeuralRegionFocus({ screen, point }: { screen: Screen; point: { x: number; y: number } }) {
   const item = nav.find((entry) => entry.id === screen)!;
+  const alignment = point.x < 25 ? 'is-left' : point.x > 75 ? 'is-right' : '';
   return <div className="neural-region-focus" style={{ left: `${point.x}%`, top: `${point.y}%` }} aria-live="polite">
-    <div className="neural-region-tooltip">
+    <div className={`neural-region-tooltip ${alignment}`}>
       <strong>{item.label}</strong>
       <small>SELECTED · TAP AGAIN TO OPEN</small>
     </div>
