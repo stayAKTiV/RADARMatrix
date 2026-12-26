@@ -36,6 +36,8 @@ const nav: { id: Screen; label: string; group: string }[] = [
   { id: 'halo', label: 'Halo OS', group: 'Future surfaces' },
 ];
 
+const neuralModuleNodes = nav.map(({ id, label }) => ({ id, label }));
+
 const future: Record<string, { title: string; description: string; status: Status }> = {
   operator: { title: 'Operator Screen', description: 'A future surface for approval-aware operator workflows.', status: 'Planned' },
   cloud: { title: 'Cloud Computer', description: 'No connected remote computer or terminal is exposed by this deployment.', status: 'Unavailable' },
@@ -127,8 +129,9 @@ function App() {
    *  second click runs the lecture-style zoom and then opens the portal. */
   function selectNode(id: Screen) {
     if (focusedScreen === id) {
-      const layout = neuralNodeLayout[id];
-      setZoomTarget({ x: layout.x, y: layout.y });
+      // The molecule itself is the focus target; keep the zoom centred on the
+      // brain rather than a legacy viewport-positioned navigation anchor.
+      setZoomTarget({ x: 50, y: 50 });
       setZoomActive(true);
       setProfileOpen(false);
       return;
@@ -223,6 +226,9 @@ function App() {
         zoomTarget={zoomTarget}
         onZoomComplete={() => { if (focusedScreen) go(focusedScreen); }}
         onBackgroundClick={() => { setFocusedScreen(null); setZoomActive(false); setZoomTarget(null); }}
+        moduleNodes={neuralModuleNodes}
+        activeModuleId={focusedScreen ?? activeScreen}
+        onModuleSelect={(id) => selectNode(id as Screen)}
       />
     </div>
 
@@ -250,27 +256,19 @@ function App() {
       </div>
     </header>
 
-    <nav className="neural-nodes" aria-label="Matrix modules">
+    <nav className="neural-accessible-nav" aria-label="Matrix modules">
       {nav.map((item) => {
         const layout = neuralNodeLayout[item.id];
-        const active = activeScreen === item.id;
         return <button
           key={item.id}
           id={`neural-node-${item.id}`}
-          className={`neural-node ${layout.availability}${active ? ' active' : ''}`}
-          style={{ left: `${layout.x}%`, top: `${layout.y}%` }}
+          type="button"
           onClick={() => selectNode(item.id)}
-          aria-pressed={focusedScreen === item.id || active}
-          aria-label={`${item.label}. ${layout.description}. ${focusedScreen === item.id ? 'Activate again to enter this region.' : 'Select once to inspect this region.'}`}
-        >
-          <b aria-hidden="true" />
-          <span>{item.label}</span>
-          {layout.availability !== 'implemented' && <em>{layout.availability}</em>}
-        </button>;
+          aria-pressed={focusedScreen === item.id || activeScreen === item.id}
+          aria-label={`Open ${item.label}. ${layout.description}`}
+        >{item.label}</button>;
       })}
     </nav>
-
-    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
 
     {current && <NeuralModulePanel
       title={current.label}
@@ -303,19 +301,6 @@ function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; 
       <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
     </div>
     <MatrixIDE onExit={onExit} />
-  </div>;
-}
-
-/** A restrained local contour label and region description shown after the first tap.
- *  A second activation enters the region; labels stay local to the selected node. */
-function NeuralRegionFocus({ screen }: { screen: Screen }) {
-  const item = nav.find((entry) => entry.id === screen)!;
-  const layout = neuralNodeLayout[screen];
-  return <div className="neural-region-focus" style={{ left: `${layout.x}%`, top: `${layout.y}%` }}>
-    <div className="neural-region-tooltip">
-      <strong>{item.label}</strong>
-      <small>CLICK AGAIN TO ENTER</small>
-    </div>
   </div>;
 }
 

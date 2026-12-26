@@ -10,7 +10,12 @@ import {
 type Point3 = [number, number, number];
 type Face3 = [number, number, number];
 
+type NeuralModuleNode = { id: string; label: string };
+
 type NeuralBrain3DProps = {
+  moduleNodes?: NeuralModuleNode[];
+  activeModuleId?: string | null;
+  onModuleSelect?: (id: string) => void;
   brainScale?: number;
   backgroundColor?: string;
   particleColor?: string;
@@ -66,6 +71,7 @@ const EDGE_GLOW_PERCENTILE = 0.94;
 const ZOOM_FACTOR = 0.42;
 const ZOOM_DURATION_MS = 900;
 const PULSE_EDGE_POOL = 6000;
+const EMPTY_MODULE_NODES: NeuralModuleNode[] = [];
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -98,6 +104,28 @@ function pickSizeTier(r: number) {
     if (target <= 0) return SIZE_TIERS[i];
   }
   return SIZE_TIERS[SIZE_TIERS.length - 1];
+}
+
+/** Spread navigation anchors across real vertices on the camera-facing brain surface. */
+function chooseModuleAnchorIndices(vertices: Point3[], extent: number, count: number) {
+  const all = vertices.map((point, index) => ({ index, x: point[0], y: point[1], z: point[2] }));
+  const front = all.filter((point) => point.z >= extent * 0.04);
+  const candidates = front.length >= count ? front : all;
+  if (!candidates.length) return [] as number[];
+  const first = candidates.reduce((best, point) => point.y > best.y ? point : best, candidates[0]);
+  const chosen = [first];
+  while (chosen.length < Math.min(count, candidates.length)) {
+    let best = candidates[0];
+    let bestDistance = -1;
+    for (const candidate of candidates) {
+      if (chosen.includes(candidate)) continue;
+      let nearest = Infinity;
+      for (const current of chosen) nearest = Math.min(nearest, Math.hypot(candidate.x - current.x, candidate.y - current.y));
+      if (nearest > bestDistance) { bestDistance = nearest; best = candidate; }
+    }
+    chosen.push(best);
+  }
+  return chosen.map((point) => point.index);
 }
 
 /** Parse a hex colour into raw sRGB 0..1 components (shader output is not colour-managed). */
@@ -304,6 +332,9 @@ export default function NeuralBrain3D({
   snapBackEnabled = true,
   backgroundParticleCount = 44,
   className = '',
+  moduleNodes = EMPTY_MODULE_NODES,
+  activeModuleId = null,
+  onModuleSelect,
   zoomTarget = null,
   zoomActive = false,
   onZoomComplete,
@@ -314,13 +345,17 @@ export default function NeuralBrain3D({
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
   const onBackgroundClickRef = useRef<(() => void) | undefined>(undefined);
+  const onModuleSelectRef = useRef<((id: string) => void) | undefined>(undefined);
+  const activeModuleIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     zoomActiveRef.current = zoomActive;
     zoomTargetRef.current = zoomTarget;
     onZoomCompleteRef.current = onZoomComplete;
     onBackgroundClickRef.current = onBackgroundClick;
-  }, [zoomActive, zoomTarget, onZoomComplete, onBackgroundClick]);
+    onModuleSelectRef.current = onModuleSelect;
+    activeModuleIdRef.current = activeModuleId;
+  }, [zoomActive, zoomTarget, onZoomComplete, onBackgroundClick, onModuleSelect, activeModuleId]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -366,6 +401,40 @@ export default function NeuralBrain3D({
       extent = Math.max(extent, Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2]));
     }
     extent = Math.max(1e-4, extent);
+
+    const moduleMarkerGroup = new THREE.Group();
+    moduleMarkerGroup.name = 'RADARMatrix brain-molecule navigation';
+    root.add(moduleMarkerGroup);
+    const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes.length);
+    const markerHitGeometry = new THREE.SphereGeometry(extent * 0.12, 10, 8);
+    const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.075, 12, 10);
+    const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.024, 14, 12);
+    const markerRingGeometry = new THREE.TorusGeometry(extent * 0.052, extent * 0.008, 7, 28);
+    const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+    const moduleMarkerHitTargets: any[] = [];
+    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
+    moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
+      const vertexIndex = moduleAnchorIndices[index];
+      const point = wireVertices[vertexIndex];
+      const group = new THREE.Group();
+      group.name = `RADARMatrix module node: ${item.label}`;
+      group.position.set(point[0], point[1], point[2]);
+      const hitTarget = new THREE.Mesh(markerHitGeometry, markerHitMaterial);
+      hitTarget.userData.moduleId = item.id;
+      hitTarget.userData.moduleLabel = item.label;
+      group.add(hitTarget);
+      const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xd8a8b0, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xe8dce4, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, depthWrite: false, toneMapped: false });
+      const halo = new THREE.Mesh(markerHaloGeometry, haloMaterial);
+      const ring = new THREE.Mesh(markerRingGeometry, ringMaterial);
+      const core = new THREE.Mesh(markerCoreGeometry, coreMaterial);
+      hitTarget.renderOrder = 7; halo.renderOrder = 8; ring.renderOrder = 9; core.renderOrder = 10;
+      group.add(halo, ring, core);
+      moduleMarkerGroup.add(group);
+      moduleMarkerHitTargets.push(hitTarget);
+      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+    });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
     for (let e = 0; e < edgeCount; e += 1) {
@@ -756,6 +825,8 @@ export default function NeuralBrain3D({
       pointer.id = event.pointerId;
       pointer.lastX = event.clientX;
       pointer.lastY = event.clientY;
+      const rect = renderer.domElement.getBoundingClientRect();
+      hoverMouse.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       pointer.lastT = performance.now();
       pointer.lastInteraction = pointer.lastT;
       pointer.velocityYaw = 0;
@@ -788,14 +859,22 @@ export default function NeuralBrain3D({
       pointer.down = false;
       pointer.lastInteraction = performance.now();
       if (!pointer.moved) {
-        // Click: ease the camera into the network (same view, closer) and fire an impulse.
-        zoomed = !zoomed;
-        zoomFrom = zoomT;
-        zoomTo = zoomed ? 1 : 0;
-        zoomStart = performance.now();
-        host.dataset.zoomed = zoomed ? 'true' : 'false';
-        if (hoveredNode >= 0) triggerImpulse(hoveredNode, performance.now());
-        else onBackgroundClickRef.current?.();
+        // Module dots are 3D objects anchored to real brain-wire vertices.
+        raycaster.setFromCamera(hoverMouse, camera);
+        const markerHit = raycaster.intersectObjects(moduleMarkerHitTargets, false)[0];
+        const selectedMarker = markerHit ? moduleMarkerEntries.find((entry) => entry.hitTarget === markerHit.object) : undefined;
+        if (selectedMarker) {
+          onModuleSelectRef.current?.(selectedMarker.id);
+          triggerImpulse(selectedMarker.vertexIndex, performance.now());
+        } else {
+          zoomed = !zoomed;
+          zoomFrom = zoomT;
+          zoomTo = zoomed ? 1 : 0;
+          zoomStart = performance.now();
+          host.dataset.zoomed = zoomed ? 'true' : 'false';
+          if (hoveredNode >= 0) triggerImpulse(hoveredNode, performance.now());
+          else onBackgroundClickRef.current?.();
+        }
       }
       if (pointer.moved && snapBackEnabled) {
         reset.active = true;
@@ -958,11 +1037,49 @@ export default function NeuralBrain3D({
       }
       root.rotation.y = pointer.yaw;
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
+      for (const marker of moduleMarkerEntries) {
+        const vertexIndex = marker.vertexIndex;
+        const source = wireVertices[vertexIndex];
+        // Match the exact point-jitter and dissolve motion used by the fibres
+        // and molecule cloud so the marker remains physically planted on it.
+        const jitter = pointJitter * 0.015 * extent * Math.sin(elapsed * 1.1 + jitterPhase[vertexIndex]);
+        const dissolveT = smoothstep(
+          effectiveDissolveCenter - dissolveWidth * 0.5,
+          effectiveDissolveCenter + dissolveWidth * 0.5,
+          dissolveNorm[vertexIndex],
+        );
+        const scatter = dissolveT * dissolveAmount * scatterMag[vertexIndex] * extent * 0.35;
+        let markerX = source[0] + jitterDir[vertexIndex * 3] * jitter + scatterDir[vertexIndex * 2] * scatter;
+        let markerY = source[1] + jitterDir[vertexIndex * 3 + 1] * jitter + scatterDir[vertexIndex * 2 + 1] * scatter;
+        let markerZ = source[2] + jitterDir[vertexIndex * 3 + 2] * jitter;
+        const hoverToX = markerX - motionUniforms.uHoverPoint.value.x;
+        const hoverToY = markerY - motionUniforms.uHoverPoint.value.y;
+        const hoverToZ = markerZ - motionUniforms.uHoverPoint.value.z;
+        const hoverDistance = Math.hypot(hoverToX, hoverToY, hoverToZ);
+        const hoverPush = (1 - smoothstep(0, motionUniforms.uHoverRadius.value, hoverDistance)) * motionUniforms.uHoverStrength.value;
+        if (hoverDistance > 1e-5 && hoverPush > 0) {
+          markerX += (hoverToX / hoverDistance) * hoverPush;
+          markerY += (hoverToY / hoverDistance) * hoverPush;
+          markerZ += (hoverToZ / hoverDistance) * hoverPush;
+        }
+        marker.group.position.set(markerX, markerY, markerZ);
+        const active = marker.id === activeModuleIdRef.current;
+        const breathe = reducedMotion ? 1 : 1 + Math.sin(elapsed * 2.1 + marker.phase) * 0.1;
+        marker.group.scale.setScalar(breathe * (active ? 1.16 : 1));
+        marker.ringMaterial.color.set(active ? '#FFFFFF' : '#E8DCE4');
+        marker.haloMaterial.opacity = active ? 0.58 : 0.34;
+        marker.coreMaterial.color.set(active ? '#FFFFFF' : '#F4F8FF');
+      }
 
       // Hover: raycast the real 3D point cloud, then deform locally in the shader.
       root.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
       raycaster.setFromCamera(hoverMouse, camera);
+      const moduleHit = raycaster.intersectObjects(moduleMarkerHitTargets, false)[0];
+      if (!pointer.down) renderer.domElement.style.cursor = moduleHit ? 'pointer' : 'grab';
+      renderer.domElement.title = moduleHit
+        ? `Open ${moduleHit.object.userData.moduleLabel}`
+        : 'Drag to rotate the neural brain';
       const hit = raycaster.intersectObject(nodes, false)[0];
       hoveredNode = hit?.index ?? -1;
       if (hoveredNode >= 0) {
@@ -1242,6 +1359,10 @@ export default function NeuralBrain3D({
         pulseEdgeGeometry,
         pulseGeometry,
         starGeometry,
+        markerHitGeometry,
+        markerHaloGeometry,
+        markerCoreGeometry,
+        markerRingGeometry,
       ].forEach((geometry) => geometry.dispose());
       [
         hazeMaterial,
@@ -1250,6 +1371,8 @@ export default function NeuralBrain3D({
         pulseEdgeMaterial,
         pulseNodeMaterial,
         starMaterial,
+        markerHitMaterial,
+        ...moduleMarkerEntries.flatMap((marker) => [marker.haloMaterial, marker.ringMaterial, marker.coreMaterial]),
       ].forEach((material) => material.dispose());
       renderer.dispose();
       renderer.domElement.remove();
@@ -1260,7 +1383,7 @@ export default function NeuralBrain3D({
     dissolveAmount, dissolveCenter, dissolveWidth, densifyAmount, enterAnimEnabled,
     enterAnimDuration, autoRotation, autoRotationSpeed, pulseEnabled, pulseSpeed,
     pulseInterval, pulseBrightness, pointJitter, hoverRadius, hoverStrength,
-    dragSensitivity, dragInertia, snapBackEnabled, backgroundParticleCount,
+    dragSensitivity, dragInertia, snapBackEnabled, backgroundParticleCount, moduleNodes,
   ]);
 
 
