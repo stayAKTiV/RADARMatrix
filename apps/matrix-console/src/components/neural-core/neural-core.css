@@ -756,3 +756,13 @@
   .neural-brain-field.is-region-focused,
   .neural-brain-field.is-immersed { transition: none; }
 }
+
+/* Keep the selected-region label fully visible when its dot is near an edge. */
+.neural-region-tooltip.is-left {
+  left: 0;
+  transform: none;
+}
+.neural-region-tooltip.is-right {
+  left: 0;
+  transform: translateX(-100%);
+}
