@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import type { Group, Mesh, MeshBasicMaterial } from 'three';
 import {
   brainMeshVertices,
   brainMeshFaces,
@@ -410,8 +411,8 @@ export default function NeuralBrain3D({
     const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.024, 14, 12);
     const markerRingGeometry = new THREE.TorusGeometry(extent * 0.052, extent * 0.008, 7, 28);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-    const moduleMarkerHitTargets: THREE.Mesh[] = [];
-    const moduleMarkerEntries: { id: string; vertexIndex: number; group: THREE.Group; ringMaterial: THREE.MeshBasicMaterial; haloMaterial: THREE.MeshBasicMaterial; coreMaterial: THREE.MeshBasicMaterial; phase: number; hitTarget: THREE.Mesh }[] = [];
+    const moduleMarkerHitTargets: Mesh[] = [];
+    const moduleMarkerEntries: { id: string; vertexIndex: number; group: Group; ringMaterial: MeshBasicMaterial; haloMaterial: MeshBasicMaterial; coreMaterial: MeshBasicMaterial; phase: number; hitTarget: Mesh }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
