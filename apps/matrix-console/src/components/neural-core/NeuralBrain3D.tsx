@@ -1036,6 +1036,31 @@ export default function NeuralBrain3D({
       root.rotation.y = pointer.yaw;
       root.rotation.x = pointer.pitch + Math.sin(elapsed * 0.16) * (reducedMotion ? 0 : 0.018);
       for (const marker of moduleMarkerEntries) {
+        const vertexIndex = marker.vertexIndex;
+        const source = wireVertices[vertexIndex];
+        // Match the exact point-jitter and dissolve motion used by the fibres
+        // and molecule cloud so the marker remains physically planted on it.
+        const jitter = pointJitter * 0.015 * extent * Math.sin(elapsed * 1.1 + jitterPhase[vertexIndex]);
+        const dissolveT = smoothstep(
+          effectiveDissolveCenter - dissolveWidth * 0.5,
+          effectiveDissolveCenter + dissolveWidth * 0.5,
+          dissolveNorm[vertexIndex],
+        );
+        const scatter = dissolveT * dissolveAmount * scatterMag[vertexIndex] * extent * 0.35;
+        let markerX = source[0] + jitterDir[vertexIndex * 3] * jitter + scatterDir[vertexIndex * 2] * scatter;
+        let markerY = source[1] + jitterDir[vertexIndex * 3 + 1] * jitter + scatterDir[vertexIndex * 2 + 1] * scatter;
+        let markerZ = source[2] + jitterDir[vertexIndex * 3 + 2] * jitter;
+        const hoverToX = markerX - motionUniforms.uHoverPoint.value.x;
+        const hoverToY = markerY - motionUniforms.uHoverPoint.value.y;
+        const hoverToZ = markerZ - motionUniforms.uHoverPoint.value.z;
+        const hoverDistance = Math.hypot(hoverToX, hoverToY, hoverToZ);
+        const hoverPush = (1 - smoothstep(0, motionUniforms.uHoverRadius.value, hoverDistance)) * motionUniforms.uHoverStrength.value;
+        if (hoverDistance > 1e-5 && hoverPush > 0) {
+          markerX += (hoverToX / hoverDistance) * hoverPush;
+          markerY += (hoverToY / hoverDistance) * hoverPush;
+          markerZ += (hoverToZ / hoverDistance) * hoverPush;
+        }
+        marker.group.position.set(markerX, markerY, markerZ);
         const active = marker.id === activeModuleIdRef.current;
         const breathe = reducedMotion ? 1 : 1 + Math.sin(elapsed * 2.1 + marker.phase) * 0.1;
         marker.group.scale.setScalar(breathe * (active ? 1.16 : 1));
