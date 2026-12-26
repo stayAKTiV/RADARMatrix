@@ -1,73 +1,58 @@
-# RADARMatrix Google Access and same-origin API
+# RADARMatrix authentication and Cloudflare API proxy
+
+> Superseded: the founder passcode + bearer API key design in
+> [FOUNDER-AUTHENTICATION.md](./FOUNDER-AUTHENTICATION.md) replaces the previous
+> Google / Cloudflare Access login flow.
 
 ## Target request path
 
-The browser uses one protected origin:
+The browser uses the private Console origin:
 
 `https://matrix.radarcharts.net`
 
-Cloudflare Access authenticates the founder with Google. The Worker route
-`matrix.radarcharts.net/api/*` forwards API requests to the existing Render
-API service. Cloudflare Access adds `CF-Access-Jwt-Assertion` to the Worker
-origin request; the Worker forwards that signed assertion to the API. The API
-verifies the JWT signature, issuer, application audience, expiry and exact
-founder email before serving protected routes.
+Cloudflare remains the edge layer for DNS, TLS and the existing
+`matrix.radarcharts.net/api/*` proxy route. The Worker forwards API requests
+to the existing Render API service. The API verifies the Console's HttpOnly
+founder session cookie or a machine client's bearer API key.
 
-No browser-supplied email header is trusted. No TOTP secret or second login
-cookie is required.
+Cloudflare Access Google login is no longer the Console authentication
+mechanism. Do not rely on the old `CF_ACCESS_*` environment variables for the
+new founder-auth flow.
 
 ## Render API environment
 
-Set these variables on the existing `radarmatrix-api` Render service:
+See `FOUNDER-AUTHENTICATION.md` for the required secret variables:
 
-| Variable | Value |
-| --- | --- |
-| `CF_ACCESS_TEAM_DOMAIN` | `https://white-mouse-ae4f.cloudflareaccess.com` |
-| `CF_ACCESS_AUD` | `15a022568fabe54f423f5d59052d842932aedfa7e11610811e39737dd2fc23d3` |
-| `CF_ACCESS_ALLOWED_EMAIL` | `mailradarcharts@gmail.com` |
-| `RADARMATRIX_ALLOWED_ORIGINS` | `https://matrix.radarcharts.net` |
+- `RADARMATRIX_ADMIN_PASSCODE` (or `RADARMATRIX_ADMIN_PASSCODE_HASH`)
+- `RADARMATRIX_SESSION_SECRET`
+- `RADARMATRIX_API_KEY` (or `RADARMATRIX_API_KEY_SHA256`)
+- optional `RADARMATRIX_OWNER_EMAIL`
 
-The team domain and audience above are read from the live Cloudflare Zero Trust
-organization and the existing RADARMatrix Control Centre Access application.
-Do not replace them with guessed values.
-
-The API's public `/api/health` endpoint is a minimal Render liveness check.
-`/api/auth/status` reports whether Access verification is configured and
-whether the current request carries a valid founder assertion. All other
-`/api/*` routes require a verified assertion.
+Keep `RADARMATRIX_ALLOWED_ORIGINS` restricted to the actual Console origins.
+The API's public `/api/health` and `/api/auth/status` endpoints expose only
+minimal liveness and authentication readiness metadata.
 
 ## Cloudflare Worker
 
-Deploy `infra/cloudflare/matrix-api-proxy/worker.mjs` as
-`radarmatrix-api-proxy` and bind the route:
+Keep the existing Worker proxy route and upstream target. It should forward
+the request's `Cookie` and `Authorization` headers unchanged to the API,
+disable caching for `/api/*`, and avoid logging credential headers.
 
-`matrix.radarcharts.net/api/*`
-
-Keep the existing Access application and its Google-only exact-email policy
-on `matrix.radarcharts.net`. The Worker must remain behind that Access
-application. Do not add a public bypass policy.
-
-The Worker forwards only `/api/*` to
-`https://radarmatrix-api.onrender.com`, forwards the Cloudflare JWT assertion,
-and disables caching. It has no secrets or arbitrary upstream configuration.
-
-## Render frontend
-
-The `radarmatrix` frontend service should build the current
-`apps/matrix-console` application with `VITE_API_BASE` empty so the console
-uses same-origin `/api` requests. Its branch must be aligned with the verified
-release branch before deployment.
+The Worker must not add a public bypass or expose secrets in client-side
+configuration. The Render API hostname should not be treated as a trusted
+origin merely because the browser normally uses the Cloudflare hostname.
 
 ## Release sequence
 
-1. Merge this change only after the GitHub checks pass.
-2. Set the API environment variables above and deploy the matching API commit.
-3. Deploy the Worker and route while the existing Access application remains
-   active.
-4. Set the frontend `VITE_API_BASE` to an empty value and deploy the matching
-   frontend commit.
-5. Verify Google sign-in, `/api/auth/status`, protected `/api/agents`, and
-   unauthenticated rejection from a clean browser session.
+1. Merge the founder-auth change only after the recovery dependency and CI pass.
+2. Configure the new API secret environment variables on the Render API service.
+3. Deploy the matching API commit.
+4. Verify passcode login, secure cookie issuance, API-key acceptance, and
+   rejection of unauthenticated protected API requests.
+5. Verify the Cloudflare Worker forwards cookies and authorization headers
+   without caching or logging them.
+6. Deploy the matching Console build and confirm **System → Connections →
+   Security & Access** reports the actual configured state.
 
-Do not remove the existing Access policy or expose the Render API hostname
-directly as an unauthenticated browser API.
+Do not remove or change production Cloudflare routes until the new request
+path has been verified end to end.

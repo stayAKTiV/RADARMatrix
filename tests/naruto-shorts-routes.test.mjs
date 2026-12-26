@@ -28,7 +28,7 @@ function startServer({ port, storePath }) {
         PORT: String(port),
         HOST: '127.0.0.1',
         RADARMATRIX_SHORTS_STORE: storePath,
-        // Deliberately no Cloudflare Access config: the guard must refuse.
+        // Deliberately no founder auth secrets: the guard must refuse.
         RADARMATRIX_RUNTIME_MODE: 'test',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -62,7 +62,7 @@ test('shorts ops routes are guarded and never expose data without founder auth',
       // Either the guard is unconfigured (503) or it rejects the caller (401).
       assert.ok([401, 503].includes(response.status), `${path} returned ${response.status}`);
       assert.ok(
-        ['ACCESS_AUTH_NOT_CONFIGURED', 'ACCESS_REQUIRED'].includes(payload.error?.code),
+        ['FOUNDER_AUTH_NOT_CONFIGURED', 'AUTH_REQUIRED'].includes(payload.error?.code),
         `${path} returned ${payload.error?.code}`
       );
       // No channel, ledger or analytics data may leak.
