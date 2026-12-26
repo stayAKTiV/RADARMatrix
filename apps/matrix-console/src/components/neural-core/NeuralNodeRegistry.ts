@@ -1,11 +1,10 @@
 /**
  * Neural node registry for the RADARMatrix console.
  *
- * Maps each real Matrix module (screen ids used by App.tsx routing) to an
- * interactive node anchor on the brain field. Positions are percentages of
- * the console viewport and live here — never in the brain geometry. Module
- * labels and icons stay in App.tsx's nav inventory; this registry holds the
- * neural layout, route, description and availability state.
+ * Maps each real Matrix module to route metadata and availability state.
+ * Visible/clickable navigation nodes are attached to real wireframe vertices
+ * inside NeuralBrain3D; they are not positioned by viewport percentages.
+ * x/y remain only as legacy contextual metadata for panel placement.
  */
 export type NeuralScreenId =
   | 'overview'
@@ -24,9 +23,9 @@ export type NeuralScreenId =
 export type NeuralNodeAvailability = 'implemented' | 'planned' | 'unavailable';
 
 export interface NeuralNodeLayout {
-  /** Horizontal anchor as a percentage of the console width. */
+  /** Contextual horizontal hint retained for panel placement. */
   x: number;
-  /** Vertical anchor as a percentage of the console height. */
+  /** Contextual vertical hint retained for legacy layout metadata. */
   y: number;
   /** Existing application route for this module. */
   route: string;
