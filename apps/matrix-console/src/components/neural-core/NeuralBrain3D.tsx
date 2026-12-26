@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import type { Group, Mesh, MeshBasicMaterial } from 'three';
 import {
   brainMeshVertices,
   brainMeshFaces,
@@ -72,6 +71,7 @@ const EDGE_GLOW_PERCENTILE = 0.94;
 const ZOOM_FACTOR = 0.42;
 const ZOOM_DURATION_MS = 900;
 const PULSE_EDGE_POOL = 6000;
+const EMPTY_MODULE_NODES: NeuralModuleNode[] = [];
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -332,7 +332,7 @@ export default function NeuralBrain3D({
   snapBackEnabled = true,
   backgroundParticleCount = 44,
   className = '',
-  moduleNodes = [],
+  moduleNodes = EMPTY_MODULE_NODES,
   activeModuleId = null,
   onModuleSelect,
   zoomTarget = null,
@@ -411,8 +411,8 @@ export default function NeuralBrain3D({
     const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.024, 14, 12);
     const markerRingGeometry = new THREE.TorusGeometry(extent * 0.052, extent * 0.008, 7, 28);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-    const moduleMarkerHitTargets: Mesh[] = [];
-    const moduleMarkerEntries: { id: string; vertexIndex: number; group: Group; ringMaterial: MeshBasicMaterial; haloMaterial: MeshBasicMaterial; coreMaterial: MeshBasicMaterial; phase: number; hitTarget: Mesh }[] = [];
+    const moduleMarkerHitTargets: any[] = [];
+    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
@@ -421,6 +421,7 @@ export default function NeuralBrain3D({
       group.position.set(point[0], point[1], point[2]);
       const hitTarget = new THREE.Mesh(markerHitGeometry, markerHitMaterial);
       hitTarget.userData.moduleId = item.id;
+      hitTarget.userData.moduleLabel = item.label;
       group.add(hitTarget);
       const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xd8a8b0, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
       const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xe8dce4, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -432,7 +433,7 @@ export default function NeuralBrain3D({
       group.add(halo, ring, core);
       moduleMarkerGroup.add(group);
       moduleMarkerHitTargets.push(hitTarget);
-      moduleMarkerEntries.push({ id: item.id, vertexIndex, group, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
     });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -1076,6 +1077,9 @@ export default function NeuralBrain3D({
       raycaster.setFromCamera(hoverMouse, camera);
       const moduleHit = raycaster.intersectObjects(moduleMarkerHitTargets, false)[0];
       if (!pointer.down) renderer.domElement.style.cursor = moduleHit ? 'pointer' : 'grab';
+      renderer.domElement.title = moduleHit
+        ? `Open ${moduleHit.object.userData.moduleLabel}`
+        : 'Drag to rotate the neural brain';
       const hit = raycaster.intersectObject(nodes, false)[0];
       hoveredNode = hit?.index ?? -1;
       if (hoveredNode >= 0) {
