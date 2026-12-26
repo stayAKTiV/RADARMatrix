@@ -73,6 +73,7 @@ interface LiveState {
 function App() {
   const [activeScreen, setActiveScreen] = useState<Screen | null>(screenFromLocation);
   const [focusedScreen, setFocusedScreen] = useState<Screen | null>(null);
+  const [focusedPoint, setFocusedPoint] = useState<{ x: number; y: number } | null>(null);
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomTarget, setZoomTarget] = useState<{ x: number; y: number } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -119,6 +120,7 @@ function App() {
   function go(next: Screen | null) {
     setActiveScreen(next);
     setFocusedScreen(null);
+    setFocusedPoint(null);
     setZoomActive(false);
     setZoomTarget(null);
     setProfileOpen(false);
@@ -127,16 +129,16 @@ function App() {
 
   /** Two-stage node interaction: first click reveals the region name, the
    *  second click runs the lecture-style zoom and then opens the portal. */
-  function selectNode(id: Screen) {
+  function selectNode(id: Screen, point?: { x: number; y: number }) {
     if (focusedScreen === id) {
-      // The molecule itself is the focus target; keep the zoom centred on the
-      // brain rather than a legacy viewport-positioned navigation anchor.
-      setZoomTarget({ x: 50, y: 50 });
+      const layout = neuralNodeLayout[id];
+      setZoomTarget(point ?? focusedPoint ?? { x: layout.x, y: layout.y });
       setZoomActive(true);
       setProfileOpen(false);
       return;
     }
     setFocusedScreen(id);
+    setFocusedPoint(point ?? null);
     setZoomActive(false);
     setZoomTarget(null);
     setProfileOpen(false);
@@ -219,16 +221,19 @@ function App() {
   const connected = Boolean(live.health?.ok);
 
   return <div className="neural-console">
-    <div className={`neural-brain-field${activeScreen ? ' is-immersed' : ''}`}>
+    <div
+      className={`neural-brain-field${activeScreen ? ' is-immersed' : focusedScreen ? ' is-region-focused' : ''}`}
+      style={{ transformOrigin: focusedScreen ? `${(focusedPoint ?? neuralNodeLayout[focusedScreen]).x}% ${(focusedPoint ?? neuralNodeLayout[focusedScreen]).y}%` : '50% 50%' }}
+    >
       <NeuralBrain
         {...neuralBrainConfig}
         zoomActive={zoomActive}
         zoomTarget={zoomTarget}
         onZoomComplete={() => { if (focusedScreen) go(focusedScreen); }}
-        onBackgroundClick={() => { setFocusedScreen(null); setZoomActive(false); setZoomTarget(null); }}
+        onBackgroundClick={() => { setFocusedScreen(null); setFocusedPoint(null); setZoomActive(false); setZoomTarget(null); }}
         moduleNodes={neuralModuleNodes}
         activeModuleId={focusedScreen ?? activeScreen}
-        onModuleSelect={(id) => selectNode(id as Screen)}
+        onModuleSelect={(id, point) => selectNode(id as Screen, point)}
       />
     </div>
 
@@ -270,6 +275,8 @@ function App() {
       })}
     </nav>
 
+    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} point={focusedPoint ?? neuralNodeLayout[focusedScreen]} />}
+
     {current && <NeuralModulePanel
       title={current.label}
       side={neuralNodeLayout[current.id].x > 50 ? 'left' : 'right'}
@@ -301,6 +308,18 @@ function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; 
       <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
     </div>
     <MatrixIDE onExit={onExit} />
+  </div>;
+}
+
+/** First activation reveals the selected neural subfield; a second activation enters it. */
+function NeuralRegionFocus({ screen, point }: { screen: Screen; point: { x: number; y: number } }) {
+  const item = nav.find((entry) => entry.id === screen)!;
+  const alignment = point.x < 25 ? 'is-left' : point.x > 75 ? 'is-right' : '';
+  return <div className="neural-region-focus" style={{ left: `${point.x}%`, top: `${point.y}%` }} aria-live="polite">
+    <div className={`neural-region-tooltip ${alignment}`}>
+      <strong>{item.label}</strong>
+      <small>SELECTED · TAP AGAIN TO OPEN</small>
+    </div>
   </div>;
 }
 

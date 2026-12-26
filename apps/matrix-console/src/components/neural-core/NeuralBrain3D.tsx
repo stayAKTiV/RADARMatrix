@@ -15,7 +15,7 @@ type NeuralModuleNode = { id: string; label: string };
 type NeuralBrain3DProps = {
   moduleNodes?: NeuralModuleNode[];
   activeModuleId?: string | null;
-  onModuleSelect?: (id: string) => void;
+  onModuleSelect?: (id: string, point: { x: number; y: number }) => void;
   brainScale?: number;
   backgroundColor?: string;
   particleColor?: string;
@@ -345,7 +345,7 @@ export default function NeuralBrain3D({
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
   const onBackgroundClickRef = useRef<(() => void) | undefined>(undefined);
-  const onModuleSelectRef = useRef<((id: string) => void) | undefined>(undefined);
+  const onModuleSelectRef = useRef<((id: string, point: { x: number; y: number }) => void) | undefined>(undefined);
   const activeModuleIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -407,12 +407,11 @@ export default function NeuralBrain3D({
     root.add(moduleMarkerGroup);
     const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes.length);
     const markerHitGeometry = new THREE.SphereGeometry(extent * 0.12, 10, 8);
-    const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.075, 12, 10);
-    const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.024, 14, 12);
-    const markerRingGeometry = new THREE.TorusGeometry(extent * 0.052, extent * 0.008, 7, 28);
+    const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.065, 12, 10);
+    const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.034, 14, 12);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
     const moduleMarkerHitTargets: any[] = [];
-    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
+    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
@@ -423,17 +422,15 @@ export default function NeuralBrain3D({
       hitTarget.userData.moduleId = item.id;
       hitTarget.userData.moduleLabel = item.label;
       group.add(hitTarget);
-      const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xd8a8b0, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xe8dce4, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xd8a8b0, transparent: true, opacity: 0.48, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
       const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, depthWrite: false, toneMapped: false });
       const halo = new THREE.Mesh(markerHaloGeometry, haloMaterial);
-      const ring = new THREE.Mesh(markerRingGeometry, ringMaterial);
       const core = new THREE.Mesh(markerCoreGeometry, coreMaterial);
-      hitTarget.renderOrder = 7; halo.renderOrder = 8; ring.renderOrder = 9; core.renderOrder = 10;
-      group.add(halo, ring, core);
+      hitTarget.renderOrder = 7; halo.renderOrder = 8; core.renderOrder = 9;
+      group.add(halo, core);
       moduleMarkerGroup.add(group);
       moduleMarkerHitTargets.push(hitTarget);
-      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
     });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -864,7 +861,17 @@ export default function NeuralBrain3D({
         const markerHit = raycaster.intersectObjects(moduleMarkerHitTargets, false)[0];
         const selectedMarker = markerHit ? moduleMarkerEntries.find((entry) => entry.hitTarget === markerHit.object) : undefined;
         if (selectedMarker) {
-          onModuleSelectRef.current?.(selectedMarker.id);
+          // Project the selected 3D molecule into the actual canvas viewport.
+          // The DOM subfield reveal and the camera focus therefore track this
+          // exact vertex rather than a legacy, unrelated screen coordinate.
+          root.updateMatrixWorld(true);
+          camera.updateMatrixWorld(true);
+          const projected = selectedMarker.group.getWorldPosition(new THREE.Vector3()).project(camera);
+          const focusPoint = {
+            x: clamp((projected.x + 1) * 50, 0, 100),
+            y: clamp((1 - projected.y) * 50, 0, 100),
+          };
+          onModuleSelectRef.current?.(selectedMarker.id, focusPoint);
           triggerImpulse(selectedMarker.vertexIndex, performance.now());
         } else {
           zoomed = !zoomed;
@@ -1066,8 +1073,8 @@ export default function NeuralBrain3D({
         const active = marker.id === activeModuleIdRef.current;
         const breathe = reducedMotion ? 1 : 1 + Math.sin(elapsed * 2.1 + marker.phase) * 0.1;
         marker.group.scale.setScalar(breathe * (active ? 1.16 : 1));
-        marker.ringMaterial.color.set(active ? '#FFFFFF' : '#E8DCE4');
-        marker.haloMaterial.opacity = active ? 0.58 : 0.34;
+        marker.haloMaterial.opacity = active ? 0.92 : 0.48;
+        marker.haloMaterial.color.set(active ? '#FFFFFF' : '#D8A8B0');
         marker.coreMaterial.color.set(active ? '#FFFFFF' : '#F4F8FF');
       }
 
@@ -1362,7 +1369,6 @@ export default function NeuralBrain3D({
         markerHitGeometry,
         markerHaloGeometry,
         markerCoreGeometry,
-        markerRingGeometry,
       ].forEach((geometry) => geometry.dispose());
       [
         hazeMaterial,
@@ -1372,7 +1378,7 @@ export default function NeuralBrain3D({
         pulseNodeMaterial,
         starMaterial,
         markerHitMaterial,
-        ...moduleMarkerEntries.flatMap((marker) => [marker.haloMaterial, marker.ringMaterial, marker.coreMaterial]),
+        ...moduleMarkerEntries.flatMap((marker) => [marker.haloMaterial, marker.coreMaterial]),
       ].forEach((material) => material.dispose());
       renderer.dispose();
       renderer.domElement.remove();
