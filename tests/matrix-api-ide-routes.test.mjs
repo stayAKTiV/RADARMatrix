@@ -1,6 +1,6 @@
 /**
  * Matrix API route boundary integration test.
- * Exercises the real HTTP server with Access deliberately unconfigured and
+ * Exercises the real HTTP server with founder authentication deliberately unconfigured and
  * verifies that every protected route fails closed (no legacy TOTP bypass).
  */
 import { spawn } from 'node:child_process';
@@ -61,18 +61,18 @@ try {
   for (const path of protectedPaths) {
     const response = await fetch(`http://127.0.0.1:${port}${path}`);
     if (response.status !== 503) {
-      throw new Error(`${path}: expected 503 when Access is unconfigured, got ${response.status}`);
+      throw new Error(`${path}: expected 503 when founder auth is unconfigured, got ${response.status}`);
     }
   }
 
-  const legacyLogin = await fetch(`http://127.0.0.1:${port}/api/auth/login`, { method: 'POST' });
-  if (legacyLogin.status !== 503) throw new Error(`legacy TOTP endpoint must fail closed when Access is unconfigured; got ${legacyLogin.status}`);
+  const legacyLogin = await fetch(`http://127.0.0.1:${port}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passcode: 'test-only' }) });
+  if (legacyLogin.status !== 503) throw new Error(`founder login must fail closed when secrets are unconfigured; got ${legacyLogin.status}`);
   const legacyBody = await legacyLogin.json();
-  if (legacyBody?.error?.code !== 'ACCESS_AUTH_NOT_CONFIGURED') {
-    throw new Error(`legacy TOTP endpoint returned the wrong fail-closed error: ${legacyBody?.error?.code || 'missing code'}`);
+  if (legacyBody?.error?.code !== 'AUTH_NOT_CONFIGURED') {
+    throw new Error(`founder login returned the wrong fail-closed error: ${legacyBody?.error?.code || 'missing code'}`);
   }
 
-  console.log(`Matrix API Access boundary tests: ${protectedPaths.length + 2} passed`);
+  console.log(`Matrix API founder-auth boundary tests: ${protectedPaths.length + 2} passed`);
 } finally {
   child.kill('SIGTERM');
   rmSync(tempRoot, { recursive: true, force: true });

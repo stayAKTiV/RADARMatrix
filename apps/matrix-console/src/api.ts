@@ -137,7 +137,7 @@ export interface ApiLiveCheck {
   detail: string;
 }
 
-export interface ApiAuthStatus { configured: boolean; authenticated: boolean }
+export interface ApiAuthStatus { configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null }
 
 /** One entry in the chronological Naruto fight queue. */
 export interface ApiShortsQueueEntry {
@@ -247,6 +247,8 @@ export interface ApiShortsAnalytics {
 
 export const api = {
   authStatus: () => request<ApiAuthStatus>('/api/auth/status'),
+  login: (passcode: string) => request<{ authenticated: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
+  logout: () => request<{ authenticated: boolean }>('/api/auth/logout', { method: 'POST' }),
   health: () => request<ApiHealth>('/api/health'),
   agents: () => request<{ agents: ApiAgent[]; count: number }>('/api/agents'),
   skills: () => request<{ skills: ApiSkill[]; count: number }>('/api/skills'),

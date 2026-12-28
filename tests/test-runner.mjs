@@ -140,39 +140,32 @@ import { runAllTests as runContinuousOpsTests } from "./continuous-ops.test.mjs"
 import { runAllTests as runTutoringTests } from "./data-metrics-tutoring.test.mjs";
 import { runAllTests as runTutoringFetchTests } from "./tutoring-fetch.test.mjs";
 
-console.log("\n");
-console.log("╔═════════════════════════════════════════╗");
-console.log("║   RADARMatrix Test Suite (v0.9 M3)      ║");
-console.log("║   Foundation + Integration Tests        ║");
-console.log("╚═════════════════════════════════════════╝");
+async function runTapped(run) {
+  let passes = 0;
+  let markers = 0;
+  const originalLog = console.log;
+  const originalError = console.error;
+  const tap = (original) => (...args) => {
+    const line = args.map((value) => typeof value === "string" ? value : String(value)).join(" ");
+    if (/^\s*✓\s/.test(line)) passes += 1;
+    if (/^\s*✗\s/.test(line)) {
+      markers += 1;
+      recordFailure(line.trim());
+    }
+    original.apply(console, args);
+  };
+  console.log = tap(originalLog);
+  console.error = tap(originalError);
+  try {
+    await run();
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+  return { passes, markers };
+}
 
 const startTime = Date.now();
-
-async function runTapped(fn) {
-  const realLog = console.log;
-  const realError = console.error;
-  const counter = { passes: 0, markers: 0 };
-  const tap = (...args) => {
-    const line = args.map((value) => typeof value === "string" ? value : String(value)).join(" ");
-    const trimmed = line.trimStart();
-    if (trimmed.startsWith("✗")) {
-      counter.markers += 1;
-      recordFailure(trimmed.replace(/^✗\s*/, ""));
-    } else if (trimmed.startsWith("✓")) {
-      counter.passes += 1;
-    }
-    realLog(...args);
-  };
-  console.log = tap;
-  console.error = tap;
-  try {
-    await fn();
-  } finally {
-    console.log = realLog;
-    console.error = realError;
-  }
-  return counter;
-}
 
 const suites = [
   { name: "MCP Gateway Tests (v0.7 foundation)", run: runGatewayTests },
@@ -308,6 +301,5 @@ if (totalFailures > 0) {
   process.exit(1);
 }
 
-console.log("All test suites passed.");
 console.log("RESULT: PASSED");
 process.exit(0);

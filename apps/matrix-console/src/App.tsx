@@ -36,6 +36,8 @@ const nav: { id: Screen; label: string; group: string }[] = [
   { id: 'halo', label: 'Halo OS', group: 'Future surfaces' },
 ];
 
+const neuralModuleNodes = nav.map(({ id, label }) => ({ id, label }));
+
 const future: Record<string, { title: string; description: string; status: Status }> = {
   operator: { title: 'Operator Screen', description: 'A future surface for approval-aware operator workflows.', status: 'Planned' },
   cloud: { title: 'Cloud Computer', description: 'No connected remote computer or terminal is exposed by this deployment.', status: 'Unavailable' },
@@ -127,8 +129,9 @@ function App() {
    *  second click runs the lecture-style zoom and then opens the portal. */
   function selectNode(id: Screen) {
     if (focusedScreen === id) {
-      const layout = neuralNodeLayout[id];
-      setZoomTarget({ x: layout.x, y: layout.y });
+      // The molecule itself is the focus target; keep the zoom centred on the
+      // brain rather than a legacy viewport-positioned navigation anchor.
+      setZoomTarget({ x: 50, y: 50 });
       setZoomActive(true);
       setProfileOpen(false);
       return;
@@ -223,6 +226,9 @@ function App() {
         zoomTarget={zoomTarget}
         onZoomComplete={() => { if (focusedScreen) go(focusedScreen); }}
         onBackgroundClick={() => { setFocusedScreen(null); setZoomActive(false); setZoomTarget(null); }}
+        moduleNodes={neuralModuleNodes}
+        activeModuleId={focusedScreen ?? activeScreen}
+        onModuleSelect={(id) => selectNode(id as Screen)}
       />
     </div>
 
@@ -250,27 +256,19 @@ function App() {
       </div>
     </header>
 
-    <nav className="neural-nodes" aria-label="Matrix modules">
+    <nav className="neural-accessible-nav" aria-label="Matrix modules">
       {nav.map((item) => {
         const layout = neuralNodeLayout[item.id];
-        const active = activeScreen === item.id;
         return <button
           key={item.id}
           id={`neural-node-${item.id}`}
-          className={`neural-node ${layout.availability}${active ? ' active' : ''}`}
-          style={{ left: `${layout.x}%`, top: `${layout.y}%` }}
+          type="button"
           onClick={() => selectNode(item.id)}
-          aria-pressed={focusedScreen === item.id || active}
-          aria-label={`${item.label}. ${layout.description}. ${focusedScreen === item.id ? 'Activate again to enter this region.' : 'Select once to inspect this region.'}`}
-        >
-          <b aria-hidden="true" />
-          <span>{item.label}</span>
-          {layout.availability !== 'implemented' && <em>{layout.availability}</em>}
-        </button>;
+          aria-pressed={focusedScreen === item.id || activeScreen === item.id}
+          aria-label={`Open ${item.label}. ${layout.description}`}
+        >{item.label}</button>;
       })}
     </nav>
-
-    {focusedScreen && activeScreen === null && <NeuralRegionFocus screen={focusedScreen} />}
 
     {current && <NeuralModulePanel
       title={current.label}
@@ -303,19 +301,6 @@ function MatrixIDEWorkspace({ onExit, embedded = false }: { onExit: () => void; 
       <NeuralBrain {...neuralBrainConfig} brainScale={1.08} nodeBrightness={0.48} lineBrightness={0.34} edgeGlow={0.38} pulseInterval={7.2} pulseBrightness={0.5} backgroundParticleCount={58} />
     </div>
     <MatrixIDE onExit={onExit} />
-  </div>;
-}
-
-/** A restrained local contour label and region description shown after the first tap.
- *  A second activation enters the region; labels stay local to the selected node. */
-function NeuralRegionFocus({ screen }: { screen: Screen }) {
-  const item = nav.find((entry) => entry.id === screen)!;
-  const layout = neuralNodeLayout[screen];
-  return <div className="neural-region-focus" style={{ left: `${layout.x}%`, top: `${layout.y}%` }}>
-    <div className="neural-region-tooltip">
-      <strong>{item.label}</strong>
-      <small>CLICK AGAIN TO ENTER</small>
-    </div>
   </div>;
 }
 
@@ -426,7 +411,17 @@ function QueuePack({ queue }: { queue: ApiQueue | null }) {
 }
 
 function Connections({ records, health, liveChecks }: { records: ApiConnection[]; health: ApiHealth | null; liveChecks: ApiLiveCheck[] }) {
-  return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue from apps/agent-skills/integration-catalogue.json." /><section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
+  const [auth, setAuth] = useState<{ configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null } | null>(null);
+  useEffect(() => { void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); }); }, []);
+  return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue and private access controls." />
+    <section className="panel connections"><PanelHeading title="Security & Access" kicker="FOUNDER CONTROL" />
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Console admin session</strong><small>HttpOnly, secure, eight-hour browser session</small></div><Badge tone={auth?.authenticated ? 'green' : 'red'}>{auth?.authenticated ? 'ACTIVE' : 'NOT ACTIVE'}</Badge><span>{auth?.sessionExpiresAt ? `Expires ${new Date(auth.sessionExpiresAt * 1000).toLocaleString()}` : 'No session expiry'}</span></div>
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Founder passcode</strong><small>Verified server-side; hash only</small></div><Badge tone={auth?.configured ? 'green' : 'red'}>{auth?.configured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge><span>Secret hidden</span></div>
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Machine API key</strong><small>Bearer authentication for external API clients</small></div><Badge tone={auth?.apiKeyConfigured ? 'green' : 'gold'}>{auth?.apiKeyConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge><span>Key hidden · rotate via secret manager</span></div>
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Founder identity</strong><small>Configured owner email metadata</small></div><Badge tone={auth?.ownerEmailConfigured ? 'green' : 'gold'}>{auth?.ownerEmailConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge><span>Address hidden</span></div>
+      <p className="caption">Secrets are never shown in the Console. Rotate or revoke credentials through the protected service configuration; changes take effect after the API service restarts.</p>
+    </section>
+    <section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
 }
 function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) {
   return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol"><IconOperator size={34} /></div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>;
