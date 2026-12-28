@@ -36,6 +36,7 @@ import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } 
 import { handleShortsRoute } from './shorts-routes.mjs';
 import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } from '../mcp-server/src/mcp-server.ts';
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
+import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -157,6 +158,7 @@ try {
 
 const liveChecks = {};
 const approvalLedger = adminStatus.createApprovalLedger();
+const toolApprovals = createToolApprovalStore();
 const workspaceService = createWorkspaceService({ env: process.env });
 const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').createExtensionRegistry({
   filePath: process.env.RADARMATRIX_EXTENSION_REGISTRY || resolve(repoRoot, '.data/extensions/registry.json'),
@@ -1027,6 +1029,52 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    // ── Governed tool approvals (RADARMatrix is the authority) ────────────
+    // A write tool such as radar.browser_automation is validated against its
+    // contract and recorded here. It is never executed by this service: the
+    // approved request is handed to the execution environment (the reCODE
+    // workstation browser adapter), which reports the outcome back.
+    if (request.method === 'POST' && url.pathname === '/api/tools/request') {
+      const body = await readJson(request);
+      const record = toolApprovals.request({
+        tool: body.tool,
+        params: body.params || {},
+        workspaceId: body.workspace_id || null,
+        requestedBy: 'founder',
+      });
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          approval_id: record.id,
+          tool: record.tool,
+          action: record.action,
+          params: record.params,
+          status: record.status,
+          approval_required: record.approvalRequired,
+          executed: false,
+          expires_at: record.expiresAt,
+        },
+      });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/tools/approvals') {
+      const limit = Math.min(Number(url.searchParams.get('limit') || 100) || 100, 500);
+      sendJson(request, response, 200, { success: true, data: { approvals: toolApprovals.list(limit) } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/tools/approvals/')) {
+      const id = decodeURIComponent(url.pathname.slice('/api/tools/approvals/'.length));
+      const record = toolApprovals.get(id);
+      if (!record) {
+        sendJson(request, response, 404, { success: false, error: { code: 'APPROVAL_NOT_FOUND', message: 'Approval not found' } });
+        return;
+      }
+      sendJson(request, response, 200, { success: true, data: record });
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/intelligence/history') {
       const limit = Math.min(Number(url.searchParams.get('limit') || 50) || 50, 200);
       sendJson(request, response, 200, { success: true, data: { requests: miEngine.listHistory({ limit }) } });
@@ -1089,8 +1137,40 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (request.method === 'POST' && url.pathname.startsWith('/api/tools/approvals/')) {
+      const parts = url.pathname.split('/').filter(Boolean);
+      // /api/tools/approvals/:id/:decision  or  /api/tools/approvals/:id/complete
+      if (parts.length !== 5) {
+        sendJson(request, response, 404, { success: false, error: { code: 'TOOL_ROUTE_NOT_FOUND', message: 'Tool approval route not found' } });
+        return;
+      }
+      const id = decodeURIComponent(parts[3]);
+      const action = parts[4];
+      const body = await readJson(request);
+      if (action === 'approve' || action === 'deny') {
+        const record = toolApprovals.decide(id, { decision: action, approverId: 'founder' });
+        sendJson(request, response, 200, { success: true, data: record });
+        return;
+      }
+      if (action === 'complete') {
+        const record = toolApprovals.complete(id, {
+          ok: body.ok === true,
+          summary: body.summary,
+          error: body.error,
+        });
+        sendJson(request, response, 200, { success: true, data: record });
+        return;
+      }
+      sendJson(request, response, 404, { success: false, error: { code: 'TOOL_ROUTE_NOT_FOUND', message: 'Unsupported tool approval action' } });
+      return;
+    }
+
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
+    if (error instanceof ToolApprovalError) {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
     if (error && error.name === 'ExtensionError') {
       const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
       sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
