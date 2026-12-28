@@ -26,6 +26,7 @@ const TOOL_REGISTRY = {
   'radar.list_agents': { requiredRole: 'viewer', write: false },
   'radar.load_agent': { requiredRole: 'viewer', write: false },
   'radar.plan_task': { requiredRole: 'viewer', write: false },
+  'radar.browser_automation': { requiredRole: 'editor', write: true },
   'radar.remember': { requiredRole: 'contributor', write: true },
   'radar.record_decision': { requiredRole: 'editor', write: true },
 };
@@ -37,6 +38,7 @@ const RATE_LIMITS = {
   'radar.list_agents': { capacity: 120, refillPerSecond: 2 },
   'radar.load_agent': { capacity: 60, refillPerSecond: 1 },
   'radar.plan_task': { capacity: 30, refillPerSecond: 30 / 60 },
+  'radar.browser_automation': { capacity: 10, refillPerSecond: 10 / 60 },
   'radar.remember': { capacity: 12, refillPerSecond: 12 / 3600 },
   'radar.record_decision': { capacity: 12, refillPerSecond: 12 / 3600 },
 };
@@ -134,6 +136,7 @@ export class BrandGateway {
       return loadMasterAgent({ instruction: params.instruction, workspace });
     }
     if (tool === 'radar.plan_task') return planTask(params.goal, params.category);
+    if (tool === 'radar.browser_automation') return { status: 'approval_required', action: params.action, approval_required: true, executed: false, reason: 'Browser automation is approval-gated; the workstation Chromium host adapter executes it after approval.' };
     if (tool === 'radar.remember') {
       if (params.asset) return { asset: await this.store.addAsset(workspaceId, params.asset), approval: request.approval };
       if (params.content) return { content: await this.store.createContent(workspaceId, params.content), approval: request.approval };

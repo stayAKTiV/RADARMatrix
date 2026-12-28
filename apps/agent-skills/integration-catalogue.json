@@ -203,7 +203,7 @@
       "discoveryState": "DISCOVERED",
       "adapterImplemented": true,
       "adapter": "apps/mcp-server/src/chatgpt-app-contract.ts",
-      "supportedActions": ["radar.search", "radar.recall", "radar.get_context", "radar.get_project", "radar.get_entity", "radar.list_agents", "radar.plan_task", "radar.remember", "radar.record_decision"],
+      "supportedActions": ["radar.search", "radar.recall", "radar.get_context", "radar.get_project", "radar.get_entity", "radar.list_agents", "radar.plan_task", "radar.remember", "radar.record_decision", "radar.browser_automation"],
       "inputSchema": { "type": "object", "properties": { "tool_name": { "type": "string" }, "arguments": { "type": "object" } } },
       "outputSchema": { "type": "object", "properties": { "result": { "type": "object" } } },
       "auth": { "type": "session_role", "envVars": [], "credentialStorage": "session", "note": "Role-gated per tool (viewer, contributor, editor, admin); gateway authentication applies." },

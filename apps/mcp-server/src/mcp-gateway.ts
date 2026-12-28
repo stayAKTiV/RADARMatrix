@@ -627,6 +627,16 @@ function executeTool(
         workspace_id: request.workspace_id,
       };
 
+    case "radar.browser_automation":
+      return {
+        status: "approval_required",
+        action: request.params.action,
+        approval_required: true,
+        executed: false,
+        reason: "Browser automation is approval-gated; the workstation Chromium host adapter executes it after approval.",
+        workspace_id: request.workspace_id,
+      };
+
     case "radar.get_project":
       return {
         project_id:

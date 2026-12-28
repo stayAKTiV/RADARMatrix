@@ -73,6 +73,12 @@ const TOOL_REGISTRY = {
     required_role: "editor",
     is_write_operation: true,
   },
+  "radar.browser_automation": {
+    name: "radar.browser_automation",
+    description: "Request a governed browser automation action",
+    required_role: "editor",
+    is_write_operation: true,
+  },
 };
 
 // ============================================================================
@@ -90,6 +96,7 @@ export function testToolExistence() {
     "radar.plan_task",
     "radar.remember",
     "radar.record_decision",
+    "radar.browser_automation",
   ];
 
   console.log("\n[TEST] Tool Existence");
@@ -392,8 +399,8 @@ export function testWriteOperationGating() {
 export function testToolRegistry() {
   const tests = [
     {
-      name: "Tool registry contains 9 tools",
-      expected: 9,
+      name: "Tool registry contains 10 tools",
+      expected: 10,
       actual: Object.keys(TOOL_REGISTRY).length,
     },
     {
@@ -403,8 +410,8 @@ export function testToolRegistry() {
         .length,
     },
     {
-      name: "Tool registry contains 2 write tools",
-      expected: 2,
+      name: "Tool registry contains 3 write tools",
+      expected: 3,
       actual: Object.values(TOOL_REGISTRY).filter((t) => t.is_write_operation)
         .length,
     },

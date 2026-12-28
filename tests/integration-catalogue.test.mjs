@@ -89,7 +89,7 @@ export async function runAllTests() {
   const llm = cat.getRecord('llm_openai_compatible_catalog', catalogue);
   check('C26: LLM integration lists provider credential env-var names from the catalog', llm.auth.envVars.includes('GEMINI_API_KEY') && llm.auth.envVars.length >= 16);
   const radarTools = cat.getRecord('radar_mcp_tools', catalogue);
-  check('C27: MCP tool integration lists the 9 radar.* tools', radarTools.supportedActions.length === 9 && radarTools.supportedActions.includes('radar.plan_task'));
+  check('C27: MCP tool integration lists the 10 radar.* tools', radarTools.supportedActions.length === 10 && radarTools.supportedActions.includes('radar.plan_task') && radarTools.supportedActions.includes('radar.browser_automation'));
   check('C28: GitHub integration lists the 6 read-only operations', gh.supportedActions.length === 6 && gh.supportedActions.includes('github.read.file'));
   check('C29: no record is operational by default (connection UNKNOWN until a live check)', catalogue.records.every((r) => cat.isOperational(r) === false));
   check('C30: testCoverage references real test files that exist', (() => {

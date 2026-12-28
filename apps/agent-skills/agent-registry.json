@@ -999,7 +999,8 @@
       ],
       "tools": [
         "radar.list_agents",
-        "radar.plan_task"
+        "radar.plan_task",
+        "radar.browser_automation"
       ],
       "integrations": [
         "github_readonly"
@@ -1017,7 +1018,8 @@
         "execute": [],
         "allowedMcpTools": [
           "radar.list_agents",
-          "radar.plan_task"
+          "radar.plan_task",
+          "radar.browser_automation"
         ]
       },
       "memory_policy": "project",

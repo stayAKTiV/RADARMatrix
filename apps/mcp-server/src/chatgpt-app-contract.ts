@@ -484,6 +484,44 @@ const TOOL_RADAR_PLAN_TASK: MCPToolDefinition = {
   },
 };
 
+/**
+ * Tool 10: radar.browser_automation
+ * Contract-only browser automation request. Never executes a browser action
+ * itself: it validates the request and returns an approval-gated plan that
+ * the workstation's Chromium host adapter must carry out.
+ */
+const TOOL_RADAR_BROWSER_AUTOMATION: MCPToolDefinition = {
+  name: "radar.browser_automation",
+  description: "Request a governed browser automation action (tabs, navigate, screenshot, evaluate); approval-gated, never executes directly",
+  required_role: "editor",
+  is_write_operation: true,
+  input_schema: {
+    type: "object",
+    required: ["workspace_id", "action"],
+    properties: {
+      workspace_id: { type: "string", description: "Authenticated workspace ID" },
+      action: {
+        type: "string",
+        enum: ["browser.tabs.list", "browser.tab.open", "browser.navigate", "browser.screenshot", "browser.evaluate"],
+        description: "Browser action to request",
+      },
+      tabId: { type: "string", description: "Target tab id for navigate/screenshot/evaluate" },
+      url: { type: "string", description: "http(s) URL for tab.open/navigate" },
+      expression: { type: "string", description: "JavaScript expression for browser.evaluate" },
+    },
+  },
+  output_schema: {
+    type: "object",
+    properties: {
+      status: { type: "string", enum: ["approval_required", "rejected"] },
+      action: { type: "string" },
+      approval_required: { type: "boolean" },
+      executed: { type: "boolean" },
+      reason: { type: "string" },
+    },
+  },
+};
+
 // ============================================================================
 // TOOL REGISTRY
 // ============================================================================
@@ -502,6 +540,7 @@ const TOOL_REGISTRY: Record<string, MCPToolDefinition> = {
   "radar.plan_task": TOOL_RADAR_PLAN_TASK,
   "radar.remember": TOOL_RADAR_REMEMBER,
   "radar.record_decision": TOOL_RADAR_RECORD_DECISION,
+  "radar.browser_automation": TOOL_RADAR_BROWSER_AUTOMATION,
 };
 
 // ============================================================================
@@ -632,6 +671,7 @@ export {
   TOOL_RADAR_PLAN_TASK,
   TOOL_RADAR_REMEMBER,
   TOOL_RADAR_RECORD_DECISION,
+  TOOL_RADAR_BROWSER_AUTOMATION,
   validateToolDefinition,
   validateRegistry,
   validateRequestParams,

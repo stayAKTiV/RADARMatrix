@@ -17,7 +17,8 @@ export type NamedToolIdentifier =
   | "radar.remember"
   | "radar.record_decision"
   | "radar.list_agents"
-  | "radar.plan_task";
+  | "radar.plan_task"
+  | "radar.browser_automation";
 export type ExecutionMessageType =
   | "execution.request"
   | "execution.response"
@@ -96,6 +97,7 @@ export type ValidationResult<T> = { valid: true; value: T } | { valid: false; co
 const TOOL_NAMES: readonly NamedToolIdentifier[] = [
   "radar.search", "radar.recall", "radar.get_context", "radar.get_project", "radar.get_entity",
   "radar.remember", "radar.record_decision", "radar.list_agents", "radar.plan_task",
+  "radar.browser_automation",
 ];
 const TOOL_REQUIRED_KEYS: Readonly<Record<NamedToolIdentifier, readonly string[]>> = Object.freeze({
   "radar.search": ["workspace_id", "query"],
@@ -107,6 +109,7 @@ const TOOL_REQUIRED_KEYS: Readonly<Record<NamedToolIdentifier, readonly string[]
   "radar.record_decision": ["workspace_id", "decision", "rationale"],
   "radar.list_agents": ["workspace_id"],
   "radar.plan_task": ["workspace_id", "goal"],
+  "radar.browser_automation": ["workspace_id", "action"],
 });
 const hasOwn = (v: object, k: string): boolean => Object.prototype.hasOwnProperty.call(v, k);
 const object = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
