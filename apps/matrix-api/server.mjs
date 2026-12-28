@@ -158,7 +158,9 @@ try {
 
 const liveChecks = {};
 const approvalLedger = adminStatus.createApprovalLedger();
-const toolApprovals = createToolApprovalStore();
+const toolApprovals = createToolApprovalStore({
+  dataDir: process.env.RADARMATRIX_TOOL_APPROVALS_DIR || resolve(repoRoot, '.data/tool-approvals'),
+});
 const workspaceService = createWorkspaceService({ env: process.env });
 const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').createExtensionRegistry({
   filePath: process.env.RADARMATRIX_EXTENSION_REGISTRY || resolve(repoRoot, '.data/extensions/registry.json'),

@@ -8,11 +8,14 @@
  * action back to the execution environment (the reCODE workstation browser
  * adapter) which performs it and reports the outcome here.
  *
- * State is in-memory and bounded. This is the governance record for a single
- * Matrix API instance; durable persistence is a deployment concern and is
- * reported as such, never simulated.
+ * State is in-memory and bounded, and — when a `dataDir` is supplied —
+ * persisted to a JSON snapshot written atomically (temp file + rename), the
+ * same convention used by the durable memory store. A corrupt snapshot fails
+ * closed (throws) rather than silently starting empty.
  */
 import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const MAX_RECORDS = 500;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
@@ -95,8 +98,50 @@ export function validateToolRequest(tool, params = {}) {
   return normalized;
 }
 
-export function createToolApprovalStore({ now = () => Date.now(), ttlMs = DEFAULT_TTL_MS } = {}) {
+export function createToolApprovalStore({ now = () => Date.now(), ttlMs = DEFAULT_TTL_MS, dataDir = null } = {}) {
   const records = new Map();
+  const snapshotFile = dataDir ? resolve(dataDir, 'tool-approvals.json') : null;
+
+  function writeSnapshot() {
+    if (!snapshotFile) return;
+    mkdirSync(resolve(snapshotFile, '..'), { recursive: true });
+    const temporary = `${snapshotFile}.tmp`;
+    writeFileSync(
+      temporary,
+      JSON.stringify({ schemaVersion: 1, records: [...records.values()] }, null, 2),
+      'utf8',
+    );
+    renameSync(temporary, snapshotFile);
+  }
+
+  function loadSnapshot() {
+    if (!snapshotFile || !existsSync(snapshotFile)) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(snapshotFile, 'utf8'));
+    } catch (error) {
+      throw new ToolApprovalError(
+        'CORRUPT_APPROVAL_SNAPSHOT',
+        `Tool approval snapshot is not valid JSON: ${error.message}`,
+        500,
+      );
+    }
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.records)) {
+      throw new ToolApprovalError('CORRUPT_APPROVAL_SNAPSHOT', 'Tool approval snapshot is malformed', 500);
+    }
+    if ((parsed.schemaVersion ?? 0) > 1) {
+      throw new ToolApprovalError(
+        'UNSUPPORTED_APPROVAL_SCHEMA',
+        `Tool approval snapshot schemaVersion ${parsed.schemaVersion} is newer than supported 1`,
+        500,
+      );
+    }
+    for (const record of parsed.records) {
+      if (record && typeof record.id === 'string') records.set(record.id, record);
+    }
+  }
+
+  loadSnapshot();
 
   function prune() {
     if (records.size <= MAX_RECORDS) return;
@@ -131,6 +176,7 @@ export function createToolApprovalStore({ now = () => Date.now(), ttlMs = DEFAUL
     };
     records.set(record.id, record);
     prune();
+    writeSnapshot();
     return record;
   }
 
@@ -166,6 +212,7 @@ export function createToolApprovalStore({ now = () => Date.now(), ttlMs = DEFAUL
     record.status = decision === 'approve' ? 'approved' : 'denied';
     record.decidedAt = new Date(now()).toISOString();
     record.decidedBy = approverId;
+    writeSnapshot();
     return record;
   }
 
@@ -189,8 +236,9 @@ export function createToolApprovalStore({ now = () => Date.now(), ttlMs = DEFAUL
       completedAt: new Date(now()).toISOString(),
     };
     record.status = ok === true ? 'executed' : 'failed';
+    writeSnapshot();
     return record;
   }
 
-  return { request, get, list, decide, complete };
+  return { request, get, list, decide, complete, snapshotFile };
 }

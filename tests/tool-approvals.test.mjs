@@ -66,5 +66,32 @@ check('A10: an expired request cannot be approved', throwsCode(() => store.decid
 check('A11: an unknown approval id is a 404', throwsCode(() => store.decide('approval_missing', { decision: 'approve', approverId: 'founder' }), 'APPROVAL_NOT_FOUND'));
 check('A12: an approver identity is required', throwsCode(() => store.decide(store.request({ tool: 'radar.browser_automation', params: { action: 'browser.tabs.list' } }).id, { decision: 'approve', approverId: '' }), 'APPROVER_REQUIRED'));
 
+// --- durable persistence ---
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'radar-approvals-'));
+const durable = createToolApprovalStore({ dataDir: dir });
+const persisted = durable.request({ tool: 'radar.browser_automation', params: { action: 'browser.screenshot', tabId: 'tab-9' } });
+durable.decide(persisted.id, { decision: 'approve', approverId: 'founder' });
+durable.complete(persisted.id, { ok: true, summary: 'done' });
+
+const reopened = createToolApprovalStore({ dataDir: dir });
+const reloaded = reopened.get(persisted.id);
+check('P1: a record survives a store restart', reloaded && reloaded.status === 'executed');
+check('P2: the persisted record keeps its params and outcome', reloaded.params.tabId === 'tab-9' && reloaded.execution.ok === true);
+check('P3: a reloaded record cannot be completed again', throwsCode(() => reopened.complete(persisted.id, { ok: true }), 'ALREADY_COMPLETED'));
+
+const pendingDurable = reopened.request({ tool: 'radar.browser_automation', params: { action: 'browser.tabs.list' } });
+const reopenedAgain = createToolApprovalStore({ dataDir: dir });
+check('P4: a pending request survives a restart and can still be decided', reopenedAgain.get(pendingDurable.id).status === 'pending' && reopenedAgain.decide(pendingDurable.id, { decision: 'deny', approverId: 'founder' }).status === 'denied');
+
+writeFileSync(join(dir, 'tool-approvals.json'), '{not json', 'utf8');
+let corruptCode = null;
+try { createToolApprovalStore({ dataDir: dir }); } catch (error) { corruptCode = error.code; }
+check('P5: a corrupt snapshot fails closed', corruptCode === 'CORRUPT_APPROVAL_SNAPSHOT');
+rmSync(dir, { recursive: true, force: true });
+
 console.log(`\nTool approval tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
