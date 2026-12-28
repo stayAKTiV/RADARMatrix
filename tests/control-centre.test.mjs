@@ -68,9 +68,11 @@ export async function runAllTests() {
     assert.equal(overview.departments.total, 18);
     assert.equal(overview.departments.catalogued, 18);
   });
-  check('overview reports the registered project', () => {
-    assert.equal(overview.projects.total, 1);
-    assert.equal(overview.projects.registered, 1);
+  check('overview reports the registered projects', () => {
+    // RADARCharts project records: radarsite, radarme, radarmatrix,
+    // radar-tv-cinema, radar-sonic-engine.
+    assert.equal(overview.projects.total, 5);
+    assert.equal(overview.projects.registered, 5);
   });
   check('overview reports skills and integrations from canonical sources', () => {
     assert.equal(overview.skills.total, 18);
