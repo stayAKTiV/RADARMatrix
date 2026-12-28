@@ -30,9 +30,12 @@ import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createFounderAuthenticatorFromEnv } from './founder-auth.mjs';
+import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
 import { handleShortsRoute } from './shorts-routes.mjs';
+import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } from '../mcp-server/src/mcp-server.ts';
+import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -53,6 +56,12 @@ const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
 const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
 const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
 const repoKnowledge = require('../mcp-server/src/runtime/repo-knowledge.cjs');
+const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
+const { createExecutionEngine } = require('../mcp-server/src/runtime/master-intelligence-execution.cjs');
+const { createModelReceiptLog } = require('../mcp-server/src/runtime/model-receipts.cjs');
+const { createRemoteExecutionClient } = await import('./remote-execution.mjs');
+const integrationHealth = require('../mcp-server/src/runtime/integration-health.cjs');
+const agentModelConnectivity = require('../mcp-server/src/runtime/agent-model-connectivity.cjs');
 
 // Explicit (provider, model) pairs that were verified to answer. The catalog's
 // default first-model pick returns HTTP 400 on some free providers, so the
@@ -65,14 +74,28 @@ const VERIFIED_MODEL_PAIRS = [
   { providerId: 'llm7-io', model: 'gpt-oss:20b' },
 ];
 
-async function invokeVerifiedModel(messages, maxTokens = 700) {
+async function invokeVerifiedModel(messages, maxTokens = 700, signal = undefined, preferredChain = null) {
   const attempts = [];
   const startedAt = Date.now();
-  for (const pair of VERIFIED_MODEL_PAIRS) {
+  // An agent's own capability-routed chain is tried first; the verified
+  // pairs remain the fallback so a degraded binding still answers.
+  const pairs = [];
+  const seen = new Set();
+  for (const p of [...(preferredChain || []), ...VERIFIED_MODEL_PAIRS]) {
+    const key = `${p.providerId}::${p.model || p.modelId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ providerId: p.providerId, model: p.model || p.modelId });
+  }
+  for (const pair of pairs) {
+    if (signal && signal.aborted) {
+      attempts.push({ ...pair, ok: false, code: 'ABORTED', latencyMs: 0 });
+      break;
+    }
     const attemptStart = Date.now();
     try {
       const result = await Promise.race([
-        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens }),
+        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens, ...(signal ? { signal } : {}) }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 30000)),
       ]);
       const content = typeof result.content === 'string' ? result.content.trim() : '';
@@ -99,7 +122,7 @@ async function invokeVerifiedModel(messages, maxTokens = 700) {
 const port = Number(process.env.PORT || 4180);
 const host = process.env.HOST || '0.0.0.0';
 const dataDir = process.env.RADARMATRIX_MEMORY_DIR || resolve(repoRoot, '.data/memory');
-const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
+const allowedOrigins = (process.env.RADARMATRIX_ALLOWED_ORIGINS || 'https://matrix.remradar.com,https://matrix.radarcharts.net,https://radarmatrix.onrender.com,http://localhost:5173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 function readJsonFile(path) {
@@ -141,6 +164,66 @@ const extensionRegistry = require('../mcp-server/src/runtime/extensions.cjs').cr
 const integrationGateway = require('../mcp-server/src/runtime/integration-gateway.cjs').createIntegrationGateway({
   catalogueData: loadIntegrationCatalogue(),
 });
+const accessAuthenticator = createCloudflareAccessAuthenticator({
+  teamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
+  audience: process.env.CF_ACCESS_AUD,
+  allowedEmail: process.env.CF_ACCESS_ALLOWED_EMAIL || 'mailradarcharts@gmail.com',
+});
+const oauthConfig = oauthConfigFromEnv(process.env);
+let oauthService = null;
+let oauthInitializationError = null;
+if (oauthConfig) {
+  try {
+    oauthService = createOAuthService({
+      config: oauthConfig,
+      authenticateFounder: async (request) => accessAuthenticator.configured
+        ? accessAuthenticator.authenticate(request)
+        : null,
+    });
+  } catch (error) {
+    oauthInitializationError = error instanceof Error ? error.message : 'OAuth initialization failed';
+  }
+}
+// ── Master Intelligence execution engine ────────────────────────────────
+// Real provider-backed execution: durable task queue + worker + model
+// invocation + hash-chained receipts + persistent request history.
+const agentModelRouter = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+const miDataDir = process.env.RADARMATRIX_MI_DIR || resolve(repoRoot, '.data/master-intelligence');
+const miQueue = createTaskQueue({
+  filePath: resolve(miDataDir, 'tasks.json'),
+  leaseMs: 120000,
+  maxAttempts: 2,
+});
+const miReceiptLog = createModelReceiptLog({ filePath: resolve(miDataDir, 'model-receipts.ndjson') });
+const miEngine = createExecutionEngine({
+  queue: miQueue,
+  memoryStore,
+  receiptLog: miReceiptLog,
+  historyPath: resolve(miDataDir, 'history.json'),
+  workerId: 'matrix-api-master-intelligence',
+  invokeModel: async ({ messages, maxTokens, signal, taskId, agentId }) => {
+    let preferredChain = null;
+    try {
+      preferredChain = agentModelConnectivity
+        .resolveAgentModelChain(agentId, { router: agentModelRouter, env: process.env });
+    } catch { preferredChain = null; }
+    const result = await invokeVerifiedModel(messages, maxTokens || 900, signal, preferredChain);
+    return {
+      invoked: result.invoked === true,
+      content: result.content || null,
+      providerId: result.providerId || null,
+      model: result.model || null,
+      latencyMs: result.latencyMs || 0,
+      reason: result.reason || null,
+      attempts: result.attempts || [],
+      usage: result.usage || null,
+      fellBack: (result.attempts || []).filter((a) => a.ok).length > 0 && (result.attempts || []).length > 1,
+    };
+  },
+});
+
+const remoteExecution = createRemoteExecutionClient({ env: process.env });
+
 const founderAuthenticator = await createFounderAuthenticatorFromEnv();
 const consoleDist = resolve(here, '../matrix-console/dist');
 
@@ -149,8 +232,9 @@ function corsHeaders(request) {
   const allowed = allowedOrigins.includes(origin) || allowedOrigins.includes('*');
   return {
     'access-control-allow-origin': allowed ? origin : allowedOrigins[0] || '*',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization, mcp-session-id, mcp-protocol-version, x-workspace-id, x-caller-id',
+    'access-control-expose-headers': 'mcp-session-id, www-authenticate',
     'access-control-allow-credentials': 'true',
     'access-control-max-age': '86400',
     vary: 'Origin',
@@ -254,8 +338,76 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url || '/', `http://localhost:${port}`);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, corsHeaders(request));
-    response.end();
+    if (url.pathname === '/mcp') {
+      await handleMCPRequest(request, response);
+    } else {
+      response.writeHead(204, corsHeaders(request));
+      response.end();
+    }
+    return;
+  }
+
+  if (url.pathname === '/.well-known/oauth-protected-resource' || url.pathname === '/.well-known/oauth-protected-resource/mcp') {
+    if (request.method !== 'GET') {
+      sendJson(request, response, 405, { success: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET for protected resource metadata.' } });
+      return;
+    }
+    handleProtectedResourceMetadata(request, response);
+    return;
+  }
+
+  if (url.pathname === '/.well-known/oauth-authorization-server' || url.pathname === '/.well-known/oauth-authorization-server/oauth') {
+    if (request.method !== 'GET') {
+      sendJson(request, response, 405, { success: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET for authorization server metadata.' } });
+      return;
+    }
+    handleAuthorizationServerMetadata(request, response);
+    return;
+  }
+
+  if (url.pathname.startsWith('/oauth/')) {
+    if (!oauthService) {
+      sendJson(request, response, 503, {
+        success: false,
+        error: {
+          code: oauthInitializationError ? 'OAUTH_STATE_INVALID' : 'OAUTH_NOT_CONFIGURED',
+          message: oauthInitializationError ? 'OAuth state could not be loaded safely.' : 'OAuth is not configured on this service.',
+        },
+      });
+      return;
+    }
+    if ((url.pathname === '/oauth/authorize' || url.pathname === '/oauth/approve') && !accessAuthenticator.configured) {
+      sendJson(request, response, 503, {
+        success: false,
+        error: { code: 'FOUNDER_AUTH_NOT_CONFIGURED', message: 'Founder Cloudflare Access authentication is not configured.' },
+      });
+      return;
+    }
+    try {
+      if (url.pathname === '/oauth/authorize') {
+        await oauthService.handleAuthorize(request, response, url);
+        return;
+      }
+      if (url.pathname === '/oauth/approve') {
+        await oauthService.handleApprove(request, response);
+        return;
+      }
+      if (url.pathname === '/oauth/token') {
+        await oauthService.handleToken(request, response);
+        return;
+      }
+      if (url.pathname === '/oauth/revoke') {
+        await oauthService.handleRevoke(request, response);
+        return;
+      }
+      sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'OAuth endpoint not found.' } });
+    } catch {
+      if (!response.headersSent) {
+        sendJson(request, response, 500, { success: false, error: { code: 'OAUTH_REQUEST_FAILED', message: 'OAuth request could not be completed.' } });
+      } else {
+        response.end();
+      }
+    }
     return;
   }
 
@@ -308,6 +460,18 @@ const server = createServer(async (request, response) => {
       success: true,
       data: { ok: true, service: 'radarmatrix-api' },
     });
+    return;
+  }
+
+  // MCP health check endpoint
+  if (url.pathname === '/mcp/health' && request.method === 'GET') {
+    handleMCPHealth(response);
+    return;
+  }
+
+  // MCP endpoint — Streamable HTTP transport for Model Context Protocol
+  if (url.pathname === '/mcp') {
+    await handleMCPRequest(request, response);
     return;
   }
 
@@ -682,7 +846,48 @@ const server = createServer(async (request, response) => {
 
     // ── Matrix IDE: workspace, extensions, integrations ────────────────────
     if (request.method === 'GET' && url.pathname === '/api/workspace/status') {
-      sendJson(request, response, 200, { success: true, data: workspaceService.status() });
+      const local = workspaceService.status();
+      const remote = await remoteExecution.health();
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          ...local,
+          remote: {
+            configured: remote.configured,
+            reachable: remote.reachable === true,
+            reason: remote.reason || null,
+            projects: remote.projects || [],
+            sessions: remote.sessions || 0,
+          },
+          // The IDE is connected if either the local workspace or a remote
+          // execution host is genuinely available. Capabilities reflect the
+          // backend that is actually active.
+          connected: local.connected || remote.reachable === true,
+          mode: remote.reachable === true ? 'remote-execution-host' : local.mode,
+          capabilities: remote.reachable === true
+            ? { browse: true, read: true, write: true, git: true, terminal: true, sessions: true }
+            : local.capabilities,
+        },
+      });
+      return;
+    }
+
+    // ── Remote execution host: sessions, exec, files ─────────────────────
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.createSession(body.projectId) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session/exec') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.execInSession(body.sessionId, body.command, { cwd: body.cwd || null, timeoutMs: body.timeoutMs }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session/close') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.closeSession(body.sessionId) });
       return;
     }
 
@@ -724,6 +929,10 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'POST' && url.pathname === '/api/workspace/terminal') {
       const body = await readJson(request);
+      if (remoteExecution.configured) {
+        sendJson(request, response, 200, { success: true, data: await remoteExecution.exec(body.projectId, body.command, { cwd: body.cwd || null, timeoutMs: body.timeoutMs }) });
+        return;
+      }
       sendJson(request, response, 200, { success: true, data: await workspaceService.terminal(body.projectId, body.command) });
       return;
     }
@@ -781,11 +990,118 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    // Live health check: probes the provider for real, records the result in
+    // the gateway, and reports credential presence without ever returning a
+    // credential value.
+    if (request.method === 'POST' && url.pathname === '/api/integrations/health') {
+      const body = await readJson(request);
+      const ids = Array.isArray(body.ids) && body.ids.length > 0 ? body.ids : null;
+      const results = [];
+      if (ids) {
+        for (const id of ids) results.push(await integrationHealth.probeIntegration(id, { env: process.env }));
+      } else {
+        results.push(...await integrationHealth.probeAll({ env: process.env }));
+      }
+      for (const result of results) {
+        try {
+          integrationGateway.recordHealthCheck(result.integrationId, {
+            available: result.available === true,
+            latencyMs: result.latencyMs,
+            detail: result.detail,
+          });
+        } catch { /* unknown integration id — the probe result still stands */ }
+      }
+      sendJson(request, response, 200, { success: true, data: { results } });
+      return;
+    }
+
+    // ── Master Intelligence: real execution, history, approvals ──────────
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/execute') {
+      const body = await readJson(request);
+      const record = await miEngine.execute(body.request, {
+        workspaceId: body.workspaceId || null,
+        projectId: body.projectId || null,
+        priority: body.priority || 'P2',
+      });
+      sendJson(request, response, 200, { success: true, data: record });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/intelligence/history') {
+      const limit = Math.min(Number(url.searchParams.get('limit') || 50) || 50, 200);
+      sendJson(request, response, 200, { success: true, data: { requests: miEngine.listHistory({ limit }) } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/intelligence/health') {
+      sendJson(request, response, 200, { success: true, data: miEngine.health() });
+      return;
+    }
+
+    // Agent ↔ model connectivity: which model each agent is bound to, and
+    // whether that binding is actually invocable. Honest state only.
+    if (request.method === 'GET' && url.pathname === '/api/agents/connectivity') {
+      const summary = agentModelConnectivity.createConnectivity({ env: process.env }).summary();
+      sendJson(request, response, 200, { success: true, data: summary });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/agents/connectivity/')) {
+      const agentId = decodeURIComponent(url.pathname.slice('/api/agents/connectivity/'.length));
+      const binding = agentModelConnectivity.createConnectivity({ env: process.env }).bindAgent(agentId);
+      sendJson(request, response, 200, { success: true, data: binding });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/models/providers') {
+      const router = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+      sendJson(request, response, 200, { success: true, data: { providers: router.configuredProviders(), summary: router.summary() } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/models/profiles') {
+      const router = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+      sendJson(request, response, 200, { success: true, data: { profiles: router.listProfiles() } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/intelligence/status/')) {
+      const requestId = decodeURIComponent(url.pathname.slice('/api/intelligence/status/'.length));
+      sendJson(request, response, 200, { success: true, data: miEngine.status(requestId) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/cancel') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: miEngine.cancel(body.requestId, { reason: body.reason || 'cancelled by founder' }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/approve') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await miEngine.approve(body.requestId, { approvedBy: 'founder', note: body.note || null }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/reject') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: miEngine.reject(body.requestId, { rejectedBy: 'founder', reason: body.reason || null }) });
+      return;
+    }
+
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
     if (error && error.name === 'ExtensionError') {
       const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
       sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
+      return;
+    }
+    if (error && error.name === 'RemoteExecutionError') {
+      sendJson(request, response, error.status || 502, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
+    if (error && error.name === 'ExecutionEngineError') {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
       return;
     }
     if (error instanceof WorkspaceError) {
@@ -804,3 +1120,21 @@ server.listen(port, host, () => {
   console.log(`RADARMatrix Matrix API listening on http://${host}:${port}`);
   console.log(`Memory: ${memoryStore ? 'durable' : 'unavailable'}`);
 });
+
+let shuttingDown = false;
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const forceTimer = setTimeout(() => {
+    server.closeAllConnections();
+    process.exit(1);
+  }, 10_000);
+  forceTimer.unref();
+  server.close(() => {
+    clearTimeout(forceTimer);
+    process.exit(0);
+  });
+  server.closeIdleConnections();
+}
+process.once('SIGTERM', shutdown);
+process.once('SIGINT', shutdown);

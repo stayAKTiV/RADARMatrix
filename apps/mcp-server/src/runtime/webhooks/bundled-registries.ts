@@ -222,7 +222,14 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radar_master_intelligence",
@@ -328,7 +335,14 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_master_agent"
+      "existingRegistryId": "radar_master_agent",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radar_orchestrator",
@@ -432,7 +446,14 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_orchestrator"
+      "existingRegistryId": "radar_orchestrator",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radarmatrix_systems_architect",
@@ -541,7 +562,10 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "agent_architect"
+      "existingRegistryId": "agent_architect",
+      "projectScopes": [
+        "radarmatrix"
+      ]
     },
     {
       "id": "succubus_research_intelligence",
@@ -636,7 +660,12 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "market_analyst"
+      "existingRegistryId": "market_analyst",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix"
+      ]
     },
     {
       "id": "rem_all_father",
@@ -732,7 +761,14 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "icarus_trend_intelligence",
@@ -821,7 +857,12 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "irus_security_intelligence",
@@ -922,7 +963,12 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarmatrix",
+        "radarsite",
+        "radarme"
+      ]
     },
     {
       "id": "radarforge_engineering_orchestrator",
@@ -1041,7 +1087,12 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "application_engineer"
+      "existingRegistryId": "application_engineer",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix"
+      ]
     },
     {
       "id": "radar_animation_intelligence",
@@ -1137,7 +1188,11 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radar-tv-cinema",
+        "radarsite"
+      ]
     },
     {
       "id": "radar_sonic_engine",
@@ -1235,7 +1290,11 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T18:45:00.000Z",
-      "knowledgeNotes": "Skill radar-sonic-engine covers the RADARCharts ambient website soundscape project (primary). Studio production responsibilities remain supported by references/production-knowledge.md within that skill; the two domains must not be confused."
+      "knowledgeNotes": "Skill radar-sonic-engine covers the RADARCharts ambient website soundscape project (primary). Studio production responsibilities remain supported by references/production-knowledge.md within that skill; the two domains must not be confused.",
+      "projectScopes": [
+        "radar-sonic-engine",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "radar_brand_growth_intelligence",
@@ -1334,7 +1393,12 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_social_intelligence"
+      "existingRegistryId": "radar_social_intelligence",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "radar_community_intelligence",
@@ -1449,7 +1513,11 @@ export const agentRegistry = {
       "owner": "CZA OF REM",
       "created_at": "2026-12-19T00:00:00.000Z",
       "updated_at": "2026-12-19T00:00:00.000Z",
-      "existingRegistryId": "radar_social_intelligence"
+      "existingRegistryId": "radar_social_intelligence",
+      "projectScopes": [
+        "radarsite",
+        "radarme"
+      ]
     },
     {
       "id": "radar_data_metrics_tutor",
@@ -1555,7 +1623,11 @@ export const agentRegistry = {
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-19T00:00:00.000Z",
-      "updated_at": "2026-12-19T00:00:00.000Z"
+      "updated_at": "2026-12-19T00:00:00.000Z",
+      "projectScopes": [
+        "radarmatrix",
+        "radarsite"
+      ]
     }
   ],
   "capabilitySkills": [
@@ -2344,6 +2416,274 @@ export const routingRegistry = {
         "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
         "knowledgeHome": "apps/agent-skills/registry.json -> projects",
         "skillVersion": "1.0.0"
+      }
+    },
+    {
+      "id": "radarsite",
+      "name": "RADARSite",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "web-presence",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "The RADARCharts official website and editorial platform.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "businessOwner": "CZA OF REM",
+      "repositoryRefs": [
+        {
+          "repository": "stayAKTiV/RADARSite",
+          "role": "source"
+        }
+      ],
+      "environments": [
+        {
+          "name": "production",
+          "url": "https://radarcharts.com"
+        }
+      ],
+      "infrastructureProviders": [
+        "cloudflare"
+      ],
+      "requiredSkills": [
+        "radar-master-agent",
+        "web-development"
+      ],
+      "requiredAgents": [
+        "radarforge_engineering_orchestrator",
+        "radar_brand_growth_intelligence"
+      ],
+      "permittedIntegrations": [
+        "github_readonly",
+        "cloudflare_workers_deploy"
+      ],
+      "modelRequirements": {
+        "default": "BEST_REASONING",
+        "fallback": "FREE_TIER_FIRST"
+      },
+      "knowledgeSources": [
+        "project-docs",
+        "brand-guidelines"
+      ],
+      "securityProfile": {
+        "isolation": "project",
+        "dataClassification": "private"
+      },
+      "deploymentPolicy": {
+        "requiresApproval": true,
+        "autoDeploy": false
+      },
+      "testRequirements": {
+        "minCoverage": 80,
+        "requiredSuites": [
+          "unit",
+          "integration"
+        ]
+      },
+      "provenance": {
+        "registeredAt": "2026-12-28T19:00:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects"
+      }
+    },
+    {
+      "id": "radarme",
+      "name": "RADARMe",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "artist-success",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "Artist Success OS — the artist-facing application.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "businessOwner": "CZA OF REM",
+      "repositoryRefs": [
+        {
+          "repository": "stayAKTiV/RADARMe",
+          "role": "source"
+        }
+      ],
+      "environments": [
+        {
+          "name": "production",
+          "url": "https://radarme.remradar.com"
+        }
+      ],
+      "infrastructureProviders": [
+        "cloudflare"
+      ],
+      "requiredSkills": [
+        "radar-master-agent",
+        "application-engineering"
+      ],
+      "requiredAgents": [
+        "radarforge_engineering_orchestrator",
+        "radar_brand_growth_intelligence"
+      ],
+      "permittedIntegrations": [
+        "github_readonly",
+        "cloudflare_workers_deploy"
+      ],
+      "modelRequirements": {
+        "default": "BEST_REASONING",
+        "fallback": "FREE_TIER_FIRST"
+      },
+      "knowledgeSources": [
+        "project-docs",
+        "brand-guidelines"
+      ],
+      "securityProfile": {
+        "isolation": "project",
+        "dataClassification": "private"
+      },
+      "deploymentPolicy": {
+        "requiresApproval": true,
+        "autoDeploy": false
+      },
+      "testRequirements": {
+        "minCoverage": 80,
+        "requiredSuites": [
+          "unit",
+          "integration"
+        ]
+      },
+      "provenance": {
+        "registeredAt": "2026-12-28T19:00:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects"
+      }
+    },
+    {
+      "id": "radarmatrix",
+      "name": "RADARMatrix",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "ai-operating-environment",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "The private intelligence and execution system for RADARCharts by REM.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "businessOwner": "CZA OF REM",
+      "repositoryRefs": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "source"
+        }
+      ],
+      "environments": [
+        {
+          "name": "production",
+          "url": "https://matrix.remradar.com"
+        }
+      ],
+      "infrastructureProviders": [
+        "cloudflare"
+      ],
+      "requiredSkills": [
+        "radarmatrix-systems-architect",
+        "radar-repo-operations"
+      ],
+      "requiredAgents": [
+        "radarmatrix_systems_architect",
+        "radar_orchestrator",
+        "radar_master_intelligence"
+      ],
+      "permittedIntegrations": [
+        "github_readonly",
+        "cloudflare_workers_deploy",
+        "cloudflare_d1_durable_execution"
+      ],
+      "modelRequirements": {
+        "default": "BEST_REASONING",
+        "fallback": "FREE_TIER_FIRST"
+      },
+      "knowledgeSources": [
+        "project-docs",
+        "brand-guidelines"
+      ],
+      "securityProfile": {
+        "isolation": "project",
+        "dataClassification": "private"
+      },
+      "deploymentPolicy": {
+        "requiresApproval": true,
+        "autoDeploy": false
+      },
+      "testRequirements": {
+        "minCoverage": 80,
+        "requiredSuites": [
+          "unit",
+          "integration"
+        ]
+      },
+      "provenance": {
+        "registeredAt": "2026-12-28T19:00:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects"
+      }
+    },
+    {
+      "id": "radar-tv-cinema",
+      "name": "RADAR TV / Cinema",
+      "classification": "RADARCHARTS_PROJECT",
+      "domain": "video-production",
+      "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
+      "parentBrand": "RADARCHARTS_BY_REM",
+      "description": "RADARCharts video and cinematic content operations.",
+      "version": "1.0.0",
+      "status": "REGISTERED",
+      "businessOwner": "CZA OF REM",
+      "repositoryRefs": [
+        {
+          "repository": "stayAKTiV/RADARMatrix",
+          "role": "pipeline"
+        }
+      ],
+      "environments": [
+        {
+          "name": "production",
+          "url": "https://radarcharts.com"
+        }
+      ],
+      "infrastructureProviders": [
+        "cloudflare"
+      ],
+      "requiredSkills": [
+        "immersive-image-animation"
+      ],
+      "requiredAgents": [
+        "radar_animation_intelligence",
+        "radar_sonic_engine"
+      ],
+      "permittedIntegrations": [
+        "github_readonly"
+      ],
+      "modelRequirements": {
+        "default": "BEST_REASONING",
+        "fallback": "FREE_TIER_FIRST"
+      },
+      "knowledgeSources": [
+        "project-docs",
+        "brand-guidelines"
+      ],
+      "securityProfile": {
+        "isolation": "project",
+        "dataClassification": "private"
+      },
+      "deploymentPolicy": {
+        "requiresApproval": true,
+        "autoDeploy": false
+      },
+      "testRequirements": {
+        "minCoverage": 80,
+        "requiredSuites": [
+          "unit",
+          "integration"
+        ]
+      },
+      "provenance": {
+        "registeredAt": "2026-12-28T19:00:00.000Z",
+        "registeredBy": "RADARMatrix implementation directive (owner: RADARCharts by REM / Royal Empire Management)",
+        "knowledgeHome": "apps/agent-skills/registry.json -> projects"
       }
     }
   ],

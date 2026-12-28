@@ -147,8 +147,8 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
    * registered executor, and record the outcome. Returns a report of what
    * happened; returns { ran: false } when no task was due.
    */
-  async function runOnce() {
-    const task = await queue.claimNext({ workerId });
+  async function runOnce({ skipRequiresApproval = false } = {}) {
+    const task = await queue.claimNext({ workerId, skipRequiresApproval });
     if (!task) return { ran: false, reason: 'no_due_task' };
 
     const executor = registry.get(task.kind);
@@ -254,10 +254,10 @@ function createWorker({ queue, workerId, executors = {}, notifier = null, now = 
   }
 
   /** Run until no task is due or maxCycles is reached (safety bound). */
-  async function runUntilIdle({ maxCycles = 50 } = {}) {
+  async function runUntilIdle({ maxCycles = 50, skipRequiresApproval = false } = {}) {
     const reports = [];
     for (let i = 0; i < maxCycles; i += 1) {
-      const report = await runOnce();
+      const report = await runOnce({ skipRequiresApproval });
       if (!report.ran) break;
       reports.push(report);
     }

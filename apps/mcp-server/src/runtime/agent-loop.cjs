@@ -153,6 +153,12 @@ function classifyError(error) {
   const message = String((error && error.message) || error || '').toLowerCase();
   const haystack = `${code} ${message}`;
 
+  // An explicit provider-outage code is retryable even when the message does
+  // not contain a keyword. The class name is preserved (PROVIDER_OUTAGE) so
+  // callers and tests that assert on it keep working.
+  if (code === 'PROVIDER_OUTAGE') return 'PROVIDER_OUTAGE';
+  if (code === 'TIMEOUT') return 'TRANSIENT';
+
   if (/(rate.?limit|429|quota)/.test(haystack)) return 'RATE_LIMIT';
   if (/(permission|forbidden|not allowed|denied|403)/.test(haystack)) return 'PERMISSION';
   if (/(unauthorized|unauthenticated|invalid.*key|401|credentials|token)/.test(haystack)) return 'AUTHENTICATION';

@@ -100,6 +100,7 @@ interface MCPResponse {
 interface AuthenticatedRequest {
   caller_id: string;
   caller_roles: string[];
+  caller_scopes?: string[];
   workspace_id: string;
   request_id: string;
   timestamp: string;
@@ -143,6 +144,7 @@ import {
   ProductionAuthenticationProvider,
   isProductionAuthConfigured,
 } from "./auth/production-authentication.ts";
+import { createFileTokenDenylist } from "./auth/token-service.ts";
 
 import {
   FileMembershipProvider,
@@ -229,7 +231,7 @@ const productionAuthConfigured =
 
 const productionMembershipProvider = productionAuthConfigured
   ? new FileMembershipProvider({
-      path: process.env.RADARMATRIX_MEMBERSHIP_FILE,
+      path: process.env.RADARMATRIX_MEMBERSHIP_FILE!,
     })
   : null;
 
@@ -246,10 +248,11 @@ const productionMembershipProvider = productionAuthConfigured
  */
 const authProvider = productionAuthConfigured
   ? new ProductionAuthenticationProvider({
-      publicKeyPem: process.env.RADARMATRIX_AUTH_PUBLIC_KEY,
-      issuer: process.env.RADARMATRIX_TOKEN_ISSUER,
-      audience: process.env.RADARMATRIX_AUDIENCE,
-      membership: productionMembershipProvider,
+      publicKeyPem: process.env.RADARMATRIX_AUTH_PUBLIC_KEY!,
+      issuer: (process.env.RADARMATRIX_TOKEN_ISSUER || process.env.RADARMATRIX_OAUTH_ISSUER)!,
+      audience: process.env.RADARMATRIX_AUDIENCE!,
+      membership: productionMembershipProvider!,
+      denylist: createFileTokenDenylist(process.env.RADARMATRIX_OAUTH_STORE_FILE),
     })
   : fixturesActive
     ? new DevelopmentAuthenticationProvider()
@@ -308,6 +311,7 @@ function authenticate(
   return {
     caller_id: principal.caller_id,
     caller_roles: principal.roles,
+    caller_scopes: principal.caller_scopes,
     workspace_id: principal.workspace_id,
     request_id:
       principal.request_id ||
@@ -368,11 +372,21 @@ function validateWorkspaceIsolation(
 function authorize(
   request: AuthenticatedRequest,
 ): boolean {
-  return authorizationProvider.isAuthorized(
+  const roleAuthorized = authorizationProvider.isAuthorized(
     request,
     TOOL_REGISTRY,
     request.tool,
   );
+  if (!roleAuthorized) return false;
+  if (!request.caller_scopes) return true;
+  const tool = TOOL_REGISTRY[request.tool];
+  if (!tool) return false;
+  const requiredScope = tool.required_role === "admin"
+    ? "radar.admin"
+    : tool.is_write_operation
+      ? "radar.write"
+      : "radar.read";
+  return request.caller_scopes.includes(requiredScope);
 }
 
 /**

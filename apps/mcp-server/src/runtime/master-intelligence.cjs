@@ -98,11 +98,19 @@ function normalizeText(value) {
 
 function detectConsequential(text) {
   const normalized = ` ${normalizeText(text)} `;
+  const tokens = new Set(normalized.trim().split(' ').filter(Boolean));
   const matched = [];
   for (const [action, phrases] of Object.entries(CONSEQUENTIAL_ACTIONS)) {
     for (const phrase of phrases) {
       const needle = normalizeText(phrase);
-      if (needle && normalized.includes(` ${needle} `)) {
+      if (!needle) continue;
+      // Exact phrase match, OR every token of the phrase present in the
+      // request. The token form closes the gap where an inserted word
+      // ("deploy the website to production") would otherwise slip past the
+      // approval gate.
+      const phraseTokens = needle.split(' ').filter(Boolean);
+      const allTokensPresent = phraseTokens.length > 1 && phraseTokens.every((t) => tokens.has(t));
+      if (normalized.includes(` ${needle} `) || allTokensPresent) {
         matched.push(action);
         break;
       }

@@ -223,11 +223,19 @@ function createIntegrationGateway({ catalogueData = null, now = () => new Date()
     rec.lastHealthResult = { available: available === true, latencyMs, detail };
     rec.updatedAt = now().toISOString();
 
-    // Reflect in lifecycle state.
-    if (available === true && ['AUTHORIZED', 'CONNECTION_TESTED', 'UNAVAILABLE', 'DEGRADED'].includes(rec.lifecycleState)) {
-      if (canTransition(rec.lifecycleState, 'CONNECTION_TESTED')) transition(id, 'CONNECTION_TESTED', { reason: 'health check passed', actor: 'health-check' });
-      if (canTransition(rec.lifecycleState, 'AVAILABLE')) transition(id, 'AVAILABLE', { reason: 'health check passed', actor: 'health-check' });
-    } else if (available === false && ['AVAILABLE', 'CONNECTION_TESTED'].includes(rec.lifecycleState)) {
+    // Reflect in lifecycle state. A PASSING live probe is evidence that the
+    // credential authenticated and the provider answered, so the gateway
+    // walks the legal chain up to AVAILABLE. A FAILING probe only ever
+    // downgrades an integration that was previously available.
+    if (available === true) {
+      const chain = ['AUTHENTICATED', 'AUTHORIZATION_REQUIRED', 'AUTHORIZED', 'CONNECTION_TESTED', 'AVAILABLE'];
+      for (const next of chain) {
+        if (rec.lifecycleState === next) continue;
+        if (canTransition(rec.lifecycleState, next)) {
+          transition(id, next, { reason: 'live health check passed', actor: 'health-check' });
+        }
+      }
+    } else if (['AVAILABLE', 'CONNECTION_TESTED'].includes(rec.lifecycleState)) {
       if (canTransition(rec.lifecycleState, 'UNAVAILABLE')) transition(id, 'UNAVAILABLE', { reason: 'health check failed', actor: 'health-check' });
     }
 

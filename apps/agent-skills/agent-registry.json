@@ -217,7 +217,14 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radar_master_intelligence",
@@ -323,7 +330,14 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_master_agent"
+      "existingRegistryId": "radar_master_agent",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radar_orchestrator",
@@ -427,7 +441,14 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_orchestrator"
+      "existingRegistryId": "radar_orchestrator",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "radarmatrix_systems_architect",
@@ -536,7 +557,10 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "agent_architect"
+      "existingRegistryId": "agent_architect",
+      "projectScopes": [
+        "radarmatrix"
+      ]
     },
     {
       "id": "succubus_research_intelligence",
@@ -631,11 +655,16 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "market_analyst"
+      "existingRegistryId": "market_analyst",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix"
+      ]
     },
     {
       "id": "rem_all_father",
-      "name": "REM — The All Father",
+      "name": "REM \u2014 The All Father",
       "version": "1.0.0",
       "description": "General overseer of the REM business ecosystem.",
       "mission": "Cross-business intelligence, institutional coordination, business strategy and operational oversight across REM, RADARCharts, XCAPE and LiVE AiD.",
@@ -727,7 +756,14 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix",
+        "radar-tv-cinema",
+        "radar-sonic-engine"
+      ]
     },
     {
       "id": "icarus_trend_intelligence",
@@ -816,7 +852,12 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "irus_security_intelligence",
@@ -917,7 +958,12 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radarmatrix",
+        "radarsite",
+        "radarme"
+      ]
     },
     {
       "id": "radarforge_engineering_orchestrator",
@@ -1036,7 +1082,12 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "application_engineer"
+      "existingRegistryId": "application_engineer",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radarmatrix"
+      ]
     },
     {
       "id": "radar_animation_intelligence",
@@ -1132,7 +1183,11 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
-      "updated_at": "2026-12-18T00:00:00.000Z"
+      "updated_at": "2026-12-18T00:00:00.000Z",
+      "projectScopes": [
+        "radar-tv-cinema",
+        "radarsite"
+      ]
     },
     {
       "id": "radar_sonic_engine",
@@ -1230,7 +1285,11 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T18:45:00.000Z",
-      "knowledgeNotes": "Skill radar-sonic-engine covers the RADARCharts ambient website soundscape project (primary). Studio production responsibilities remain supported by references/production-knowledge.md within that skill; the two domains must not be confused."
+      "knowledgeNotes": "Skill radar-sonic-engine covers the RADARCharts ambient website soundscape project (primary). Studio production responsibilities remain supported by references/production-knowledge.md within that skill; the two domains must not be confused.",
+      "projectScopes": [
+        "radar-sonic-engine",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "radar_brand_growth_intelligence",
@@ -1329,7 +1388,12 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-18T00:00:00.000Z",
       "updated_at": "2026-12-18T00:00:00.000Z",
-      "existingRegistryId": "radar_social_intelligence"
+      "existingRegistryId": "radar_social_intelligence",
+      "projectScopes": [
+        "radarsite",
+        "radarme",
+        "radar-tv-cinema"
+      ]
     },
     {
       "id": "radar_community_intelligence",
@@ -1444,7 +1508,11 @@
       "owner": "CZA OF REM",
       "created_at": "2026-12-19T00:00:00.000Z",
       "updated_at": "2026-12-19T00:00:00.000Z",
-      "existingRegistryId": "radar_social_intelligence"
+      "existingRegistryId": "radar_social_intelligence",
+      "projectScopes": [
+        "radarsite",
+        "radarme"
+      ]
     },
     {
       "id": "radar_data_metrics_tutor",
@@ -1550,7 +1618,11 @@
       "status": "PROPOSED",
       "owner": "CZA OF REM",
       "created_at": "2026-12-19T00:00:00.000Z",
-      "updated_at": "2026-12-19T00:00:00.000Z"
+      "updated_at": "2026-12-19T00:00:00.000Z",
+      "projectScopes": [
+        "radarmatrix",
+        "radarsite"
+      ]
     }
   ],
   "capabilitySkills": [

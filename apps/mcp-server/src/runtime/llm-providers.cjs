@@ -145,6 +145,7 @@ async function chat(opts) {
     temperature,
     env = process.env,
     fetchImpl = globalThis.fetch,
+    signal = undefined,
   } = opts || {};
 
   if (!providerId) throw new LLMProviderError('BAD_REQUEST', 'providerId is required');
@@ -170,6 +171,7 @@ async function chat(opts) {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   });
 
   const text = await response.text();
