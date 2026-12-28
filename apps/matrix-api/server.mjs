@@ -60,6 +60,7 @@ const { createExecutionEngine } = require('../mcp-server/src/runtime/master-inte
 const { createModelReceiptLog } = require('../mcp-server/src/runtime/model-receipts.cjs');
 const { createRemoteExecutionClient } = await import('./remote-execution.mjs');
 const integrationHealth = require('../mcp-server/src/runtime/integration-health.cjs');
+const agentModelConnectivity = require('../mcp-server/src/runtime/agent-model-connectivity.cjs');
 
 // Explicit (provider, model) pairs that were verified to answer. The catalog's
 // default first-model pick returns HTTP 400 on some free providers, so the
@@ -72,10 +73,20 @@ const VERIFIED_MODEL_PAIRS = [
   { providerId: 'llm7-io', model: 'gpt-oss:20b' },
 ];
 
-async function invokeVerifiedModel(messages, maxTokens = 700, signal = undefined) {
+async function invokeVerifiedModel(messages, maxTokens = 700, signal = undefined, preferredChain = null) {
   const attempts = [];
   const startedAt = Date.now();
-  for (const pair of VERIFIED_MODEL_PAIRS) {
+  // An agent's own capability-routed chain is tried first; the verified
+  // pairs remain the fallback so a degraded binding still answers.
+  const pairs = [];
+  const seen = new Set();
+  for (const p of [...(preferredChain || []), ...VERIFIED_MODEL_PAIRS]) {
+    const key = `${p.providerId}::${p.model || p.modelId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ providerId: p.providerId, model: p.model || p.modelId });
+  }
+  for (const pair of pairs) {
     if (signal && signal.aborted) {
       attempts.push({ ...pair, ok: false, code: 'ABORTED', latencyMs: 0 });
       break;
@@ -175,6 +186,7 @@ if (oauthConfig) {
 // ── Master Intelligence execution engine ────────────────────────────────
 // Real provider-backed execution: durable task queue + worker + model
 // invocation + hash-chained receipts + persistent request history.
+const agentModelRouter = agentModelConnectivity.createConnectivity({ env: process.env }).router;
 const miDataDir = process.env.RADARMATRIX_MI_DIR || resolve(repoRoot, '.data/master-intelligence');
 const miQueue = createTaskQueue({
   filePath: resolve(miDataDir, 'tasks.json'),
@@ -189,7 +201,12 @@ const miEngine = createExecutionEngine({
   historyPath: resolve(miDataDir, 'history.json'),
   workerId: 'matrix-api-master-intelligence',
   invokeModel: async ({ messages, maxTokens, signal, taskId, agentId }) => {
-    const result = await invokeVerifiedModel(messages, maxTokens || 900, signal);
+    let preferredChain = null;
+    try {
+      preferredChain = agentModelConnectivity
+        .resolveAgentModelChain(agentId, { router: agentModelRouter, env: process.env });
+    } catch { preferredChain = null; }
+    const result = await invokeVerifiedModel(messages, maxTokens || 900, signal, preferredChain);
     return {
       invoked: result.invoked === true,
       content: result.content || null,
@@ -975,6 +992,33 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'GET' && url.pathname === '/api/intelligence/health') {
       sendJson(request, response, 200, { success: true, data: miEngine.health() });
+      return;
+    }
+
+    // Agent ↔ model connectivity: which model each agent is bound to, and
+    // whether that binding is actually invocable. Honest state only.
+    if (request.method === 'GET' && url.pathname === '/api/agents/connectivity') {
+      const summary = agentModelConnectivity.createConnectivity({ env: process.env }).summary();
+      sendJson(request, response, 200, { success: true, data: summary });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/agents/connectivity/')) {
+      const agentId = decodeURIComponent(url.pathname.slice('/api/agents/connectivity/'.length));
+      const binding = agentModelConnectivity.createConnectivity({ env: process.env }).bindAgent(agentId);
+      sendJson(request, response, 200, { success: true, data: binding });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/models/providers') {
+      const router = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+      sendJson(request, response, 200, { success: true, data: { providers: router.configuredProviders(), summary: router.summary() } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/models/profiles') {
+      const router = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+      sendJson(request, response, 200, { success: true, data: { profiles: router.listProfiles() } });
       return;
     }
 
