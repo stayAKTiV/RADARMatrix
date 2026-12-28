@@ -168,7 +168,7 @@ function createTaskQueue({
      * worker cannot claim it until the lease expires. Returns null when no
      * task is due.
      */
-    claimNext({ workerId, leaseMs: claimLeaseMs = leaseMs } = {}) {
+    claimNext({ workerId, leaseMs: claimLeaseMs = leaseMs, skipRequiresApproval = false } = {}) {
       if (!workerId || typeof workerId !== 'string') {
         throw new TaskQueueError('WORKER_REQUIRED', 'A workerId is required to claim a task');
       }
@@ -177,6 +177,7 @@ function createTaskQueue({
         const due = state.tasks
           .filter((t) => t.status === 'QUEUED'
             || (t.status === 'RETRYABLE' && t.nextRetryAt && new Date(t.nextRetryAt) <= timestamp))
+          .filter((t) => !skipRequiresApproval || t.requiresApproval !== true)
           .sort((a, b) => loop.comparePriority(a.priority, b.priority) || a.createdAt.localeCompare(b.createdAt));
         const task = due[0];
         if (!task) return null;
@@ -257,6 +258,31 @@ function createTaskQueue({
         } else {
           applyTransition(task, 'DEAD_LETTER', attemptsLeft <= 0 ? 'retry attempts exhausted' : `non-retryable error class ${errorClass}`);
         }
+        return { ...task };
+      });
+    },
+
+    /**
+     * Founder approval for a queued high-impact task. The task is released
+     * for execution (requiresApproval cleared) and the approval is recorded.
+     * Only a QUEUED task can be granted; an already-running or terminal task
+     * is refused.
+     */
+    grantApproval(id, { approverId, note = null } = {}) {
+      if (!approverId || typeof approverId !== 'string' || !approverId.trim()) {
+        throw new TaskQueueError('APPROVER_REQUIRED', 'An approverId is required', { taskId: id });
+      }
+      return mutate((state) => {
+        const task = findTask(state, id);
+        if (task.status !== 'QUEUED') {
+          throw new TaskQueueError('NOT_QUEUED', `Cannot grant approval to a task in status ${task.status}`, { taskId: id });
+        }
+        if (task.requiresApproval !== true) {
+          throw new TaskQueueError('APPROVAL_NOT_REQUIRED', 'Task does not require approval', { taskId: id });
+        }
+        task.requiresApproval = false;
+        task.approval = { decision: 'APPROVE', approverId, reason: note || null, at: now().toISOString() };
+        log(task, 'approval:APPROVE', { approverId });
         return { ...task };
       });
     },

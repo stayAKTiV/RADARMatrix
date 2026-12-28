@@ -55,6 +55,11 @@ const routing = require('../mcp-server/src/runtime/agent-routing.cjs');
 const catalogue = require('../mcp-server/src/runtime/integration-catalogue.cjs');
 const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
 const repoKnowledge = require('../mcp-server/src/runtime/repo-knowledge.cjs');
+const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
+const { createExecutionEngine } = require('../mcp-server/src/runtime/master-intelligence-execution.cjs');
+const { createModelReceiptLog } = require('../mcp-server/src/runtime/model-receipts.cjs');
+const { createRemoteExecutionClient } = await import('./remote-execution.mjs');
+const integrationHealth = require('../mcp-server/src/runtime/integration-health.cjs');
 
 // Explicit (provider, model) pairs that were verified to answer. The catalog's
 // default first-model pick returns HTTP 400 on some free providers, so the
@@ -67,14 +72,18 @@ const VERIFIED_MODEL_PAIRS = [
   { providerId: 'llm7-io', model: 'gpt-oss:20b' },
 ];
 
-async function invokeVerifiedModel(messages, maxTokens = 700) {
+async function invokeVerifiedModel(messages, maxTokens = 700, signal = undefined) {
   const attempts = [];
   const startedAt = Date.now();
   for (const pair of VERIFIED_MODEL_PAIRS) {
+    if (signal && signal.aborted) {
+      attempts.push({ ...pair, ok: false, code: 'ABORTED', latencyMs: 0 });
+      break;
+    }
     const attemptStart = Date.now();
     try {
       const result = await Promise.race([
-        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens }),
+        llm.chat({ providerId: pair.providerId, model: pair.model, messages, maxTokens, ...(signal ? { signal } : {}) }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 30000)),
       ]);
       const content = typeof result.content === 'string' ? result.content.trim() : '';
@@ -163,6 +172,40 @@ if (oauthConfig) {
     oauthInitializationError = error instanceof Error ? error.message : 'OAuth initialization failed';
   }
 }
+// ── Master Intelligence execution engine ────────────────────────────────
+// Real provider-backed execution: durable task queue + worker + model
+// invocation + hash-chained receipts + persistent request history.
+const miDataDir = process.env.RADARMATRIX_MI_DIR || resolve(repoRoot, '.data/master-intelligence');
+const miQueue = createTaskQueue({
+  filePath: resolve(miDataDir, 'tasks.json'),
+  leaseMs: 120000,
+  maxAttempts: 2,
+});
+const miReceiptLog = createModelReceiptLog({ filePath: resolve(miDataDir, 'model-receipts.ndjson') });
+const miEngine = createExecutionEngine({
+  queue: miQueue,
+  memoryStore,
+  receiptLog: miReceiptLog,
+  historyPath: resolve(miDataDir, 'history.json'),
+  workerId: 'matrix-api-master-intelligence',
+  invokeModel: async ({ messages, maxTokens, signal, taskId, agentId }) => {
+    const result = await invokeVerifiedModel(messages, maxTokens || 900, signal);
+    return {
+      invoked: result.invoked === true,
+      content: result.content || null,
+      providerId: result.providerId || null,
+      model: result.model || null,
+      latencyMs: result.latencyMs || 0,
+      reason: result.reason || null,
+      attempts: result.attempts || [],
+      usage: result.usage || null,
+      fellBack: (result.attempts || []).filter((a) => a.ok).length > 0 && (result.attempts || []).length > 1,
+    };
+  },
+});
+
+const remoteExecution = createRemoteExecutionClient({ env: process.env });
+
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
@@ -743,7 +786,48 @@ const server = createServer(async (request, response) => {
 
     // ── Matrix IDE: workspace, extensions, integrations ────────────────────
     if (request.method === 'GET' && url.pathname === '/api/workspace/status') {
-      sendJson(request, response, 200, { success: true, data: workspaceService.status() });
+      const local = workspaceService.status();
+      const remote = await remoteExecution.health();
+      sendJson(request, response, 200, {
+        success: true,
+        data: {
+          ...local,
+          remote: {
+            configured: remote.configured,
+            reachable: remote.reachable === true,
+            reason: remote.reason || null,
+            projects: remote.projects || [],
+            sessions: remote.sessions || 0,
+          },
+          // The IDE is connected if either the local workspace or a remote
+          // execution host is genuinely available. Capabilities reflect the
+          // backend that is actually active.
+          connected: local.connected || remote.reachable === true,
+          mode: remote.reachable === true ? 'remote-execution-host' : local.mode,
+          capabilities: remote.reachable === true
+            ? { browse: true, read: true, write: true, git: true, terminal: true, sessions: true }
+            : local.capabilities,
+        },
+      });
+      return;
+    }
+
+    // ── Remote execution host: sessions, exec, files ─────────────────────
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.createSession(body.projectId) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session/exec') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.execInSession(body.sessionId, body.command, { cwd: body.cwd || null, timeoutMs: body.timeoutMs }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/workspace/session/close') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await remoteExecution.closeSession(body.sessionId) });
       return;
     }
 
@@ -785,6 +869,10 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'POST' && url.pathname === '/api/workspace/terminal') {
       const body = await readJson(request);
+      if (remoteExecution.configured) {
+        sendJson(request, response, 200, { success: true, data: await remoteExecution.exec(body.projectId, body.command, { cwd: body.cwd || null, timeoutMs: body.timeoutMs }) });
+        return;
+      }
       sendJson(request, response, 200, { success: true, data: await workspaceService.terminal(body.projectId, body.command) });
       return;
     }
@@ -842,11 +930,91 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    // Live health check: probes the provider for real, records the result in
+    // the gateway, and reports credential presence without ever returning a
+    // credential value.
+    if (request.method === 'POST' && url.pathname === '/api/integrations/health') {
+      const body = await readJson(request);
+      const ids = Array.isArray(body.ids) && body.ids.length > 0 ? body.ids : null;
+      const results = [];
+      if (ids) {
+        for (const id of ids) results.push(await integrationHealth.probeIntegration(id, { env: process.env }));
+      } else {
+        results.push(...await integrationHealth.probeAll({ env: process.env }));
+      }
+      for (const result of results) {
+        try {
+          integrationGateway.recordHealthCheck(result.integrationId, {
+            available: result.available === true,
+            latencyMs: result.latencyMs,
+            detail: result.detail,
+          });
+        } catch { /* unknown integration id — the probe result still stands */ }
+      }
+      sendJson(request, response, 200, { success: true, data: { results } });
+      return;
+    }
+
+    // ── Master Intelligence: real execution, history, approvals ──────────
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/execute') {
+      const body = await readJson(request);
+      const record = await miEngine.execute(body.request, {
+        workspaceId: body.workspaceId || null,
+        projectId: body.projectId || null,
+        priority: body.priority || 'P2',
+      });
+      sendJson(request, response, 200, { success: true, data: record });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/intelligence/history') {
+      const limit = Math.min(Number(url.searchParams.get('limit') || 50) || 50, 200);
+      sendJson(request, response, 200, { success: true, data: { requests: miEngine.listHistory({ limit }) } });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/intelligence/health') {
+      sendJson(request, response, 200, { success: true, data: miEngine.health() });
+      return;
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/api/intelligence/status/')) {
+      const requestId = decodeURIComponent(url.pathname.slice('/api/intelligence/status/'.length));
+      sendJson(request, response, 200, { success: true, data: miEngine.status(requestId) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/cancel') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: miEngine.cancel(body.requestId, { reason: body.reason || 'cancelled by founder' }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/approve') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: await miEngine.approve(body.requestId, { approvedBy: 'founder', note: body.note || null }) });
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/intelligence/reject') {
+      const body = await readJson(request);
+      sendJson(request, response, 200, { success: true, data: miEngine.reject(body.requestId, { rejectedBy: 'founder', reason: body.reason || null }) });
+      return;
+    }
+
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
     if (error && error.name === 'ExtensionError') {
       const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
       sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
+      return;
+    }
+    if (error && error.name === 'RemoteExecutionError') {
+      sendJson(request, response, error.status || 502, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
+    if (error && error.name === 'ExecutionEngineError') {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
       return;
     }
     if (error instanceof WorkspaceError) {
