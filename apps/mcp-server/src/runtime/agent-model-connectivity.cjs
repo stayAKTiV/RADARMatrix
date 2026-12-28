@@ -54,6 +54,21 @@ const TIER_TO_PROFILE = Object.freeze({
   embedding: 'EMBEDDING_AND_RERANKING',
 });
 
+// Models that were live-verified to answer (see apps/matrix-api/server.mjs
+// VERIFIED_MODEL_PAIRS). A chain puts these first so the primary binding is
+// a model that actually responds, not merely one the catalog lists.
+const VERIFIED_MODELS = Object.freeze([
+  { providerId: 'kilo-code', modelId: 'openrouter/free' },
+  { providerId: 'kilo-code', modelId: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free' },
+  { providerId: 'ovhcloud-ai-endpoints', modelId: 'gpt-oss-20b' },
+  { providerId: 'llm7-io', modelId: 'gpt-oss:20b' },
+]);
+
+function verifiedRank(providerId, modelId) {
+  const i = VERIFIED_MODELS.findIndex((v) => v.providerId === providerId && v.modelId === modelId);
+  return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+}
+
 function profileForRequirements(requirements = {}) {
   const tier = String(requirements.tier || 'reasoning').toLowerCase();
   return TIER_TO_PROFILE[tier] || 'BEST_REASONING';
@@ -143,6 +158,35 @@ function bindAgent(agentId, { router, env = process.env, limit = 4 } = {}) {
     }
   }
 
+  // Prepend live-verified models that are invocable, so the primary binding
+  // is a model that actually answers. They are added only when their
+  // provider is keyless or configured — never fabricated.
+  const byId = new Map(providers.map((p) => [p.id, p]));
+  const present = new Set(invocable.map((c) => `${c.providerId}::${c.modelId}`));
+  const verifiedInvocable = [];
+  for (const v of VERIFIED_MODELS) {
+    const key = `${v.providerId}::${v.modelId}`;
+    if (present.has(key)) continue;
+    const p = byId.get(v.providerId);
+    if (!p) continue;
+    const isLocal = p.category === 'local_inference';
+    const ok = isLocal ? localVerified : Boolean(p.keyless || p.configured);
+    if (!ok) continue;
+    verifiedInvocable.push({
+      providerId: v.providerId,
+      modelId: v.modelId,
+      keyless: Boolean(p.keyless),
+      configured: Boolean(p.configured),
+      category: p.category || null,
+      local: isLocal,
+      invocable: true,
+      modality: null,
+      context: null,
+      verified: true,
+    });
+  }
+  invocable = [...verifiedInvocable, ...invocable]
+    .sort((a, b) => verifiedRank(a.providerId, a.modelId) - verifiedRank(b.providerId, b.modelId));
   const connected = invocable.length > 0;
 
   // Which credential env names would make this agent connectable, when it
