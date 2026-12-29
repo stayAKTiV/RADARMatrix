@@ -261,6 +261,7 @@ export const api = {
   connections: () => request<{ records: ApiConnection[]; count: number }>('/api/connections'),
   liveConnections: () => request<{ checks: ApiLiveCheck[]; checkedAt: string; latencyMs: number }>('/api/connections/live'),
   composioStatus: () => request<ApiComposioStatus>('/api/composio/status'),
+  composioInitialize: () => request<{ initialized: boolean; createdAt: string; toolkits: string[]; accessMode: 'read_only'; sessionMode: 'native_sdk' }>('/api/composio/session', { method: 'POST' }),
   composioConnections: () => request<{ toolkits: ApiComposioToolkit[] }>('/api/composio/connections'),
   composioConnect: (toolkit: string) => request<{ toolkit: string; redirectUrl: string }>('/api/composio/connect', { method: 'POST', body: JSON.stringify({ toolkit }) }),
   chat: (message: string, history: { role: string; content: string }[]) =>
