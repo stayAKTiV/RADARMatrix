@@ -341,6 +341,7 @@ export default function NeuralBrain3D({
   onBackgroundClick,
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   const zoomActiveRef = useRef(false);
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
@@ -406,13 +407,13 @@ export default function NeuralBrain3D({
     moduleMarkerGroup.name = 'RADARMatrix brain-molecule navigation';
     root.add(moduleMarkerGroup);
     const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes.length);
-    const markerHitGeometry = new THREE.SphereGeometry(extent * 0.12, 10, 8);
-    const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.075, 12, 10);
-    const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.024, 14, 12);
-    const markerRingGeometry = new THREE.TorusGeometry(extent * 0.052, extent * 0.008, 7, 28);
+    const markerHitGeometry = new THREE.SphereGeometry(extent * 0.09, 10, 8);
+    const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.038, 12, 10);
+    const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.012, 14, 12);
+    const markerRingGeometry = new THREE.TorusGeometry(extent * 0.026, extent * 0.0035, 7, 28);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
     const moduleMarkerHitTargets: any[] = [];
-    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
+    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ring: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
@@ -423,9 +424,9 @@ export default function NeuralBrain3D({
       hitTarget.userData.moduleId = item.id;
       hitTarget.userData.moduleLabel = item.label;
       group.add(hitTarget);
-      const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xd8a8b0, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xe8dce4, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, depthWrite: false, toneMapped: false });
+      const haloMaterial = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false, toneMapped: false });
       const halo = new THREE.Mesh(markerHaloGeometry, haloMaterial);
       const ring = new THREE.Mesh(markerRingGeometry, ringMaterial);
       const core = new THREE.Mesh(markerCoreGeometry, coreMaterial);
@@ -433,7 +434,7 @@ export default function NeuralBrain3D({
       group.add(halo, ring, core);
       moduleMarkerGroup.add(group);
       moduleMarkerHitTargets.push(hitTarget);
-      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ring, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
     });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -795,6 +796,13 @@ export default function NeuralBrain3D({
     let camDistance = 1;
     let viewWidth = 1;
     let viewHeight = 1;
+    // Focus pan: the camera keeps its position on the z-axis and glides its
+    // look-at target toward the active module marker, so the selected region
+    // sits centre-stage before the full zoom engages. Lerping the target (not
+    // the position) keeps the framing exact at any aspect ratio.
+    const focusLookAt = new THREE.Vector3();
+    const focusLookTarget = new THREE.Vector3();
+    const probeVec = new THREE.Vector3();
 
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -978,7 +986,7 @@ export default function NeuralBrain3D({
       if (focusActive && !zoomFocusPrev) {
         zoomFocusDone = false;
         zoomFrom = zoomT;
-        zoomTo = 1.55;
+        zoomTo = 1;
         zoomStart = now;
         host.dataset.zoomed = 'true';
       }
@@ -995,20 +1003,40 @@ export default function NeuralBrain3D({
         zoomT = zoomFrom + (zoomTo - zoomFrom) * easeInOutCubic(t);
         if (t >= 1) zoomT = zoomTo;
       }
-      camera.position.z = baseDistance * (1 - (1 - ZOOM_FACTOR) * zoomT);
+      camera.position.z = Math.max(baseDistance * 0.32, baseDistance * (1 - (1 - ZOOM_FACTOR) * zoomT));
       const zoomScale = baseDistance / camera.position.z;
-      const focusPoint = zoomTargetRef.current;
-      if (focusPoint && zoomT > 0.001) {
-        const nx = (focusPoint.x / 100) * 2 - 1;
-        const ny = (focusPoint.y / 100) * 2 - 1;
-        const shift = Math.min(1, zoomT) * baseDistance * 0.2;
-        camera.position.x = -nx * shift;
-        camera.position.y = ny * shift;
+
+      // Focus pan: glide the look-at target toward the active module marker so
+      // the selected region sits centre-stage. With no active marker the target
+      // returns to the brain centre. lookAt centring is exact at any aspect
+      // ratio, so the camera never overshoots the pressed electrode.
+      const activeEntry = moduleMarkerEntries.find((m) => m.id === activeModuleIdRef.current);
+      if (activeEntry) {
+        activeEntry.group.getWorldPosition(focusLookTarget);
       } else {
-        camera.position.x = 0;
-        camera.position.y = 0;
+        focusLookTarget.set(0, 0, 0);
       }
-      camera.lookAt(0, 0, 0);
+      focusLookAt.lerp(focusLookTarget, 1 - Math.pow(0.002, delta));
+      camera.position.x = 0;
+      camera.position.y = 0;
+      camera.lookAt(focusLookAt);
+      camera.updateMatrixWorld(true);
+
+      // HTML label beside the active electrode, matching the reference design.
+      const labelEl = labelRef.current;
+      if (labelEl) {
+        if (activeEntry) {
+          activeEntry.group.getWorldPosition(probeVec);
+          probeVec.project(camera);
+          const sx = (probeVec.x * 0.5 + 0.5) * viewWidth;
+          const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
+          if (labelEl.textContent !== activeEntry.label) labelEl.textContent = activeEntry.label;
+          labelEl.style.display = 'block';
+          labelEl.style.transform = `translate(${sx}px, ${sy}px) translate(16px, -50%)`;
+        } else if (labelEl.style.display !== 'none') {
+          labelEl.style.display = 'none';
+        }
+      }
       if (focusActive && !zoomFocusDone && zoomT === zoomTo) {
         zoomFocusDone = true;
         onZoomCompleteRef.current?.();
@@ -1064,11 +1092,16 @@ export default function NeuralBrain3D({
         }
         marker.group.position.set(markerX, markerY, markerZ);
         const active = marker.id === activeModuleIdRef.current;
-        const breathe = reducedMotion ? 1 : 1 + Math.sin(elapsed * 2.1 + marker.phase) * 0.1;
-        marker.group.scale.setScalar(breathe * (active ? 1.16 : 1));
-        marker.ringMaterial.color.set(active ? '#FFFFFF' : '#E8DCE4');
-        marker.haloMaterial.opacity = active ? 0.58 : 0.34;
-        marker.coreMaterial.color.set(active ? '#FFFFFF' : '#F4F8FF');
+        // Electrode blink: the core pulses like current firing through a
+        // synapse while the ring emits a radar ping that expands and fades.
+        const electrode = reducedMotion ? 0.5 : Math.sin(elapsed * 3.6 + marker.phase) * 0.5 + 0.5;
+        const breathe = reducedMotion ? 1 : 1 + electrode * 0.28;
+        marker.group.scale.setScalar(breathe * (active ? 1.35 : 1));
+        const ping = reducedMotion ? 0 : (elapsed * 0.8 + marker.phase * 0.3) % 1;
+        marker.ring.scale.setScalar(1 + ping * 0.9);
+        marker.ringMaterial.opacity = (1 - ping) * (active ? 0.95 : 0.6);
+        marker.haloMaterial.opacity = (active ? 0.5 : 0.16) + electrode * 0.22;
+        marker.coreMaterial.color.set(active ? '#FFFFFF' : '#EAF6FF');
       }
 
       // Hover: raycast the real 3D point cloud, then deform locally in the shader.
@@ -1387,5 +1420,9 @@ export default function NeuralBrain3D({
   ]);
 
 
-  return <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs" />;
+  return (
+    <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs">
+      <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} />
+    </div>
+  );
 }
