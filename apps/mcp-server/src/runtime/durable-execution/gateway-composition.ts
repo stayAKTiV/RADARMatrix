@@ -74,9 +74,8 @@ export async function createGatewayAuthorizedExecution(
   }
 
   const role = membership.getRole(principal.caller_id, principal.workspace_id);
-  if (!role || !principal.caller_roles.includes(role) ||
-      (role !== "editor" && role !== "admin")) {
-    return { status: "DENIED", reason: "editor_or_admin_role_required" };
+  if (!role || !principal.caller_roles.includes(role)) {
+    return { status: "DENIED", reason: "membership_role_mismatch" };
   }
 
   const scopes = new Set(principal.caller_scopes || []);
@@ -90,6 +89,14 @@ export async function createGatewayAuthorizedExecution(
   const tool = TOOL_REGISTRY[input.tool];
   if (!tool || tool.is_write_operation !== true) {
     return { status: "DENIED", reason: "registered_write_tool_required" };
+  }
+  const roleLevels: Record<string, number> = {
+    viewer: 1, contributor: 2, editor: 3, admin: 100,
+  };
+  const callerLevel = roleLevels[role] || 0;
+  const requiredLevel = roleLevels[tool.required_role] || Number.POSITIVE_INFINITY;
+  if (callerLevel < requiredLevel) {
+    return { status: "DENIED", reason: "tool_role_requirement_not_met" };
   }
 
   const fields = [
