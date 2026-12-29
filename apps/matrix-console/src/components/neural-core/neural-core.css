@@ -587,6 +587,13 @@
 /* Region discovery + immersion: the canvas remains mounted as the shared neural
    environment; the selected application occupies the full viewport. */
 .neural-profile-wrap{position:relative;pointer-events:auto}
+.neural-menu-toggle{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:40px;height:40px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(5,5,5,.62);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;transition:border-color .2s ease,background .2s ease}
+.neural-menu-toggle span{display:block;width:19px;height:1.5px;border-radius:2px;background:currentColor;transform-origin:center;transition:transform .24s ease,opacity .18s ease,width .24s ease}
+.neural-menu-toggle:hover,.neural-menu-toggle:focus-visible,.neural-menu-toggle.is-open{border-color:rgba(255,255,255,.58);background:rgba(255,255,255,.08);outline-offset:3px}
+.neural-menu-toggle.is-open span:first-child{transform:translateY(6.5px) rotate(45deg)}
+.neural-menu-toggle.is-open span:nth-child(2){opacity:0;width:0}
+.neural-menu-toggle.is-open span:last-child{transform:translateY(-6.5px) rotate(-45deg)}
+.neural-menu-wrap .neural-profile-menu{left:0;right:auto;top:48px}
 .neural-profile-trigger{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(0,0,0,.42);color:rgba(255,255,255,.72);backdrop-filter:blur(10px)}
 .neural-profile-trigger:hover,.neural-profile-trigger:focus-visible{color:#fff;border-color:rgba(255,255,255,.55)}
 .neural-profile-menu{position:absolute;right:0;top:43px;z-index:8;width:220px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(5,5,5,.94);backdrop-filter:blur(20px);box-shadow:0 18px 55px rgba(0,0,0,.55)}
