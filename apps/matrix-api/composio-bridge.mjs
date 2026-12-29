@@ -23,7 +23,7 @@ function normalizeResult(result) {
 /**
  * Server-only Composio session bridge.
  * Founder identity is fixed; only GitHub, Gmail and Cloudflare are exposed.
- * The session is read-only. API keys and MCP headers never leave this process.
+ * The session is read-only. API keys and session identifiers remain server-side.
  */
 export function createComposioBridge({ env = process.env, ComposioClass = null } = {}) {
   let sessionPromise = null;
@@ -68,7 +68,6 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
     const session = await getSession();
     return {
       initialized: true,
-      sessionId: session.sessionId || session.id || null,
       createdAt: sessionCreatedAt,
       toolkits: [...ALLOWED_TOOLKITS],
       accessMode: 'read_only',
