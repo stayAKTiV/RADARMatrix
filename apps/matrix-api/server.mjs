@@ -993,6 +993,30 @@ const server = createServer(async (request, response) => {
 
     // Composio is a server-side, founder-only integration. Session credentials and
     // MCP headers never leave this process. The initial access policy is read-only.
+    if (request.method === 'GET' && url.pathname === '/api/composio/connections') {
+      try {
+        sendJson(request, response, 200, { success: true, data: await composioBridge.connections() });
+      } catch (error) {
+        sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_CONNECTION_STATUS_FAILED', message: error.publicMessage || 'Composio connection status could not be retrieved.' } });
+      }
+      return;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/composio/connect') {
+      let body;
+      try { body = await readJson(request); } catch {
+        sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'A valid JSON body is required.' } });
+        return;
+      }
+      try {
+        const result = await composioBridge.connect(body.toolkits);
+        sendJson(request, response, 200, { success: true, data: result });
+      } catch (error) {
+        sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_CONNECTION_FAILED', message: error.publicMessage || 'Composio connection setup failed.' } });
+      }
+      return;
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/composio/status') {
       sendJson(request, response, 200, { success: true, data: composioBridge.status() });
       return;
