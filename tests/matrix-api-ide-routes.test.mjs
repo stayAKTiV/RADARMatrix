@@ -57,6 +57,12 @@ try {
     '/api/workspace/status',
     '/api/extensions',
     '/api/integrations',
+    '/api/composio/status',
+    '/api/composio/connections',
+    '/api/composio/connect',
+    '/api/composio/session',
+    '/api/composio/search',
+    '/api/composio/execute',
   ];
   for (const path of protectedPaths) {
     const response = await fetch(`http://127.0.0.1:${port}${path}`);
