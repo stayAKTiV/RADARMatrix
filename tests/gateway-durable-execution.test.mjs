@@ -74,7 +74,7 @@ test("requires explicit write scope even when role is editor", async () => {
   const state = setup({ scopes: [] });
   const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
   assert.equal(result.status, "DENIED");
-  assert.equal(result.reason, "explicit_write_scope_required");
+  assert.equal(result.reason, "required_tool_scope_missing");
   assert.equal(state.calls.length, 0);
 });
 
@@ -87,7 +87,7 @@ test("denies a role that conflicts with the authoritative membership role", asyn
 });
 
 test("allows admin scope with an authoritative admin role", async () => {
-  const state = setup({ role: "admin", roles: ["admin"], scopes: ["radar.admin"] });
+  const state = setup({ role: "admin", roles: ["admin"], scopes: ["radar.write"] });
   const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
   assert.equal(result.status, "COMMITTED");
   assert.equal(state.calls.length, 1);
@@ -121,4 +121,12 @@ test("allows contributor for the registered radar.remember tool", async () => {
   const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
   assert.equal(result.status, "COMMITTED");
   assert.equal(state.calls.length, 1);
+});
+
+test("does not treat radar.admin as a substitute for the gateway-required radar.write scope", async () => {
+  const state = setup({ role: "admin", roles: ["admin"], scopes: ["radar.admin"] });
+  const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
+  assert.equal(result.status, "DENIED");
+  assert.equal(result.reason, "required_tool_scope_missing");
+  assert.equal(state.calls.length, 0);
 });
