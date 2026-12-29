@@ -112,6 +112,13 @@ const EVENT_CATALOGUE = {
       requiresApproval: false,
       eventTypes: ['security.alert', 'account.compromise'],
     },
+    composio_integration: {
+      description: 'Composio V3 events (trigger messages, connected account lifecycle).',
+      defaultPriority: 'P2',
+      defaultDepartment: 'ai-machine-intelligence',
+      requiresApproval: true, // external automation is untrusted; consequential actions need approval
+      eventTypes: ['composio.trigger.message', 'composio.connected_account.expired'],
+    },
     founder_approval: {
       description: 'Founder approval events.',
       defaultPriority: 'P1',
@@ -128,6 +135,20 @@ function cataloguePolicy(eventType) {
     if (policy.eventTypes.includes(eventType)) return { category, ...policy };
   }
   return null;
+}
+
+function safeParseBody(rawBody) {
+  try { return JSON.parse(rawBody.toString('utf8')); } catch { return null; }
+}
+
+function composioEventType(rawBody, headers) {
+  const parsed = safeParseBody(rawBody);
+  return (parsed && parsed.type) || headers['x-event-type'] || 'composio.event';
+}
+
+function composioDeliveryId(rawBody, verification) {
+  const parsed = safeParseBody(rawBody);
+  return (parsed && parsed.id) || verification.deliveryId || null;
 }
 
 /**
@@ -147,7 +168,9 @@ function normalizeEvent({ verification, provider, rawBody, headers = {}, context
       ? 'telegram.update'
       : provider === 'discord'
         ? 'discord.interaction'
-        : (headers['x-event-type'] || 'generic.event');
+        : provider === 'composio'
+          ? composioEventType(rawBody, headers)
+          : (headers['x-event-type'] || 'generic.event');
 
   const policy = cataloguePolicy(eventType);
   const payloadHash = crypto.createHash('sha256').update(rawBody).digest('hex');
@@ -156,7 +179,9 @@ function normalizeEvent({ verification, provider, rawBody, headers = {}, context
     ? `github:${verification.deliveryId}`
     : provider === 'telegram'
       ? `telegram:${context.telegramUpdateId || verification.deliveryId || payloadHash}`
-      : `generic:${verification.deliveryId || payloadHash}`;
+      : provider === 'composio'
+        ? `composio:${composioDeliveryId(rawBody, verification)}`
+        : `generic:${verification.deliveryId || payloadHash}`;
 
   // Safe payload summary for GitHub events: routing metadata only — never
   // the raw payload, never message bodies or other sensitive content.
@@ -174,6 +199,21 @@ function normalizeEvent({ verification, provider, rawBody, headers = {}, context
     } catch {
       payloadSummary = null; // malformed JSON is handled by validation downstream
     }
+  }
+
+  // Safe payload summary for Composio V3 events: envelope metadata only —
+  // never raw trigger payloads, message bodies or credentials.
+  let payloadSummary = null;
+  if (provider === 'composio') {
+    const parsed = safeParseBody(rawBody);
+    payloadSummary = {
+      type: parsed ? parsed.type || null : null,
+      triggerSlug: parsed && parsed.metadata ? parsed.metadata.trigger_slug || null : null,
+      connectedAccountId: parsed && parsed.data ? parsed.data.id || null : null,
+      toolkitSlug: parsed && parsed.data && parsed.data.toolkit ? parsed.data.toolkit.slug || null : null,
+      status: parsed && parsed.data ? parsed.data.status || null : null,
+      statusReason: parsed && parsed.data ? parsed.data.status_reason || null : null,
+    };
   }
 
   const event = {
