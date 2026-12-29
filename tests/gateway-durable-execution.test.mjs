@@ -66,7 +66,7 @@ test("denies roles that are not editor or admin", async () => {
   const state = setup({ role: "viewer", roles: ["viewer"], scopes: ["radar.write"] });
   const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
   assert.equal(result.status, "DENIED");
-  assert.equal(result.reason, "editor_or_admin_role_required");
+  assert.equal(result.reason, "tool_role_requirement_not_met");
   assert.equal(state.calls.length, 0);
 });
 
@@ -82,7 +82,7 @@ test("denies a role that conflicts with the authoritative membership role", asyn
   const state = setup({ role: "admin", roles: ["editor"] });
   const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
   assert.equal(result.status, "DENIED");
-  assert.equal(result.reason, "editor_or_admin_role_required");
+  assert.equal(result.reason, "membership_role_mismatch");
   assert.equal(state.calls.length, 0);
 });
 
@@ -114,4 +114,11 @@ test("denies malformed execution identity", async () => {
   assert.equal(result.status, "DENIED");
   assert.equal(result.reason, "invalid_execution_identity");
   assert.equal(state.calls.length, 0);
+});
+
+test("allows contributor for the registered radar.remember tool", async () => {
+  const state = setup({ role: "contributor", roles: ["contributor"], scopes: ["radar.write"] });
+  const result = await createGatewayAuthorizedExecution(state.runtime, state.membership, state.principal, input);
+  assert.equal(result.status, "COMMITTED");
+  assert.equal(state.calls.length, 1);
 });
