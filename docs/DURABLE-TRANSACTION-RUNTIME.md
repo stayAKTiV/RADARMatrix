@@ -12,6 +12,12 @@ RADARMatrix contains a Cloudflare D1 schema and a server-side runtime for the T0
 - `apps/mcp-server/wrangler.toml` declares the `EXECUTION_DB` binding, local placeholder database id, migration directory, and `DURABLE_EXECUTION_ENABLED = "false"`.
 - `apps/mcp-server/src/runtime/durable-execution/test-worker.ts` and `wrangler.test.toml` are local integration-test infrastructure, not an application API. The test endpoint requires an ephemeral bearer token and never calls a provider.
 
+## Gateway-authenticated composition boundary
+
+The repository now includes `src/runtime/durable-execution/gateway-composition.ts`, a server-side composition helper for the existing MCP gateway identity model. It accepts only a post-authentication principal, re-checks explicit workspace membership and the membership-derived role, requires an explicit `radar.write` or `radar.admin` scope, and checks the registered tool's write flag and role threshold. Actor and workspace identifiers are taken from that authenticated principal; caller-supplied identity overrides are ignored.
+
+This helper records a T0 execution intent through `createOrReplay` only. It does not expose an HTTP/MCP route, create grants, claim approvals, dispatch provider requests, or enable the separate Worker. The current gateway does not yet call this helper; the next integration step is to compose it into the gateway's trusted request lifecycle and prove the full path with production-auth and membership fixtures. The focused suite is `npm run test:durable-gateway` and is also included in `npm test`.
+
 ## Lifecycle and fail-closed behavior
 
 T0 uses a unique workspace/actor/idempotency-key insert, audits only the winning insert, and reads the result from primary to distinguish creation, replay, and request conflict. T1 verifies the HMAC-sealed grant from primary, then atomically increments its use count, inserts a durable reservation, advances execution state, and appends the audit event. A reservation is never refunded by this implementation.
@@ -35,7 +41,7 @@ npm run test:d1-local
 
 The D1 integration command uses Wrangler/workerd with a temporary local persistence directory, applies the versioned migration, exercises real local D1 statements, then terminates the Worker and removes the temporary database. Its checks cover T0 create/replay/conflict, concurrent T1 last-use reservation, rollback coupling when an audit constraint fails, T2 duplicate approval claims, T3 provider policy gating and intent persistence, T4 provider binding and reconciliation, zero provider calls, and audit sequence continuity.
 
-A passing local Wrangler run is not evidence of multi-Worker behavior against an actual Cloudflare database. The following remain outstanding: real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; full gateway-authenticated composition; security review; and separate approval before enabling or deploying consequential execution.
+A passing local Wrangler run is not evidence of multi-Worker behavior against an actual Cloudflare database. The following remain outstanding: real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; end-to-end invocation from the MCP gateway; real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; security review; and separate approval before enabling or deploying consequential execution.
 
 ## Cloudflare references
 
