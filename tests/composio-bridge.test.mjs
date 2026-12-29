@@ -33,7 +33,7 @@ function fakeSdkFactory(state) {
   };
 }
 
-test('Composio bridge creates a founder-scoped read-only session without leaking MCP credentials', async () => {
+test('Composio bridge creates a founder-scoped read-only session without exposing credentials', async () => {
   const state = {};
   const bridge = createComposioBridge({ env: { COMPOSIO_API_KEY: 'test-secret' }, ComposioClass: fakeSdkFactory(state) });
   assert.equal(bridge.status().configured, true);
@@ -44,7 +44,7 @@ test('Composio bridge creates a founder-scoped read-only session without leaking
   assert.equal(state.userId, 'radarmatrix-founder');
   assert.deepEqual(state.config.toolkits, ['github', 'gmail', 'cloudflare']);
   assert.deepEqual(state.config.tags.enabled, ['readOnlyHint']);
-  assert.equal(state.config.mcp, true);
+  assert.equal(state.config.mcp, undefined);
 });
 
 test('Composio bridge discovers and executes tools through the same scoped session', async () => {
