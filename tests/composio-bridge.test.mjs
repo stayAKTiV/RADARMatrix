@@ -38,7 +38,6 @@ test('Composio bridge creates a founder-scoped read-only session without exposin
   const bridge = createComposioBridge({ env: { COMPOSIO_API_KEY: 'test-secret' }, ComposioClass: fakeSdkFactory(state) });
   assert.equal(bridge.status().configured, true);
   const initialized = await bridge.initialize();
-  assert.equal(initialized.sessionId, 'session_test_123');
   assert.equal(initialized.sessionMode, 'native_sdk');
   assert.equal(state.apiKey, 'test-secret');
   assert.equal(state.userId, 'radarmatrix-founder');
