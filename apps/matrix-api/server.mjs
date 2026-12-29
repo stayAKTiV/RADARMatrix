@@ -1009,7 +1009,7 @@ const server = createServer(async (request, response) => {
         return;
       }
       try {
-        const result = await composioBridge.connect(body.toolkits);
+        const result = await composioBridge.connect(body.toolkit);
         sendJson(request, response, 200, { success: true, data: result });
       } catch (error) {
         sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_CONNECTION_FAILED', message: error.publicMessage || 'Composio connection setup failed.' } });
