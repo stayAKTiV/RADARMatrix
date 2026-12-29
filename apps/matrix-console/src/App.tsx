@@ -424,12 +424,17 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
     try {
       const status = await api.composioStatus();
       if (!status.ok || !status.data) throw new Error(status.error?.message || 'Composio status unavailable');
-      setComposio(status.data);
       if (status.data.configured) {
+        const initialized = await api.composioInitialize();
+        if (!initialized.ok || !initialized.data?.initialized) throw new Error(initialized.error?.message || 'Composio session initialization failed');
+        const refreshedStatus = await api.composioStatus();
+        if (!refreshedStatus.ok || !refreshedStatus.data) throw new Error(refreshedStatus.error?.message || 'Composio session status unavailable');
+        setComposio(refreshedStatus.data);
         const connections = await api.composioConnections();
         if (!connections.ok || !connections.data) throw new Error(connections.error?.message || 'Composio connection status unavailable');
         setComposioConnections(connections.data.toolkits);
       } else {
+        setComposio(status.data);
         setComposioConnections([]);
       }
     } catch (err) {
