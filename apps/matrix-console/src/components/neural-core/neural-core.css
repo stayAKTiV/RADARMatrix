@@ -704,3 +704,19 @@
   clip: auto;
   clip-path: none;
 }
+
+
+/* Composio founder connection controls */
+.neural-panel-body .composio-summary,.neural-panel-body .composio-account,.neural-panel-body .composio-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.neural-panel-body .composio-summary{padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+.neural-panel-body .composio-summary>div,.neural-panel-body .composio-account>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.neural-panel-body .composio-summary strong,.neural-panel-body .composio-account strong{font-size:12px;color:var(--text,#f2f2f2)}
+.neural-panel-body .composio-summary small,.neural-panel-body .composio-account small{font-size:10px;color:var(--text-dim,#999);overflow-wrap:anywhere}
+.neural-panel-body .composio-list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.neural-panel-body .composio-account{padding:10px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:8px;flex-wrap:wrap}
+.neural-panel-body .composio-account>div{flex:1 1 140px}
+.neural-panel-body .composio-account button,.neural-panel-body .composio-actions button,.neural-panel-body .composio-link{font:inherit;font-size:10px;padding:7px 10px;border:1px solid rgba(255,255,255,.2);border-radius:6px;background:rgba(255,255,255,.05);color:var(--text,#f2f2f2);text-decoration:none;cursor:pointer}
+.neural-panel-body .composio-account button:disabled,.neural-panel-body .composio-actions button:disabled{opacity:.45;cursor:not-allowed}
+.neural-panel-body .composio-done,.neural-panel-body .composio-actions span{font-size:10px;color:var(--text-dim,#999)}
+.neural-panel-body .composio-error{padding:8px 10px;border:1px solid rgba(220,90,90,.45);border-radius:6px;color:#e5aaaa;font-size:11px}
+.neural-panel-body .composio-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:8px}
