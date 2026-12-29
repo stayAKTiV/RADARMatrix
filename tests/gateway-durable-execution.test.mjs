@@ -1,6 +1,8 @@
+process.env.RADARMATRIX_RUNTIME_MODE = "test";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGatewayAuthorizedExecution } from "../apps/mcp-server/src/runtime/durable-execution/gateway-composition.ts";
+import { handleDurableWriteRequest } from "../apps/mcp-server/src/mcp-gateway.ts";
 
 function setup({ enabled = true, member = true, role = "editor", scopes = ["radar.write"], roles = [role] } = {}) {
   const calls = [];
@@ -129,4 +131,56 @@ test("does not treat radar.admin as a substitute for the gateway-required radar.
   assert.equal(result.status, "DENIED");
   assert.equal(result.reason, "required_tool_scope_missing");
   assert.equal(state.calls.length, 0);
+});
+
+test("real gateway trust pipeline records a durable intent without executing the provider", async () => {
+  const calls = [];
+  const runtime = {
+    enabled: true,
+    async createOrReplay(input) {
+      calls.push(input);
+      return { status: "COMMITTED", execution_id: input.execution_id };
+    },
+  };
+  const response = await handleDurableWriteRequest({
+    tool: "radar.remember",
+    params: { workspace_id: "w_dev", content: "durable test memory" },
+    context: { caller_id: "admin_123", workspace_id: "w_dev", request_id: "durable-e2e-1" },
+  }, runtime);
+  assert.equal(response.success, true);
+  assert.equal(response.data.status, "intent_recorded");
+  assert.equal(response.data.approval_required, true);
+  assert.equal(response.data.executed, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].actor_id, "admin_123");
+  assert.equal(calls[0].workspace_id, "w_dev");
+  assert.equal(calls[0].tool, "radar.remember");
+});
+
+test("real gateway trust pipeline rejects viewer writes before touching D1", async () => {
+  let called = false;
+  const runtime = {
+    enabled: true,
+    async createOrReplay() { called = true; return { status: "COMMITTED", execution_id: "unexpected" }; },
+  };
+  const response = await handleDurableWriteRequest({
+    tool: "radar.remember",
+    params: { workspace_id: "w_dev", content: "must not persist" },
+    context: { caller_id: "viewer_000", workspace_id: "w_dev", request_id: "durable-e2e-2" },
+  }, runtime);
+  assert.equal(response.success, false);
+  assert.equal(response.error.status, 403);
+  assert.equal(called, false);
+});
+
+test("production durable write path fails closed when remote D1 is not configured", async () => {
+  const runtime = { enabled: false, async createOrReplay() { throw new Error("must not be called"); } };
+  const response = await handleDurableWriteRequest({
+    tool: "radar.remember",
+    params: { workspace_id: "w_dev", content: "not persisted" },
+    context: { caller_id: "admin_123", workspace_id: "w_dev", request_id: "durable-e2e-3" },
+  }, runtime);
+  assert.equal(response.success, false);
+  assert.equal(response.error.code, "DURABLE_EXECUTION_UNAVAILABLE");
+  assert.equal(response.error.status, 503);
 });
