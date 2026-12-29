@@ -27,22 +27,23 @@ if (names.length === 0) {
 let failed = 0;
 for (const name of names) {
   try {
-  const load = SUITES[name];
-  if (!load) {
-    console.error(`Unknown suite: ${name} (registered: ${Object.keys(SUITES).join(', ')})`);
-    process.exit(2);
-  }
-
-  const mod = await load();
-  const result = await mod.runAllTests();
-  const suiteFailed = typeof result === 'number' ? result : (result && typeof result.failed === 'number' ? result.failed : 0);
-  failed += suiteFailed;
-  if (suiteFailed > 0) console.error(`Suite ${name}: ${suiteFailed} failure(s)`);
-  if (suiteFailed > 0) console.error(`::error title=Suite ${name} failed::${suiteFailed} test(s) failed; see console output above`);
-}
+    const load = SUITES[name];
+    if (!load) {
+      console.error(`Unknown suite: ${name} (registered: ${Object.keys(SUITES).join(', ')})`);
+      process.exit(2);
+    }
+    const mod = await load();
+    const result = await mod.runAllTests();
+    const suiteFailed = typeof result === 'number' ? result : (result && typeof result.failed === 'number' ? result.failed : 0);
+    failed += suiteFailed;
+    if (suiteFailed > 0) {
+      console.error(`Suite ${name}: ${suiteFailed} failure(s)`);
+      console.error(`::error title=Suite ${name} failed::${suiteFailed} test(s) failed; see console output above`);
+    }
   } catch (error) {
     console.error(`Suite ${name}: crashed: ${error && error.stack ? error.stack : error}`);
     console.error(`::error title=Suite ${name} crashed::${String(error && error.message ? error.message : error).slice(0, 300)}`);
     failed += 1;
   }
+}
 process.exit(failed > 0 ? 1 : 0);
