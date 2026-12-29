@@ -433,6 +433,8 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
         const connections = await api.composioConnections();
         if (!connections.ok || !connections.data) throw new Error(connections.error?.message || 'Composio connection status unavailable');
         setComposioConnections(connections.data.toolkits);
+        const refreshedStatus = await api.composioStatus();
+        if (refreshedStatus.ok && refreshedStatus.data) setComposio(refreshedStatus.data);
       } else {
         setComposio(status.data);
         setComposioConnections([]);
