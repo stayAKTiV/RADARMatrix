@@ -41,7 +41,7 @@ npm run test:d1-local
 
 The D1 integration command uses Wrangler/workerd with a temporary local persistence directory, applies the versioned migration, exercises real local D1 statements, then terminates the Worker and removes the temporary database. Its checks cover T0 create/replay/conflict, concurrent T1 last-use reservation, rollback coupling when an audit constraint fails, T2 duplicate approval claims, T3 provider policy gating and intent persistence, T4 provider binding and reconciliation, zero provider calls, and audit sequence continuity.
 
-A passing local Wrangler run is not evidence of multi-Worker behavior against an actual Cloudflare database. The following remain outstanding: real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; end-to-end invocation from the MCP gateway; real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; security review; and separate approval before enabling or deploying consequential execution.
+A passing local Wrangler run is not evidence of multi-Worker behavior against an actual Cloudflare database. The following remain outstanding: end-to-end invocation from the MCP gateway; real binding acceptance in an authorized staging account; multi-Worker race tests; crash/timeout/ambiguous-commit tests with authoritative recovery; provider-specific idempotency and lookup verification; security review; and separate approval before enabling or deploying consequential execution.
 
 ## Cloudflare references
 
