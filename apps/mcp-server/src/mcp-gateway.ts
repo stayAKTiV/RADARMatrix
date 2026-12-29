@@ -138,6 +138,7 @@ import {
 import {
   DevelopmentMembershipProvider,
   defaultDevelopmentMembership,
+  defaultDevelopmentMembershipRoles,
 } from "./providers/membership.cjs";
 
 /**
@@ -290,6 +291,7 @@ const membershipProvider = productionAuthConfigured
   : fixturesActive
     ? new DevelopmentMembershipProvider({
         members: defaultDevelopmentMembership(),
+        roles: defaultDevelopmentMembershipRoles(),
       })
     : new DevelopmentMembershipProvider({
         members: {},
