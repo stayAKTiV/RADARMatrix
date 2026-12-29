@@ -125,13 +125,11 @@ function App() {
     window.history.replaceState({}, '', next ? `/${next}` : '/');
   }
 
-  /** Two-stage node interaction: first click reveals the region name, the
-   *  second click runs the lecture-style zoom and then opens the portal. */
+  /** Two-stage node interaction: first click reveals the region name and
+   *  pans the camera to the electrode, the second click runs the lecture-style
+   *  zoom and then opens the portal. */
   function selectNode(id: Screen) {
     if (focusedScreen === id) {
-      // The molecule itself is the focus target; keep the zoom centred on the
-      // brain rather than a legacy viewport-positioned navigation anchor.
-      setZoomTarget({ x: 50, y: 50 });
       setZoomActive(true);
       setProfileOpen(false);
       return;
