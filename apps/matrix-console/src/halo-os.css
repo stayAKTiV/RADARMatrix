@@ -339,3 +339,14 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-browser-footnote{margin:0!important;max-width:none!important;font-size:8px!important;color:var(--h-text-faint)!important}
 .halo-window-deck .halo-window-content{background:transparent}
 @media(max-width:760px){.halo-window-browser{inset:calc(8px + env(safe-area-inset-top)) 8px calc(74px + env(safe-area-inset-bottom));width:auto;max-height:none}.halo-browser-frame{height:42vh}.halo-browser-ownership{gap:8px}.halo-browser-ownership button{margin-left:0}}
+
+
+/* RADARMatrix shell polish: portal surfaces behave like dark dropdowns, not white modal sheets. */
+.halo-window{position:absolute!important;top:58px!important;right:18px!important;left:auto!important;bottom:auto!important;transform:none!important;width:min(760px,calc(100% - 36px))!important;min-height:0!important;max-height:calc(100% - 140px)!important;overflow:hidden!important;background:rgba(5,5,5,.9)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 22px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(26px)!important;-webkit-backdrop-filter:blur(26px)!important;animation:radarmatrix-dropdown-in .2s cubic-bezier(.2,.8,.2,1) both}
+.halo-window-titlebar{background:rgba(255,255,255,.025)!important}
+.halo-window-content{min-height:0;background:transparent!important;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.halo-window-back,.halo-window-controls button{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.14)!important}
+.halo-window-placeholder,.halo-window-placeholder-icon{background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.1)!important}
+@keyframes radarmatrix-dropdown-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.halo-window{position:fixed!important;inset:calc(50px + env(safe-area-inset-top)) 8px auto!important;width:auto!important;max-height:calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:14px!important}.halo-window-content{overflow:auto!important}.halo-top-brand{gap:7px}.halo-brand-name{font-size:9px;letter-spacing:.1em}.halo-top-brand>small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.halo-window{animation:none!important}}
