@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, SVGProps, ReactNode, FormEvent } from 'react';
 import './halo-os.css';
-import NeuralBrain from './components/neural-core/NeuralBrainCore';
+import NeuralBrain from './components/neural-core/NeuralBrain3D';
 import { neuralBrainConfig } from './components/neural-core/neuralBrainConfig';
 import LgComboChart from './vendor/icons8-liquid-glass-icons/combo-chart';
 import LgFolderInvoices from './vendor/icons8-liquid-glass-icons/folder-invoices';
