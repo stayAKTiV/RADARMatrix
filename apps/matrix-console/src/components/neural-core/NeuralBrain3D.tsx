@@ -342,7 +342,7 @@ export default function NeuralBrain3D({
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const labelTitleRef = useRef<SVGTextElement>(null);
+  const labelTitleRef = useRef<SVGTextPathElement>(null);
   const labelDescriptionRef = useRef<HTMLParagraphElement>(null);
   const zoomActiveRef = useRef(false);
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
