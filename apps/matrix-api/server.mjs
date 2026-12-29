@@ -30,7 +30,6 @@ import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createFounderAuthenticatorFromEnv } from './founder-auth.mjs';
-import { createComposioBridge } from './composio-bridge.mjs';
 import { createCloudflareAccessAuthenticator } from './cloudflare-access-auth.mjs';
 import { createWorkspaceService, WorkspaceError } from './workspace.mjs';
 import { validateCatalogue as validateNarutoFightCatalogue, nextEligibleFight } from '../naruto-fight-archive/src/archive.mjs';
@@ -38,6 +37,8 @@ import { handleShortsRoute } from './shorts-routes.mjs';
 import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } from '../mcp-server/src/mcp-server.ts';
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
+import { getComposioWebhookHandler } from './composio-webhook-routes.mjs';
+import { createComposioBridge } from './composio-bridge.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -472,6 +473,13 @@ const server = createServer(async (request, response) => {
   // MCP health check endpoint
   if (url.pathname === '/mcp/health' && request.method === 'GET') {
     handleMCPHealth(response);
+    return;
+  }
+
+  // Composio V3 event receiver — signature-verified, deduplicated, durable
+  // recording, fail closed. Unknown event types are routed to REVIEW.
+  if (url.pathname === '/webhooks/composio') {
+    await getComposioWebhookHandler()(request, response);
     return;
   }
 
@@ -991,8 +999,7 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    // Composio is a server-side, founder-only integration. API credentials stay
-    // in this process. The initial tool policy is read-only.
+    // Composio session bridge — founder-authenticated, read-only tool access.
     if (request.method === 'GET' && url.pathname === '/api/composio/connections') {
       try {
         sendJson(request, response, 200, { success: true, data: await composioBridge.connections() });
