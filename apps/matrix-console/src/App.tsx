@@ -8,7 +8,7 @@ import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { ShortsDashboard } from './ShortsDashboard';
 import { api } from './api';
-import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
+import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
 import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
@@ -410,7 +410,39 @@ function QueuePack({ queue }: { queue: ApiQueue | null }) {
 
 function Connections({ records, health, liveChecks }: { records: ApiConnection[]; health: ApiHealth | null; liveChecks: ApiLiveCheck[] }) {
   const [auth, setAuth] = useState<{ configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null } | null>(null);
-  useEffect(() => { void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); }); }, []);
+  const [composioStatus, setComposioStatus] = useState<ApiComposioStatus | null>(null);
+  const [composioAccounts, setComposioAccounts] = useState<ApiComposioToolkit[]>([]);
+  const [composioBusy, setComposioBusy] = useState<string | null>(null);
+  const [composioError, setComposioError] = useState<string | null>(null);
+  const [connectLinks, setConnectLinks] = useState<Record<string, string>>({});
+
+  async function refreshComposio() {
+    setComposioError(null);
+    const [statusResult, connectionResult] = await Promise.all([api.composioStatus(), api.composioConnections()]);
+    if (statusResult.ok && statusResult.data) setComposioStatus(statusResult.data);
+    else setComposioError(statusResult.error?.message || 'Composio status is unavailable.');
+    if (connectionResult.ok && connectionResult.data) setComposioAccounts(connectionResult.data.toolkits);
+    else setComposioError(connectionResult.error?.message || 'Composio account status is unavailable.');
+  }
+
+  useEffect(() => {
+    void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); });
+    void refreshComposio();
+  }, []);
+
+  async function beginConnection(toolkit: string) {
+    setComposioBusy(toolkit);
+    setComposioError(null);
+    const result = await api.composioConnect(toolkit);
+    setComposioBusy(null);
+    if (result.ok && result.data?.redirectUrl) {
+      setConnectLinks((links) => ({ ...links, [toolkit]: result.data!.redirectUrl }));
+    } else {
+      setComposioError(result.error?.message || 'Could not create the authorization link.');
+    }
+  }
+
+  const composioConfigured = composioStatus?.configured === true;
   return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue and private access controls." />
     <section className="panel connections"><PanelHeading title="Security & Access" kicker="FOUNDER CONTROL" />
       <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Console admin session</strong><small>HttpOnly, secure, eight-hour browser session</small></div><Badge tone={auth?.authenticated ? 'green' : 'red'}>{auth?.authenticated ? 'ACTIVE' : 'NOT ACTIVE'}</Badge><span>{auth?.sessionExpiresAt ? `Expires ${new Date(auth.sessionExpiresAt * 1000).toLocaleString()}` : 'No session expiry'}</span></div>
@@ -419,8 +451,28 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
       <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Founder identity</strong><small>Configured owner email metadata</small></div><Badge tone={auth?.ownerEmailConfigured ? 'green' : 'gold'}>{auth?.ownerEmailConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge><span>Address hidden</span></div>
       <p className="caption">Secrets are never shown in the Console. Rotate or revoke credentials through the protected service configuration; changes take effect after the API service restarts.</p>
     </section>
+    <section className="panel connections composio-panel">
+      <PanelHeading title="Composio accounts" kicker="FOUNDER-ONLY · READ-ONLY" />
+      <div className="composio-summary"><div><strong>Integration bridge</strong><small>{composioConfigured ? 'Backend credential detected. Secret remains server-side.' : 'COMPOSIO_API_KEY is not configured on the API service.'}</small></div><Badge tone={composioConfigured ? 'green' : 'gold'}>{composioConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge></div>
+      <p className="caption">Connect only the accounts RADARMatrix needs. Initial tool access is restricted to read-only actions. Sending, publishing, editing and deleting remain unavailable.</p>
+      {composioError && <p className="composio-error" role="alert">{composioError}</p>}
+      <div className="composio-list">
+        {(['github', 'gmail', 'cloudflare'] as const).map((toolkit) => {
+          const account = composioAccounts.find((item) => item.slug === toolkit);
+          const link = connectLinks[toolkit];
+          const label = toolkit === 'github' ? 'GitHub' : toolkit === 'gmail' ? 'Gmail' : 'Cloudflare';
+          return <div className="composio-account" key={toolkit}>
+            <div><strong>{label}</strong><small>{account?.connected ? `Connected · ${account.accountStatus || 'active'}` : account ? 'Authorization required' : 'Connection state not yet verified'}</small></div>
+            <Badge tone={account?.connected ? 'green' : 'gold'}>{account?.connected ? 'CONNECTED' : 'NOT CONNECTED'}</Badge>
+            {account?.connected ? <span className="composio-done">Ready</span> : link ? <a className="composio-link" href={link} target="_blank" rel="noreferrer">Continue authorization ↗</a> : <button type="button" disabled={!composioConfigured || composioBusy !== null} onClick={() => void beginConnection(toolkit)}>{composioBusy === toolkit ? 'Preparing…' : 'Connect'}</button>}
+          </div>;
+        })}
+      </div>
+      <div className="composio-actions"><button type="button" disabled={!composioConfigured || composioBusy !== null} onClick={() => void refreshComposio()}>Refresh status</button><span>{composioStatus?.accessMode === 'read_only' ? 'Read-only policy active' : 'Policy not verified'}</span></div>
+    </section>
     <section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
 }
+
 function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) {
   return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol"><IconOperator size={34} /></div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>;
 }
