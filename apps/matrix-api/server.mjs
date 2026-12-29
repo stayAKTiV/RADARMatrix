@@ -37,6 +37,7 @@ import { handleShortsRoute } from './shorts-routes.mjs';
 import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, handleAuthorizationServerMetadata } from '../mcp-server/src/mcp-server.ts';
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
+import { getComposioWebhookHandler } from './composio-webhook-routes.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -470,6 +471,13 @@ const server = createServer(async (request, response) => {
   // MCP health check endpoint
   if (url.pathname === '/mcp/health' && request.method === 'GET') {
     handleMCPHealth(response);
+    return;
+  }
+
+  // Composio V3 event receiver — signature-verified, deduplicated, durable
+  // recording, fail closed. Unknown event types are routed to REVIEW.
+  if (url.pathname === '/webhooks/composio') {
+    await getComposioWebhookHandler()(request, response);
     return;
   }
 

@@ -181,7 +181,56 @@ function verifyDiscord({ headers, rawBody, config, now = () => Date.now() }) {
   };
 }
 
+
+/**
+ * Composio V3 events: Standard-Webhooks-style signature. Headers are
+ * webhook-id, webhook-timestamp and webhook-signature. The signature is
+ * base64(HMAC-SHA256(secret, "{id}.{timestamp}.{rawBody}")), optionally
+ * prefixed with "v1," and delivered as a space-separated list. The secret
+ * may carry a "whsec_" prefix. Replay protection: timestamp tolerance
+ * (default 300s) plus durable dedup of the webhook-id downstream.
+ * This is Composio's OFFICIAL scheme — no invented rules.
+ */
+function verifyComposio({ headers, rawBody, config, now = () => Date.now() }) {
+  const rawSecret = requireSecret(config, 'composio');
+  const secret = rawSecret.startsWith('whsec_') ? rawSecret.slice('whsec_'.length) : rawSecret;
+  const idHeader = requireHeader(headers, 'webhook-id');
+  const timestampHeader = requireHeader(headers, 'webhook-timestamp');
+  const signatureHeader = requireHeader(headers, 'webhook-signature');
+  const timestamp = Number(timestampHeader);
+  if (!Number.isFinite(timestamp)) throw new WebhookVerificationError('INVALID_TIMESTAMP', 'webhook-timestamp must be unix seconds');
+  const windowMs = config && config.replayWindowMs ? config.replayWindowMs : 5 * 60 * 1000;
+  const age = Math.abs(now() - timestamp * 1000);
+  if (age > windowMs) {
+    throw new WebhookVerificationError('TIMESTAMP_OUT_OF_WINDOW', `webhook-timestamp outside tolerance (${Math.round(age / 1000)}s old)`, { ageMs: age });
+  }
+  const signingString = `${idHeader}.${timestampHeader}.${rawBody.toString('utf8')}`;
+  const expected = crypto.createHmac('sha256', secret).update(signingString).digest('base64');
+  const provided = signatureHeader
+    .split(/\s+/)
+    .map((part) => (part.startsWith('v1,') ? part.slice(3) : part))
+    .filter(Boolean);
+  if (provided.length === 0) {
+    throw new WebhookVerificationError('INVALID_SIGNATURE_FORMAT', 'webhook-signature must be v1,<base64 digest>');
+  }
+  const ok = provided.some((candidate) => {
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+  if (!ok) throw new WebhookVerificationError('INVALID_SIGNATURE', 'Composio signature verification failed');
+  return {
+    provider: 'composio',
+    verified: true,
+    deliveryId: idHeader,
+    eventType: null, // event type comes from the signed body (V3 envelope)
+    verifiedAt: new Date(now()).toISOString(),
+    verificationMethod: 'hmac_sha256_standard_webhooks',
+  };
+}
+
 const PROVIDER_VERIFIERS = {
+  composio: verifyComposio,
   github: verifyGitHub,
   generic: verifyGeneric,
   telegram: verifyTelegram,
@@ -208,6 +257,7 @@ module.exports = {
   verifyGeneric,
   verifyTelegram,
   verifyDiscord,
+  verifyComposio,
   verifyRequest,
   PROVIDER_VERIFIERS,
 };

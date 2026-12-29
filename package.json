@@ -21,7 +21,7 @@
     "test:d1-local": "node tests/d1-worker-local.test.mjs",
     "test:durable-gateway": "node --test tests/gateway-durable-execution.test.mjs tests/durable-worker-auth.test.mjs",
     "test:event-gateway-worker-local": "node tests/event-gateway-worker-local.test.mjs",
-    "test:webhook-security": "node tests/run-suite.mjs webhook-verification webhook-gateway",
+    "test:webhook-security": "node tests/run-suite.mjs webhook-verification webhook-gateway composio-webhook",
     "test:event-pipeline": "node tests/run-suite.mjs webhook-d1",
     "security:webhooks": "node scripts/check-webhook-security.mjs",
     "health:agent-runtime": "node scripts/agent-runtime-health.mjs",
