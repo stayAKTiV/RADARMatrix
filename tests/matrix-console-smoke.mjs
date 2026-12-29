@@ -22,6 +22,8 @@ for (const marker of ['textPath', 'SELECT AGAIN TO ENTER', 'three', 'WebGLRender
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 if (!packageJson.dependencies?.three) throw new Error('Three.js must be a direct Matrix Console dependency');
 if (!source.includes('function MatrixIDEWorkspace')) throw new Error('Matrix IDE must use the shared NeuralBrain environment');
+const haloSource = readFileSync(join(root, 'src', 'HaloDesktop.tsx'), 'utf8');
+if (!haloSource.includes("from './components/neural-core/NeuralBrain3D'")) throw new Error('Halo OS must use the shared Three.js NeuralBrain renderer');
 const apiSource = readFileSync(join(root, 'src', 'api.ts'), 'utf8');
 for (const endpoint of ['/api/health', '/api/agents', '/api/skills', '/api/knowledge', '/api/connections', '/api/chat']) {
   if (!apiSource.includes(endpoint)) throw new Error(`missing API client endpoint: ${endpoint}`);
