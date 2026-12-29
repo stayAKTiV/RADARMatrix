@@ -10,7 +10,7 @@ import {
 type Point3 = [number, number, number];
 type Face3 = [number, number, number];
 
-type NeuralModuleNode = { id: string; label: string; description?: string };
+type NeuralModuleNode = { id: string; label: string; description?: string; anchor?: { x: number; y: number } };
 
 type NeuralBrain3DProps = {
   moduleNodes?: NeuralModuleNode[];
@@ -106,26 +106,48 @@ function pickSizeTier(r: number) {
   return SIZE_TIERS[SIZE_TIERS.length - 1];
 }
 
-/** Spread navigation anchors across real vertices on the camera-facing brain surface. */
-function chooseModuleAnchorIndices(vertices: Point3[], extent: number, count: number) {
+/** Map semantic module coordinates to unique, real camera-facing wire vertices. */
+function chooseModuleAnchorIndices(vertices: Point3[], extent: number, nodes: NeuralModuleNode[]) {
   const all = vertices.map((point, index) => ({ index, x: point[0], y: point[1], z: point[2] }));
   const front = all.filter((point) => point.z >= extent * 0.04);
-  const candidates = front.length >= count ? front : all;
+  const candidates = front.length >= nodes.length ? front : all;
   if (!candidates.length) return [] as number[];
-  const first = candidates.reduce((best, point) => point.y > best.y ? point : best, candidates[0]);
-  const chosen = [first];
-  while (chosen.length < Math.min(count, candidates.length)) {
-    let best = candidates[0];
-    let bestDistance = -1;
-    for (const candidate of candidates) {
-      if (chosen.includes(candidate)) continue;
-      let nearest = Infinity;
-      for (const current of chosen) nearest = Math.min(nearest, Math.hypot(candidate.x - current.x, candidate.y - current.y));
-      if (nearest > bestDistance) { bestDistance = nearest; best = candidate; }
+
+  const minX = Math.min(...candidates.map((point) => point.x));
+  const maxX = Math.max(...candidates.map((point) => point.x));
+  const minY = Math.min(...candidates.map((point) => point.y));
+  const maxY = Math.max(...candidates.map((point) => point.y));
+  const chosen = new Set<number>();
+  return nodes.map((node, nodeIndex) => {
+    if (node.anchor) {
+      const targetX = minX + (clamp(node.anchor.x, 0, 100) / 100) * (maxX - minX);
+      const targetY = maxY - (clamp(node.anchor.y, 0, 100) / 100) * (maxY - minY);
+      let best = -1;
+      let bestDistance = Infinity;
+      candidates.forEach((candidate) => {
+        if (chosen.has(candidate.index)) return;
+        const distance = Math.pow(candidate.x - targetX, 2) + Math.pow(candidate.y - targetY, 2);
+        if (distance < bestDistance) { bestDistance = distance; best = candidate.index; }
+      });
+      if (best >= 0) { chosen.add(best); return best; }
     }
-    chosen.push(best);
-  }
-  return chosen.map((point) => point.index);
+
+    // Fallback remains deterministic if the registry omits a coordinate.
+    let best = candidates.find((candidate) => !chosen.has(candidate.index)) || candidates[0];
+    let bestDistance = -1;
+    candidates.forEach((candidate) => {
+      if (chosen.has(candidate.index)) return;
+      let nearest = Infinity;
+      chosen.forEach((selectedIndex) => {
+        const selected = vertices[selectedIndex];
+        nearest = Math.min(nearest, Math.hypot(candidate.x - selected[0], candidate.y - selected[1]));
+      });
+      const score = chosen.size ? nearest : candidate.y;
+      if (score > bestDistance) { bestDistance = score; best = candidate; }
+    });
+    chosen.add(best.index);
+    return best.index;
+  });
 }
 
 /** Parse a hex colour into raw sRGB 0..1 components (shader output is not colour-managed). */
@@ -410,7 +432,7 @@ export default function NeuralBrain3D({
     const moduleMarkerGroup = new THREE.Group();
     moduleMarkerGroup.name = 'RADARMatrix brain-molecule navigation';
     root.add(moduleMarkerGroup);
-    const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes.length);
+    const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes);
     const markerHitGeometry = new THREE.SphereGeometry(extent * 0.09, 10, 8);
     const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.038, 12, 10);
     const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.012, 14, 12);
