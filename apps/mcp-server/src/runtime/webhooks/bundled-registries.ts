@@ -1004,7 +1004,8 @@ export const agentRegistry = {
       ],
       "tools": [
         "radar.list_agents",
-        "radar.plan_task"
+        "radar.plan_task",
+        "radar.browser_automation"
       ],
       "integrations": [
         "github_readonly"
@@ -1022,7 +1023,8 @@ export const agentRegistry = {
         "execute": [],
         "allowedMcpTools": [
           "radar.list_agents",
-          "radar.plan_task"
+          "radar.plan_task",
+          "radar.browser_automation"
         ]
       },
       "memory_policy": "project",
@@ -3683,7 +3685,8 @@ export const integrationCatalogue = {
         "radar.list_agents",
         "radar.plan_task",
         "radar.remember",
-        "radar.record_decision"
+        "radar.record_decision",
+        "radar.browser_automation"
       ],
       "inputSchema": {
         "type": "object",
