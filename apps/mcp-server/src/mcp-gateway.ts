@@ -381,9 +381,11 @@ function authorize(
     request.tool,
   );
   if (!roleAuthorized) return false;
-  if (!request.caller_scopes) return true;
   const tool = TOOL_REGISTRY[request.tool];
   if (!tool) return false;
+  // Reads retain compatibility with trusted legacy identities. Writes
+  // require an explicit OAuth scope; missing scope is never write authority.
+  if (!request.caller_scopes) return tool.is_write_operation !== true;
   const requiredScope = tool.required_role === "admin"
     ? "radar.admin"
     : tool.is_write_operation
