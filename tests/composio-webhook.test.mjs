@@ -22,11 +22,14 @@ const { createWebhookGateway } = require('../apps/mcp-server/src/runtime/webhook
 const { createComposioWebhookHandler } = await import('../apps/matrix-api/composio-webhook-routes.mjs');
 
 const SECRET = 'whsec_test_composio_secret';
+// Composio signs with the RAW secret; the whsec_ prefix is storage-only.
+const SIGNING_SECRET = SECRET.startsWith('whsec_') ? SECRET.slice('whsec_'.length) : SECRET;
 const NOW = Date.parse('2026-12-29T12:00:00.000Z');
 
 function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(NOW / 1000), secret = SECRET) {
   const signingString = `${id}.${tsSeconds}.${body.toString('utf8')}`;
-  const sig = crypto.createHmac('sha256', secret).update(signingString).digest('base64');
+  const signingSecret = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret;
+  const sig = crypto.createHmac('sha256', signingSecret).update(signingString).digest('base64');
   return {
     'content-type': 'application/json',
     'webhook-id': id,
@@ -114,7 +117,7 @@ export async function runAllTests() {
   });
   check('Composio: whsec_ secret prefix is accepted', () => {
     const result = verification.verifyRequest({
-      provider: 'composio', headers: signedHeaders(body), rawBody: body, config: { secret: 'whsec_' + SECRET }, now: () => NOW,
+      provider: 'composio', headers: signedHeaders(body), rawBody: body, config: { secret: SECRET }, now: () => NOW,
     });
     assert.equal(result.verified, true);
   });
