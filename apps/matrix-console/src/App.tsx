@@ -36,7 +36,7 @@ const nav: { id: Screen; label: string; group: string }[] = [
   { id: 'halo', label: 'Halo OS', group: 'Future surfaces' },
 ];
 
-const neuralModuleNodes = nav.map(({ id, label }) => ({ id, label }));
+const neuralModuleNodes = nav.map(({ id, label }) => ({ id, label, description: neuralNodeLayout[id].description }));
 
 const future: Record<string, { title: string; description: string; status: Status }> = {
   operator: { title: 'Operator Screen', description: 'A future surface for approval-aware operator workflows.', status: 'Planned' },
