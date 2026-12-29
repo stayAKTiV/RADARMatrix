@@ -411,8 +411,8 @@ function QueuePack({ queue }: { queue: ApiQueue | null }) {
 
 function Connections({ records, health, liveChecks }: { records: ApiConnection[]; health: ApiHealth | null; liveChecks: ApiLiveCheck[] }) {
   const [auth, setAuth] = useState<{ configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null } | null>(null);
-  const [composio, setComposio] = useState<{ configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: string; transport: string } | null>(null);
-  const [composioConnections, setComposioConnections] = useState<{ slug: string; name: string; connected: boolean; accountStatus: string | null }[]>([]);
+  const [composio, setComposio] = useState<ApiComposioStatus | null>(null);
+  const [composioConnections, setComposioConnections] = useState<ApiComposioToolkit[]>([]);
   const [composioLoading, setComposioLoading] = useState(true);
   const [composioBusy, setComposioBusy] = useState<string | null>(null);
   const [composioError, setComposioError] = useState<string | null>(null);
