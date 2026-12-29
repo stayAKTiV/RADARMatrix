@@ -42,7 +42,7 @@ for (const name of names) {
     }
   } catch (error) {
     console.error(`Suite ${name}: crashed: ${error && error.stack ? error.stack : error}`);
-    console.error(`::error title=Suite ${name} crashed::${String(error && error.message ? error.message : error).slice(0, 300)}`);
+    console.error(`::error title=Suite ${name} crashed::${String(error && error.message ? error.message : error).slice(0, 1200)}`);
     failed += 1;
   }
 }
