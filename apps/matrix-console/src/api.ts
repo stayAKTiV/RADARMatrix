@@ -137,6 +137,9 @@ export interface ApiLiveCheck {
   detail: string;
 }
 
+export interface ApiComposioStatus { configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: 'read_only'; allowedTags: string[]; transport: 'native_sdk' }
+export interface ApiComposioToolkit { slug: string; name: string; connected: boolean; accountStatus: string | null }
+
 export interface ApiAuthStatus { configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null }
 
 /** One entry in the chronological Naruto fight queue. */
@@ -257,6 +260,10 @@ export const api = {
   knowledge: () => request<{ cues: ApiCue[]; count: number }>('/api/knowledge'),
   connections: () => request<{ records: ApiConnection[]; count: number }>('/api/connections'),
   liveConnections: () => request<{ checks: ApiLiveCheck[]; checkedAt: string; latencyMs: number }>('/api/connections/live'),
+  composioStatus: () => request<ApiComposioStatus>('/api/composio/status'),
+  composioInitialize: () => request<{ initialized: boolean; createdAt: string; toolkits: string[]; accessMode: 'read_only'; sessionMode: 'native_sdk' }>('/api/composio/session', { method: 'POST' }),
+  composioConnections: () => request<{ toolkits: ApiComposioToolkit[] }>('/api/composio/connections'),
+  composioConnect: (toolkit: string) => request<{ toolkit: string; redirectUrl: string }>('/api/composio/connect', { method: 'POST', body: JSON.stringify({ toolkit }) }),
   chat: (message: string, history: { role: string; content: string }[]) =>
     request<ApiChatReply>('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) }),
   plan: (goal: string) => request<ApiPlan>('/api/plan', { method: 'POST', body: JSON.stringify({ goal }) }),
