@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import * as THREE from 'three';
 import {
   brainMeshVertices,
@@ -342,6 +342,8 @@ export default function NeuralBrain3D({
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const labelCurveRef = useRef<SVGPathElement>(null);
+  const curveId = useId().replace(/:/g, '');
   const labelTitleRef = useRef<SVGTextPathElement>(null);
   const labelDescriptionRef = useRef<HTMLParagraphElement>(null);
   const zoomActiveRef = useRef(false);
@@ -1034,6 +1036,25 @@ export default function NeuralBrain3D({
           const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
           const titleEl = labelTitleRef.current;
           const descriptionEl = labelDescriptionRef.current;
+          // Align the title curve with the selected vertex's local fibre tangent.
+          const neighbours = adjacency[activeEntry.vertexIndex] || [];
+          if (neighbours.length >= 2 && labelCurveRef.current) {
+            const projected = neighbours.map((index) => {
+              const point = wireVertices[index];
+              const world = root.localToWorld(new THREE.Vector3(point[0], point[1], point[2]));
+              world.project(camera);
+              return { x: (world.x * 0.5 + 0.5) * viewWidth, y: (-world.y * 0.5 + 0.5) * viewHeight };
+            });
+            projected.sort((left, right) => left.x - right.x);
+            const left = projected[0];
+            const right = projected[projected.length - 1];
+            const dx = Math.max(1, right.x - left.x);
+            const slope = clamp((right.y - left.y) / dx, -0.32, 0.32);
+            const y1 = clamp(22 - slope * 102, 5, 39);
+            const y2 = clamp(22 + slope * 102, 5, 39);
+            const controlY = clamp(44 - (y1 + y2) * 0.5, 3, 41);
+            labelCurveRef.current.setAttribute('d', 'M 8 ' + y1.toFixed(1) + ' Q 110 ' + controlY.toFixed(1) + ' 212 ' + y2.toFixed(1));
+          }
           if (titleEl && titleEl.textContent !== activeEntry.label.toUpperCase()) titleEl.textContent = activeEntry.label.toUpperCase();
           if (descriptionEl && descriptionEl.textContent !== activeEntry.description) descriptionEl.textContent = activeEntry.description;
           labelEl.style.display = 'block';
@@ -1428,7 +1449,7 @@ export default function NeuralBrain3D({
   return (
     <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs">
       <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} aria-live="polite">
-        <svg className="radar-neural-node-curve" viewBox="0 0 220 44" aria-hidden="true"><defs><path id="radar-neural-node-curve-path" d="M 8 34 Q 110 -2 212 34" /></defs><text><textPath ref={labelTitleRef} href="#radar-neural-node-curve-path" startOffset="50%" textAnchor="middle">REGION</textPath></text></svg>
+        <svg className="radar-neural-node-curve" viewBox="0 0 220 44" aria-hidden="true"><defs><path ref={labelCurveRef} id={`radar-neural-node-curve-path-${curveId}`} d="M 8 34 Q 110 -2 212 34" /></defs><text><textPath ref={labelTitleRef} href={`#radar-neural-node-curve-path-${curveId}`} startOffset="50%" textAnchor="middle">REGION</textPath></text></svg>
         <p ref={labelDescriptionRef} />
         <small>SELECT AGAIN TO ENTER</small>
       </div>
