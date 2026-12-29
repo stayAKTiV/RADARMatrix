@@ -350,3 +350,11 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 @keyframes radarmatrix-dropdown-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.halo-window{position:fixed!important;inset:calc(50px + env(safe-area-inset-top)) 8px auto!important;width:auto!important;max-height:calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:14px!important}.halo-window-content{overflow:auto!important}.halo-top-brand{gap:7px}.halo-brand-name{font-size:9px;letter-spacing:.1em}.halo-top-brand>small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.halo-window{animation:none!important}}
+
+/* Keep both Halo application-menu triggers as animated three-line controls. */
+.halo-matrix-home{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important;width:34px!important;height:34px!important;padding:6px!important;border:1px solid var(--h-hairline)!important;border-radius:9px!important;background:rgba(0,0,0,.38)!important;color:var(--h-white)!important;font-size:0!important}
+.halo-matrix-home span,.halo-menu-trigger span{display:block;width:17px;height:1.5px;border-radius:2px;background:currentColor;transform-origin:center;transition:transform .22s ease,opacity .18s ease,width .22s ease}
+.halo-matrix-home.is-open span:first-child,.halo-menu-trigger.is-active span:first-child{transform:translateY(5.5px) rotate(45deg)}
+.halo-matrix-home.is-open span:nth-child(2),.halo-menu-trigger.is-active span:nth-child(2){opacity:0;width:0}
+.halo-matrix-home.is-open span:last-child,.halo-menu-trigger.is-active span:last-child{transform:translateY(-5.5px) rotate(-45deg)}
+.halo-menu-trigger{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important;padding:6px!important}
