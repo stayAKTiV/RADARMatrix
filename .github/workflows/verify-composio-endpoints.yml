@@ -1,0 +1,41 @@
+name: Verify Composio endpoints (production probe)
+
+on:
+  push:
+    branches: [ops/probe-composio-endpoints]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe production endpoints
+        run: |
+          set -u
+          BASE="https://radarmatrix-api.onrender.com"
+          code() { curl -s -o /tmp/body -w '%{http_code}' "$@"; }
+
+          H=$(code "$BASE/api/health")
+          echo "health=$H body=$(cat /tmp/body)"
+          [ "$H" = "200" ] || echo "::error::health expected 200 got $H"
+
+          M=$(code "$BASE/mcp/health")
+          echo "mcp-health=$M body=$(cat /tmp/body)"
+
+          W=$(code "$BASE/webhooks/composio")
+          echo "webhook-GET=$W body=$(cat /tmp/body)"
+          [ "$W" = "405" ] || echo "::error::webhook GET expected 405 got $W"
+
+          P=$(curl -s -o /tmp/body -w '%{http_code}' -X POST "$BASE/webhooks/composio" -H 'content-type: application/json' -d '{}')
+          echo "webhook-POST-nosecret=$P body=$(cat /tmp/body)"
+          # fail closed without the signing secret is the safe expected state
+          [ "$P" = "503" ] || echo "::warning::webhook POST without secret returned $P (fail-closed 503 expected)"
+
+          B=$(curl -s -o /tmp/body -w '%{http_code}' -X POST "$BASE/webhooks/composio" -H 'content-type: application/json' -H 'webhook-id: probe' -H 'webhook-timestamp: 1' -H 'webhook-signature: v1,AAAA' -d '{"type":"composio.trigger.message"}')
+          echo "webhook-POST-badsig=$B body=$(cat /tmp/body)"
+
+          O=$(code "$BASE/.well-known/oauth-protected-resource")
+          echo "oauth-meta=$O"
