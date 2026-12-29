@@ -81,6 +81,9 @@ class DevelopmentAuthenticationProvider {
     return {
       caller_id: principal.caller_id,
       roles: [...principal.roles],
+      // Explicit fixture scopes keep development/test behavior aligned with
+      // production OAuth scope enforcement. This provider is never used in prod.
+      caller_scopes: ["radar.read", "radar.write", "radar.admin"],
       workspace_id: workspaceId,
       request_id:
         typeof context.request_id ===
