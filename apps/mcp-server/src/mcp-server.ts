@@ -13,8 +13,11 @@ import { TOOL_REGISTRY } from "./chatgpt-app-contract.ts";
 import {
   authenticate as gatewayAuthenticate,
   handleRequest as gatewayHandleRequest,
+  handleDurableWriteRequest as gatewayHandleDurableWriteRequest,
+  isWriteOperation,
   validateWorkspaceIsolation,
 } from "./mcp-gateway.ts";
+import { RemoteD1ExecutionClient } from "./runtime/durable-execution/remote-client.ts";
 import { oauthConfigFromEnv } from "./auth/oauth-server.ts";
 import { createRateLimiter } from "./auth/rate-limit.ts";
 
@@ -39,6 +42,7 @@ interface RequestIdentity {
 
 const sessions = new Map<string, Session>();
 const mcpRateLimiter = createRateLimiter({ maxRequests: 120, windowMs: 60_000 });
+const durableExecutionClient = new RemoteD1ExecutionClient(process.env);
 
 function requestRateLimitKey(req: IncomingMessage): string {
   const forwarded = process.env.RADARMATRIX_TRUST_PROXY === "true"
@@ -183,7 +187,7 @@ function createServer(identity: RequestIdentity): Server {
         isError: true,
       };
     }
-    const response = gatewayHandleRequest({
+    const gatewayRequest = {
       tool: name,
       params: args,
       context: {
@@ -193,7 +197,14 @@ function createServer(identity: RequestIdentity): Server {
         timestamp: new Date().toISOString(),
         token: identity.token,
       },
-    });
+    };
+    // Production writes fail closed unless the separately hosted D1 Worker
+    // has been explicitly enabled and its server-to-server credentials exist.
+    const durableWriteMode = runtimeMode() === "production" ||
+      process.env.RADARMATRIX_DURABLE_EXECUTION_ENABLED === "true";
+    const response = isWriteOperation(name) && durableWriteMode
+      ? await gatewayHandleDurableWriteRequest(gatewayRequest, durableExecutionClient)
+      : gatewayHandleRequest(gatewayRequest);
     if (response.success && response.data) {
       return { content: [{ type: "text" as const, text: JSON.stringify(response.data, null, 2) }] };
     }
