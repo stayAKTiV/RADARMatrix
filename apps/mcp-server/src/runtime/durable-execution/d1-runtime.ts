@@ -217,17 +217,21 @@ function toExecution(row: StoredExecutionRow): DurableExecution {
  * returns COMMITTED, and consequential use must remain feature-gated.
  */
 export class D1DurableExecutionRuntime {
+  private readonly db: D1Binding;
+  private readonly grantIntegrity: GrantIntegrityService;
   private readonly enabledValue: boolean;
   private readonly providerPolicies: Readonly<Record<string, ProviderExecutionPolicy>>;
 
   constructor(
-    private readonly db: D1Binding,
-    private readonly grantIntegrity: GrantIntegrityService,
+    db: D1Binding,
+    grantIntegrity: GrantIntegrityService,
     options: {
       readonly enabled: boolean;
       readonly providers?: Readonly<Record<string, ProviderExecutionPolicy>>;
     },
   ) {
+    this.db = db;
+    this.grantIntegrity = grantIntegrity;
     this.enabledValue = options?.enabled === true;
     const policies = Object.create(null) as Record<string, ProviderExecutionPolicy>;
     for (const [name, policy] of Object.entries(options?.providers || {})) {
