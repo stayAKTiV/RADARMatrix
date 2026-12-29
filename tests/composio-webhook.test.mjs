@@ -26,7 +26,7 @@ const SECRET = 'whsec_test_composio_secret';
 const SIGNING_SECRET = SECRET.startsWith('whsec_') ? SECRET.slice('whsec_'.length) : SECRET;
 const NOW = Date.parse('2026-12-29T12:00:00.000Z');
 
-function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(NOW / 1000), secret = SECRET) {
+function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(Date.now() / 1000), secret = SECRET) {
   const signingString = `${id}.${tsSeconds}.${body.toString('utf8')}`;
   const signingSecret = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret;
   const sig = crypto.createHmac('sha256', signingSecret).update(signingString).digest('base64');
