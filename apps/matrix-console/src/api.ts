@@ -69,6 +69,9 @@ export interface ApiCue {
   version?: string;
 }
 
+export interface ApiComposioStatus { configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: 'read_only'; allowedTags: string[]; transport: 'native_sdk' }
+export interface ApiComposioToolkit { slug: string; name: string; connected: boolean; accountStatus: string | null }
+
 export interface ApiConnection {
   id: string;
   provider: string;
@@ -256,6 +259,9 @@ export const api = {
   queue: () => request<ApiQueue>('/api/queue'),
   knowledge: () => request<{ cues: ApiCue[]; count: number }>('/api/knowledge'),
   connections: () => request<{ records: ApiConnection[]; count: number }>('/api/connections'),
+  composioStatus: () => request<ApiComposioStatus>('/api/composio/status'),
+  composioConnections: () => request<{ toolkits: ApiComposioToolkit[] }>('/api/composio/connections'),
+  composioConnect: (toolkit: string) => request<{ toolkit: string; redirectUrl: string }>('/api/composio/connect', { method: 'POST', body: JSON.stringify({ toolkit }) }),
   liveConnections: () => request<{ checks: ApiLiveCheck[]; checkedAt: string; latencyMs: number }>('/api/connections/live'),
   chat: (message: string, history: { role: string; content: string }[]) =>
     request<ApiChatReply>('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) }),
