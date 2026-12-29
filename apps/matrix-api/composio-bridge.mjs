@@ -37,7 +37,7 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
       toolkits: [...ALLOWED_TOOLKITS],
       accessMode: 'read_only',
       allowedTags: [...READ_ONLY_TAGS],
-      mcpSession: true,
+      transport: 'native_sdk',
     };
   }
 
