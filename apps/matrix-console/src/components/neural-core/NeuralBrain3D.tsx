@@ -10,7 +10,7 @@ import {
 type Point3 = [number, number, number];
 type Face3 = [number, number, number];
 
-type NeuralModuleNode = { id: string; label: string };
+type NeuralModuleNode = { id: string; label: string; description?: string };
 
 type NeuralBrain3DProps = {
   moduleNodes?: NeuralModuleNode[];
@@ -342,6 +342,8 @@ export default function NeuralBrain3D({
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const labelTitleRef = useRef<SVGTextElement>(null);
+  const labelDescriptionRef = useRef<HTMLParagraphElement>(null);
   const zoomActiveRef = useRef(false);
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
@@ -413,7 +415,7 @@ export default function NeuralBrain3D({
     const markerRingGeometry = new THREE.TorusGeometry(extent * 0.026, extent * 0.0035, 7, 28);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
     const moduleMarkerHitTargets: any[] = [];
-    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ring: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
+    const moduleMarkerEntries: { id: string; label: string; description: string; vertexIndex: number; group: any; ring: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
@@ -434,7 +436,7 @@ export default function NeuralBrain3D({
       group.add(halo, ring, core);
       moduleMarkerGroup.add(group);
       moduleMarkerHitTargets.push(hitTarget);
-      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ring, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+      moduleMarkerEntries.push({ id: item.id, label: item.label, description: item.description || 'Open this RADARMatrix module.', vertexIndex, group, ring, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
     });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -1030,7 +1032,10 @@ export default function NeuralBrain3D({
           probeVec.project(camera);
           const sx = (probeVec.x * 0.5 + 0.5) * viewWidth;
           const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
-          if (labelEl.textContent !== activeEntry.label) labelEl.textContent = activeEntry.label;
+          const titleEl = labelTitleRef.current;
+          const descriptionEl = labelDescriptionRef.current;
+          if (titleEl && titleEl.textContent !== activeEntry.label.toUpperCase()) titleEl.textContent = activeEntry.label.toUpperCase();
+          if (descriptionEl && descriptionEl.textContent !== activeEntry.description) descriptionEl.textContent = activeEntry.description;
           labelEl.style.display = 'block';
           labelEl.style.transform = `translate(${sx}px, ${sy}px) translate(16px, -50%)`;
         } else if (labelEl.style.display !== 'none') {
@@ -1422,7 +1427,11 @@ export default function NeuralBrain3D({
 
   return (
     <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs">
-      <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} />
+      <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} aria-live="polite">
+        <svg className="radar-neural-node-curve" viewBox="0 0 220 44" aria-hidden="true"><defs><path id="radar-neural-node-curve-path" d="M 8 34 Q 110 -2 212 34" /></defs><text><textPath ref={labelTitleRef} href="#radar-neural-node-curve-path" startOffset="50%" textAnchor="middle">REGION</textPath></text></svg>
+        <p ref={labelDescriptionRef} />
+        <small>SELECT AGAIN TO ENTER</small>
+      </div>
     </div>
   );
 }
