@@ -113,10 +113,13 @@ function chooseModuleAnchorIndices(vertices: Point3[], extent: number, nodes: Ne
   const candidates = front.length >= nodes.length ? front : all;
   if (!candidates.length) return [] as number[];
 
-  const minX = Math.min(...candidates.map((point) => point.x));
-  const maxX = Math.max(...candidates.map((point) => point.x));
-  const minY = Math.min(...candidates.map((point) => point.y));
-  const maxY = Math.max(...candidates.map((point) => point.y));
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  candidates.forEach((point) => {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  });
   const chosen = new Set<number>();
   return nodes.map((node, nodeIndex) => {
     if (node.anchor) {
