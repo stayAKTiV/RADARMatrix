@@ -69,10 +69,12 @@ function gatewayWithStores() {
 }
 
 export async function runAllTests() {
+  const f = 'composio-webhook.test.mjs';
   let failed = 0;
   let passed = 0;
   const check = (name, fn) => {
-    try { fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+    try { fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`);
+      console.error(`::error file=${f || 'tests'}::FAIL ${name}: ${String(error.message).slice(0, 200)}`); }
   };
   const checkAsync = async (name, fn) => {
     try { await fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }

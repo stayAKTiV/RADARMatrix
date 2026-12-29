@@ -29,10 +29,12 @@ function githubHeaders(body, secret = GITHUB_SECRET) {
 }
 
 export async function runAllTests() {
+  const f = 'webhook-verification.test.mjs';
   let failed = 0;
   let passed = 0;
   const check = (name, fn) => {
-    try { fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`); }
+    try { fn(); passed += 1; } catch (error) { failed += 1; console.error(`  FAIL ${name}: ${error.message}`);
+      console.error(`::error file=${f || 'tests'}::FAIL ${name}: ${String(error.message).slice(0, 200)}`); }
   };
 
   const body = Buffer.from(JSON.stringify({ ref: 'refs/heads/main', commits: [{ id: 'abc123' }] }));
