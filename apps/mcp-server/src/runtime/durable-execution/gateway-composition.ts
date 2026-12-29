@@ -78,11 +78,6 @@ export async function createGatewayAuthorizedExecution(
     return { status: "DENIED", reason: "membership_role_mismatch" };
   }
 
-  const scopes = new Set(principal.caller_scopes || []);
-  if (!scopes.has("radar.write") && !scopes.has("radar.admin")) {
-    return { status: "DENIED", reason: "explicit_write_scope_required" };
-  }
-
   if (!input || typeof input !== "object") {
     return { status: "DENIED", reason: "execution_input_required" };
   }
@@ -97,6 +92,12 @@ export async function createGatewayAuthorizedExecution(
   const requiredLevel = roleLevels[tool.required_role] || Number.POSITIVE_INFINITY;
   if (callerLevel < requiredLevel) {
     return { status: "DENIED", reason: "tool_role_requirement_not_met" };
+  }
+
+  // Match the gateway's exact scope policy for this tool.
+  const requiredScope = tool.required_role === "admin" ? "radar.admin" : "radar.write";
+  if (!(principal.caller_scopes || []).includes(requiredScope)) {
+    return { status: "DENIED", reason: "required_tool_scope_missing" };
   }
 
   const fields = [
