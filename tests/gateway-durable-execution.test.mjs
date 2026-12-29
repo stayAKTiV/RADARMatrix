@@ -1,8 +1,10 @@
 process.env.RADARMATRIX_RUNTIME_MODE = "test";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { RemoteD1ExecutionClient } from "../apps/mcp-server/src/runtime/durable-execution/remote-client.ts";
 import { createGatewayAuthorizedExecution } from "../apps/mcp-server/src/runtime/durable-execution/gateway-composition.ts";
-import { handleDurableWriteRequest } from "../apps/mcp-server/src/mcp-gateway.ts";
+const { handleDurableWriteRequest } = await import("../apps/mcp-server/src/mcp-gateway.ts");
 
 function setup({ enabled = true, member = true, role = "editor", scopes = ["radar.write"], roles = [role] } = {}) {
   const calls = [];
@@ -183,4 +185,41 @@ test("production durable write path fails closed when remote D1 is not configure
   assert.equal(response.success, false);
   assert.equal(response.error.code, "DURABLE_EXECUTION_UNAVAILABLE");
   assert.equal(response.error.status, 503);
+});
+
+test("remote D1 client signs the exact body and timestamp sent to the Worker", async () => {
+  const secret = "s".repeat(48);
+  let captured;
+  const client = new RemoteD1ExecutionClient({
+    RADARMATRIX_DURABLE_EXECUTION_ENABLED: "true",
+    RADARMATRIX_DURABLE_EXECUTION_URL: "https://execution.example.test/",
+    RADARMATRIX_DURABLE_EXECUTION_SECRET: secret,
+  }, async (url, options) => {
+    captured = { url, options };
+    return Response.json({ status: "COMMITTED", execution_id: "execution-1" });
+  });
+  const result = await client.createOrReplay({
+    execution_id: "execution-1", workspace_id: "w_dev", actor_id: "admin_123",
+    idempotency_key: "idem-1", tool: "radar.remember", action: "remember.request",
+    resource_fingerprint: "resource-hash", request_fingerprint: "request-hash",
+  });
+  assert.equal(client.enabled, true);
+  assert.equal(result.status, "COMMITTED");
+  assert.equal(captured.url, "https://execution.example.test/internal/executions");
+  const timestamp = captured.options.headers["x-radar-timestamp"];
+  const expected = createHmac("sha256", secret).update(timestamp + "." + captured.options.body).digest("hex");
+  assert.equal(captured.options.headers["x-radar-signature"], "v1=" + expected);
+});
+
+test("remote D1 client remains disabled without explicit feature flag and credentials", async () => {
+  const client = new RemoteD1ExecutionClient({
+    RADARMATRIX_DURABLE_EXECUTION_ENABLED: "true",
+    RADARMATRIX_DURABLE_EXECUTION_URL: "https://execution.example.test",
+  }, async () => { throw new Error("network must not be called"); });
+  assert.equal(client.enabled, false);
+  const result = await client.createOrReplay({
+    execution_id: "e", workspace_id: "w", actor_id: "a", idempotency_key: "i",
+    tool: "radar.remember", action: "a", resource_fingerprint: "r", request_fingerprint: "f",
+  });
+  assert.equal(result.status, "STORAGE_UNAVAILABLE");
 });
