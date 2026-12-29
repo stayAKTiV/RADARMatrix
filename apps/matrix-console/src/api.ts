@@ -137,7 +137,7 @@ export interface ApiLiveCheck {
   detail: string;
 }
 
-export interface ApiComposioStatus { configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: 'read_only'; allowedTags: string[]; sessionMode: 'native_sdk' }
+export interface ApiComposioStatus { configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: 'read_only'; allowedTags: string[]; transport: 'native_sdk' }
 export interface ApiComposioToolkit { slug: string; name: string; connected: boolean; accountStatus: string | null }
 
 export interface ApiAuthStatus { configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null }
@@ -259,9 +259,6 @@ export const api = {
   queue: () => request<ApiQueue>('/api/queue'),
   knowledge: () => request<{ cues: ApiCue[]; count: number }>('/api/knowledge'),
   connections: () => request<{ records: ApiConnection[]; count: number }>('/api/connections'),
-  composioStatus: () => request<{ configured: boolean; sessionReady: boolean; userId: string; toolkits: string[]; accessMode: string; transport: string }>('/api/composio/status'),
-  composioConnections: () => request<{ toolkits: { slug: string; name: string; connected: boolean; accountStatus: string | null }[] }>('/api/composio/connections'),
-  composioConnect: (toolkit: string) => request<{ toolkit: string; redirectUrl: string; expiresAt?: string | null }>('/api/composio/connect', { method: 'POST', body: JSON.stringify({ toolkit }) }),
   liveConnections: () => request<{ checks: ApiLiveCheck[]; checkedAt: string; latencyMs: number }>('/api/connections/live'),
   composioStatus: () => request<ApiComposioStatus>('/api/composio/status'),
   composioConnections: () => request<{ toolkits: ApiComposioToolkit[] }>('/api/composio/connections'),
