@@ -991,8 +991,8 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    // Composio is a server-side, founder-only integration. Session credentials and
-    // MCP headers never leave this process. The initial access policy is read-only.
+    // Composio is a server-side, founder-only integration. API credentials stay
+    // in this process. The initial tool policy is read-only.
     if (request.method === 'GET' && url.pathname === '/api/composio/connections') {
       try {
         sendJson(request, response, 200, { success: true, data: await composioBridge.connections() });
