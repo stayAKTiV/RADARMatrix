@@ -1,0 +1,45 @@
+name: Deploy durable execution staging Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radarmatrix-durable-execution-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Validate D1 and deploy disabled staging Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Worker deploy CLI
+        run: npm install --no-save --no-audit --no-fund wrangler@4
+
+      - name: Verify existing staging D1 schema (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 execute radarmatrix-staging --remote \
+            --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('executions','delegated_grants','reservations','approval_claims','dispatch_intents','provider_outcomes','audit_events','transaction_assertions') ORDER BY name" \
+            --config apps/mcp-server/wrangler.staging.toml | tee /tmp/d1-schema.txt
+          for table in executions delegated_grants reservations approval_claims dispatch_intents provider_outcomes audit_events transaction_assertions; do
+            grep -q "$table" /tmp/d1-schema.txt || { echo "Missing required D1 table: $table"; exit 1; }
+          done
+
+      - name: Deploy staging Worker (execution remains disabled)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --config apps/mcp-server/wrangler.staging.toml
