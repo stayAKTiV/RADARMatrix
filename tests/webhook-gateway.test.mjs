@@ -67,12 +67,12 @@ export async function runAllTests() {
   let failed = 0;
   let passed = 0;
   const check = (name, fn) => {
-    try { fn(); passed += 1; } catch (error) { failed += 1; failureLog.push(`${name}: ${error.message}`);
+    try { fn(); passed += 1; } catch (error) { failed += 1; failureLog.push(`${name}: ${String(error.message).replace(/\s+/g, ' ').slice(0, 140)}`);
       console.error(`  FAIL ${name}: ${error.message}`);
       console.error(`::error file=${f || 'tests'}::FAIL ${name}: ${String(error.message).slice(0, 200)}`); }
   };
   const checkAsync = async (name, fn) => {
-    try { await fn(); passed += 1; } catch (error) { failed += 1; failureLog.push(`${name}: ${error.message}`);
+    try { await fn(); passed += 1; } catch (error) { failed += 1; failureLog.push(`${name}: ${String(error.message).replace(/\s+/g, ' ').slice(0, 140)}`);
       console.error(`  FAIL ${name}: ${error.message}`); }
   };
 
@@ -277,7 +277,8 @@ export async function runAllTests() {
   rmSync(f.dir, { recursive: true, force: true });
 
   console.log(`Webhook gateway E2E tests: ${passed} passed, ${failed} failed`);
-  if (failed > 0) throw new Error(`FAILURES in webhook-gateway.test.mjs: ${failureLog.join(' || ')}`);
+    for (const entry of failureLog) console.error(`::error ::${entry}`);
+if (failed > 0) throw new Error(`FAILURES in webhook-gateway.test.mjs: ${failureLog.join(' || ')}`);
 
   return { failed };
 }
