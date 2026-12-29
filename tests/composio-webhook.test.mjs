@@ -166,8 +166,10 @@ export async function runAllTests() {
     const { gateway } = gatewayWithStores();
     const first = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1', Math.floor(Date.now() / 1000)), rawBody: body });
     const second = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1', Math.floor(Date.now() / 1000)), rawBody: body });
-    assert.notEqual(first.body.eventId, second.body.eventId);
+    // The gateway returns the ORIGINAL eventId for duplicates — proof the
+    // delivery was recognized, not re-processed.
     assert.equal(second.body.duplicate, true);
+    assert.equal(second.body.eventId, first.body.eventId);
   });
   await checkAsync('Composio: expired-signature delivery is rejected by the gateway (fail closed)', async () => {
     const { gateway } = gatewayWithStores();
