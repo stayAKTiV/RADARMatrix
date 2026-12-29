@@ -51,7 +51,6 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
         return client.sessions.create(FOUNDER_USER_ID, {
           toolkits: [...ALLOWED_TOOLKITS],
           tags: { enabled: [...READ_ONLY_TAGS] },
-          mcp: true,
         });
       })().then((session) => {
         sessionCreatedAt = new Date().toISOString();
@@ -73,8 +72,7 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
       createdAt: sessionCreatedAt,
       toolkits: [...ALLOWED_TOOLKITS],
       accessMode: 'read_only',
-      mcpSession: Boolean(session.mcp?.url),
-      // Intentionally omit session.mcp.url and session.mcp.headers; headers carry credentials.
+      sessionMode: 'native_sdk',
     };
   }
 
@@ -115,34 +113,36 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
     return normalized;
   }
 
-  async function connect(toolkits = ALLOWED_TOOLKITS) {
-    if (!Array.isArray(toolkits) || toolkits.length === 0 || toolkits.some((item) => typeof item !== 'string' || !ALLOWED_TOOLKITS.includes(item.toLowerCase()))) {
-      throw bridgeError('INVALID_COMPOSIO_TOOLKITS', 400, 'toolkits must be a non-empty list selected from GitHub, Gmail and Cloudflare.');
+  async function connect(toolkit) {
+    if (typeof toolkit !== 'string' || !ALLOWED_TOOLKITS.includes(toolkit.toLowerCase())) {
+      throw bridgeError('INVALID_COMPOSIO_TOOLKIT', 400, 'toolkit must be GitHub, Gmail or Cloudflare.');
     }
-    const requested = [...new Set(toolkits.map((item) => item.toLowerCase()))];
+    const normalizedToolkit = toolkit.toLowerCase();
     const session = await getSession();
-    let result;
+    let connectionRequest;
     try {
-      result = await session.executeMeta('COMPOSIO_MANAGE_CONNECTIONS', { toolkits: requested });
+      connectionRequest = await session.authorize(normalizedToolkit);
     } catch {
-      throw bridgeError('COMPOSIO_CONNECTION_FAILED', 502, 'Composio could not prepare the account connection. Check session tool-execution permissions.');
+      throw bridgeError('COMPOSIO_CONNECTION_FAILED', 502, 'Composio could not create an authorization link. Check the toolkit auth configuration.');
     }
-    const normalized = normalizeResult(result);
-    if (normalized.resultType !== 'completed') throw bridgeError('COMPOSIO_CONNECTION_FAILED', 502, 'Composio connection setup did not complete successfully.');
-    return normalized;
+    const redirectUrl = connectionRequest?.redirectUrl || connectionRequest?.redirect_url || null;
+    if (typeof redirectUrl !== 'string' || !/^https:\/\//i.test(redirectUrl)) {
+      throw bridgeError('COMPOSIO_CONNECTION_LINK_MISSING', 502, 'Composio did not return a valid authorization link.');
+    }
+    return { toolkit: normalizedToolkit, redirectUrl };
   }
 
   async function connections() {
     const session = await getSession();
     let result;
     try {
-      result = await session.toolkits({ limit: 20 });
+      result = await session.toolkits({ toolkits: [...ALLOWED_TOOLKITS], limit: 20 });
     } catch {
       throw bridgeError('COMPOSIO_CONNECTION_STATUS_FAILED', 502, 'Composio connection status could not be retrieved.');
     }
     return {
       toolkits: (result?.items || []).filter((item) => ALLOWED_TOOLKITS.includes(String(item.slug || '').toLowerCase())).map((item) => ({
-        slug: item.slug,
+        slug: String(item.slug).toLowerCase(),
         name: item.name,
         connected: item.connection?.isActive === true,
         accountStatus: item.connection?.connectedAccount?.status || null,
