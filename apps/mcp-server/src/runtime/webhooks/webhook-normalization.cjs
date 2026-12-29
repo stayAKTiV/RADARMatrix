@@ -203,7 +203,7 @@ function normalizeEvent({ verification, provider, rawBody, headers = {}, context
 
   // Safe payload summary for Composio V3 events: envelope metadata only —
   // never raw trigger payloads, message bodies or credentials.
-  let payloadSummary = null;
+  // (payloadSummary is declared above for the GitHub provider path.)
   if (provider === 'composio') {
     const parsed = safeParseBody(rawBody);
     payloadSummary = {
