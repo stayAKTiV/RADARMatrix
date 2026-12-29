@@ -58,6 +58,8 @@ try {
     '/api/extensions',
     '/api/integrations',
     '/api/composio/status',
+    '/api/composio/connections',
+    '/api/composio/connect',
     '/api/composio/session',
     '/api/composio/search',
     '/api/composio/execute',
