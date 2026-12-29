@@ -115,7 +115,42 @@ export function createComposioBridge({ env = process.env, ComposioClass = null }
     return normalized;
   }
 
-  return Object.freeze({ status, initialize, search, execute });
+  async function connect(toolkits = ALLOWED_TOOLKITS) {
+    if (!Array.isArray(toolkits) || toolkits.length === 0 || toolkits.some((item) => typeof item !== 'string' || !ALLOWED_TOOLKITS.includes(item.toLowerCase()))) {
+      throw bridgeError('INVALID_COMPOSIO_TOOLKITS', 400, 'toolkits must be a non-empty list selected from GitHub, Gmail and Cloudflare.');
+    }
+    const requested = [...new Set(toolkits.map((item) => item.toLowerCase()))];
+    const session = await getSession();
+    let result;
+    try {
+      result = await session.executeMeta('COMPOSIO_MANAGE_CONNECTIONS', { toolkits: requested });
+    } catch {
+      throw bridgeError('COMPOSIO_CONNECTION_FAILED', 502, 'Composio could not prepare the account connection. Check session tool-execution permissions.');
+    }
+    const normalized = normalizeResult(result);
+    if (normalized.resultType !== 'completed') throw bridgeError('COMPOSIO_CONNECTION_FAILED', 502, 'Composio connection setup did not complete successfully.');
+    return normalized;
+  }
+
+  async function connections() {
+    const session = await getSession();
+    let result;
+    try {
+      result = await session.toolkits({ limit: 20 });
+    } catch {
+      throw bridgeError('COMPOSIO_CONNECTION_STATUS_FAILED', 502, 'Composio connection status could not be retrieved.');
+    }
+    return {
+      toolkits: (result?.items || []).filter((item) => ALLOWED_TOOLKITS.includes(String(item.slug || '').toLowerCase())).map((item) => ({
+        slug: item.slug,
+        name: item.name,
+        connected: item.connection?.isActive === true,
+        accountStatus: item.connection?.connectedAccount?.status || null,
+      })),
+    };
+  }
+
+  return Object.freeze({ status, initialize, search, execute, connect, connections });
 }
 
 export { ALLOWED_TOOLKITS, FOUNDER_USER_ID };
