@@ -38,6 +38,7 @@ import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, han
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
 import { getComposioWebhookHandler } from './composio-webhook-routes.mjs';
+import { createComposioBridge } from './composio-bridge.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,6 +64,7 @@ const { createExecutionEngine } = require('../mcp-server/src/runtime/master-inte
 const { createModelReceiptLog } = require('../mcp-server/src/runtime/model-receipts.cjs');
 const { createRemoteExecutionClient } = await import('./remote-execution.mjs');
 const integrationHealth = require('../mcp-server/src/runtime/integration-health.cjs');
+const composioBridge = createComposioBridge({ env: process.env });
 const agentModelConnectivity = require('../mcp-server/src/runtime/agent-model-connectivity.cjs');
 
 // Explicit (provider, model) pairs that were verified to answer. The catalog's
@@ -994,6 +996,42 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'GET' && url.pathname === '/api/extensions') {
       sendJson(request, response, 200, { success: true, data: { extensions: extensionRegistry.list(), permissionReview: extensionRegistry.permissionReview() } });
+      return;
+    }
+
+    // Composio session bridge — founder-authenticated, read-only tool access.
+    if (request.method === 'GET' && url.pathname === '/api/composio/connections') {
+      try { sendJson(request, response, 200, { success: true, data: await composioBridge.connections() }); }
+      catch (error) { sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_CONNECTION_STATUS_FAILED', message: error.publicMessage || 'Composio connection status could not be retrieved.' } }); }
+      return;
+    }
+    if (request.method === 'POST' && url.pathname === '/api/composio/connect') {
+      let body;
+      try { body = await readJson(request); } catch { sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'A valid JSON body is required.' } }); return; }
+      try { sendJson(request, response, 200, { success: true, data: await composioBridge.connect(body.toolkit) }); }
+      catch (error) { sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_CONNECTION_FAILED', message: error.publicMessage || 'Composio connection setup failed.' } }); }
+      return;
+    }
+    if (request.method === 'GET' && url.pathname === '/api/composio/status') {
+      sendJson(request, response, 200, { success: true, data: composioBridge.status() }); return;
+    }
+    if (request.method === 'POST' && url.pathname === '/api/composio/session') {
+      try { sendJson(request, response, 200, { success: true, data: await composioBridge.initialize() }); }
+      catch (error) { sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_SESSION_FAILED', message: error.publicMessage || 'Composio session could not be initialized.' } }); }
+      return;
+    }
+    if (request.method === 'POST' && url.pathname === '/api/composio/search') {
+      let body;
+      try { body = await readJson(request); } catch { sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'A valid JSON body is required.' } }); return; }
+      try { sendJson(request, response, 200, { success: true, data: await composioBridge.search(body.query) }); }
+      catch (error) { sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_SEARCH_FAILED', message: error.publicMessage || 'Composio tool search failed.' } }); }
+      return;
+    }
+    if (request.method === 'POST' && url.pathname === '/api/composio/execute') {
+      let body;
+      try { body = await readJson(request); } catch { sendJson(request, response, 400, { success: false, error: { code: 'INVALID_JSON', message: 'A valid JSON body is required.' } }); return; }
+      try { sendJson(request, response, 200, { success: true, data: await composioBridge.execute(body.tool_slug, body.arguments || {}) }); }
+      catch (error) { sendJson(request, response, error.status || 502, { success: false, error: { code: error.code || 'COMPOSIO_EXECUTION_FAILED', message: error.publicMessage || 'Composio tool execution failed.' } }); }
       return;
     }
 
