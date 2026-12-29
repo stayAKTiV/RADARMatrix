@@ -28,6 +28,7 @@ function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(NOW / 100
   const signingString = `${id}.${tsSeconds}.${body.toString('utf8')}`;
   const sig = crypto.createHmac('sha256', secret).update(signingString).digest('base64');
   return {
+    'content-type': 'application/json',
     'webhook-id': id,
     'webhook-timestamp': String(tsSeconds),
     'webhook-signature': `v1,${sig}`,
@@ -183,5 +184,5 @@ export async function runAllTests() {
   });
 
   console.log(`composio-webhook: ${passed} passed, ${failed} failed`);
-  if (failed > 0) throw new Error(`${failed} composio-webhook test(s) failed`);
+  return failed;
 }
