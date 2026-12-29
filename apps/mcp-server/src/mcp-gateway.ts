@@ -1191,6 +1191,7 @@ export {
   executeTool,
   auditOperation,
   handleRequest,
+  handleDurableWriteRequest,
   isWriteOperation,
   generateRequestId,
   generateId,
