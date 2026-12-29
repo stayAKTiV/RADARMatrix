@@ -8,10 +8,11 @@ import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { ShortsDashboard } from './ShortsDashboard';
 import { api } from './api';
-import type { ApiAgent, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
+import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
 import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
+import './components/neural-core/composio-connections.css';
 import './components/neural-core/neural-brain-3d.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
@@ -410,7 +411,59 @@ function QueuePack({ queue }: { queue: ApiQueue | null }) {
 
 function Connections({ records, health, liveChecks }: { records: ApiConnection[]; health: ApiHealth | null; liveChecks: ApiLiveCheck[] }) {
   const [auth, setAuth] = useState<{ configured: boolean; authenticated: boolean; apiKeyConfigured: boolean; ownerEmailConfigured: boolean; sessionExpiresAt: number | null } | null>(null);
-  useEffect(() => { void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); }); }, []);
+  const [composio, setComposio] = useState<ApiComposioStatus | null>(null);
+  const [composioConnections, setComposioConnections] = useState<ApiComposioToolkit[]>([]);
+  const [composioLoading, setComposioLoading] = useState(true);
+  const [composioBusy, setComposioBusy] = useState<string | null>(null);
+  const [composioError, setComposioError] = useState<string | null>(null);
+  const [connectLink, setConnectLink] = useState<{ toolkit: string; url: string } | null>(null);
+
+  const loadComposio = async () => {
+    setComposioLoading(true);
+    setComposioError(null);
+    try {
+      const status = await api.composioStatus();
+      if (!status.ok || !status.data) throw new Error(status.error?.message || 'Composio status unavailable');
+      if (status.data.configured) {
+        const initialized = await api.composioInitialize();
+        if (!initialized.ok || !initialized.data?.initialized) throw new Error(initialized.error?.message || 'Composio session initialization failed');
+        const refreshedStatus = await api.composioStatus();
+        if (!refreshedStatus.ok || !refreshedStatus.data) throw new Error(refreshedStatus.error?.message || 'Composio session status unavailable');
+        setComposio(refreshedStatus.data);
+        const connections = await api.composioConnections();
+        if (!connections.ok || !connections.data) throw new Error(connections.error?.message || 'Composio connection status unavailable');
+        setComposioConnections(connections.data.toolkits);
+      } else {
+        setComposio(status.data);
+        setComposioConnections([]);
+      }
+    } catch (err) {
+      setComposioError(err instanceof Error ? err.message : 'Composio connection status unavailable');
+    } finally {
+      setComposioLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); });
+    void loadComposio();
+  }, []);
+
+  const startComposioConnect = async (toolkit: string) => {
+    setComposioBusy(toolkit);
+    setComposioError(null);
+    setConnectLink(null);
+    try {
+      const result = await api.composioConnect(toolkit);
+      if (!result.ok || !result.data?.redirectUrl) throw new Error(result.error?.message || 'Could not create the authorization link');
+      setConnectLink({ toolkit, url: result.data.redirectUrl });
+    } catch (err) {
+      setComposioError(err instanceof Error ? err.message : 'Composio connection failed');
+    } finally {
+      setComposioBusy(null);
+    }
+  };
+
   return <><PageHeader eyebrow="SYSTEM CONNECTIONS" title={<>Know what is <em>real.</em></>} description="Live integration catalogue and private access controls." />
     <section className="panel connections"><PanelHeading title="Security & Access" kicker="FOUNDER CONTROL" />
       <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Console admin session</strong><small>HttpOnly, secure, eight-hour browser session</small></div><Badge tone={auth?.authenticated ? 'green' : 'red'}>{auth?.authenticated ? 'ACTIVE' : 'NOT ACTIVE'}</Badge><span>{auth?.sessionExpiresAt ? `Expires ${new Date(auth.sessionExpiresAt * 1000).toLocaleString()}` : 'No session expiry'}</span></div>
@@ -419,8 +472,30 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
       <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Founder identity</strong><small>Configured owner email metadata</small></div><Badge tone={auth?.ownerEmailConfigured ? 'green' : 'gold'}>{auth?.ownerEmailConfigured ? 'CONFIGURED' : 'NOT CONFIGURED'}</Badge><span>Address hidden</span></div>
       <p className="caption">Secrets are never shown in the Console. Rotate or revoke credentials through the protected service configuration; changes take effect after the API service restarts.</p>
     </section>
+    <section className="panel connections composio-connections">
+      <PanelHeading title="Composio · Connected apps" kicker="SERVER-SIDE SESSION" />
+      <p className="caption">Private founder session. The Composio project key stays on the RADARMatrix API service; this phase exposes read-only tools only.</p>
+      {composioLoading && <p className="composio-note">Checking Composio session and account links…</p>}
+      {composioError && <p className="composio-error" role="alert">{composioError}</p>}
+      {!composioLoading && composio && !composio.configured && <p className="composio-note">COMPOSIO_API_KEY is not configured on the API service. Add it to the backend environment to enable connections.</p>}
+      {!composioLoading && composio?.configured && <div className="composio-status-line"><Badge tone={composio.sessionReady ? 'green' : 'gold'}>{composio.sessionReady ? 'SESSION READY' : 'SESSION AVAILABLE'}</Badge><span>Founder scope · read-only · GitHub / Gmail / Cloudflare</span></div>}
+      {composio?.configured && <div className="composio-app-list">{['github', 'gmail', 'cloudflare'].map((toolkit) => {
+        const item = composioConnections.find((connection) => connection.slug.toLowerCase() === toolkit);
+        const connected = item?.connected === true;
+        const label = toolkit === 'github' ? 'GitHub' : toolkit === 'gmail' ? 'Gmail' : 'Cloudflare';
+        return <div className="composio-app-row" key={toolkit}>
+          <div className="composio-app-mark"><IconConnections size={15} /></div>
+          <div className="composio-app-copy"><strong>{label}</strong><small>{connected ? `Connected · ${item?.accountStatus || 'active'}` : 'Not connected to this RADARMatrix session'}</small></div>
+          <Badge tone={connected ? 'green' : 'gold'}>{connected ? 'CONNECTED' : 'NOT LINKED'}</Badge>
+          <button type="button" disabled={composioBusy !== null || connected} onClick={() => void startComposioConnect(toolkit)}>{composioBusy === toolkit ? 'Preparing…' : connected ? 'Connected' : 'Connect'}</button>
+        </div>;
+      })}</div>}
+      {connectLink && <div className="composio-connect-link"><p>Finish authorizing {connectLink.toolkit}:</p><a href={connectLink.url} target="_blank" rel="noreferrer">Continue to {connectLink.toolkit} authorization ↗</a><small>After authorization, return here and refresh the connection status.</small></div>}
+      <div className="composio-footer"><button type="button" className="quiet" disabled={composioLoading} onClick={() => void loadComposio()}>Refresh connection status</button></div>
+    </section>
     <section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
 }
+
 function FutureScreen({ title, description, status }: { title: string; description: string; status: Status }) {
   return <><PageHeader eyebrow="FUTURE MODULE SURFACE" title={<>{title} <em>preview.</em></>} description={description} /><div className="future-hero panel"><div className="future-symbol"><IconOperator size={34} /></div><Badge tone={status === 'Unavailable' ? 'red' : 'gold'}>{status}</Badge><h2>This surface is not operational yet.</h2><p>RADARMatrix keeps unfinished capabilities visible without presenting a simulated terminal, live agent, authenticated browser or connected operating system.</p><div className="future-line"><span>Implementation status</span><strong>{status}</strong></div></div></>;
 }
