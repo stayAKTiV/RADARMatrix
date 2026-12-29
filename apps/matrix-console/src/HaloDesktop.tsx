@@ -215,7 +215,7 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
       <div className="halo-brain-backdrop" aria-hidden="true"><NeuralBrain {...neuralBrainConfig} brainScale={1.12} nodeBrightness={0.58} lineBrightness={0.3} edgeGlow={0.42} pulseInterval={7.2} pulseBrightness={0.58} backgroundParticleCount={58} /></div>
       <div className="halo-wallpaper-shade" />
       <header className="halo-topbar">
-        <div className="halo-top-brand"><button type="button" className="halo-matrix-home" onClick={() => { setStartOpen((open) => !open); setQuickOpen(false); setInstallHelpOpen(false); }} aria-label="Open Halo applications" aria-expanded={startOpen} title="Halo Start">⊞</button><span className="halo-brand-mark">✧</span><span>HALO</span><i>OS</i></div>
+        <div className="halo-top-brand"><button type="button" className={`halo-matrix-home ${startOpen ? 'is-open' : ''}`} onClick={() => { setStartOpen((open) => !open); setQuickOpen(false); setInstallHelpOpen(false); }} aria-label={startOpen ? 'Close application menu' : 'Open application menu'} aria-controls="halo-start-panel" aria-expanded={startOpen} title="Applications"><span /><span /><span /></button><span className="halo-brand-name">THE RADARMATRIX</span><small>keepingAKTiV</small></div>
         <div className="halo-top-center"><span className="halo-live-dot" /> RADAR ECOSYSTEM <b>/</b> DESKTOP</div>
         <div className="halo-top-right">
           <span className="halo-top-date">{date}</span>
@@ -335,13 +335,13 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
 
       {startOpen && (
         <section id="halo-start-panel" className="halo-start-panel" role="dialog" aria-label="Start menu">
-          <div className="halo-start-head"><div><small>WELCOME BACK</small><strong>Halo Workspace</strong></div><span className="halo-user-avatar">R</span></div>
+          <div className="halo-start-head"><div><small>THE RADARMATRIX</small><strong>keepingAKTiV</strong></div><span className="halo-user-avatar">R</span></div>
           <label className="halo-search"><span aria-hidden="true">⌕</span><input aria-label="Search apps and workspace" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search apps and workspace…" /></label>
           <div className="halo-start-label">PINNED APPLICATIONS</div>
           <div className="halo-start-apps">
             {filteredApps.map((app) => <button key={app.id} onClick={() => openApp(app.id)}><AppGlyph app={app} className="halo-app-glyph" /><span>{app.label}</span></button>)}
           </div>
-          <div className="halo-start-footer"><span>RADARMatrix · Halo OS</span><button onClick={() => openApp('settings')}>⚙ Settings</button></div>
+          <div className="halo-start-footer"><span>The RADARMatrix · keepingAKTiV</span><button onClick={() => openApp('settings')}>⚙ Settings</button></div>
         </section>
       )}
 
@@ -360,7 +360,7 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
       )}
 
       <footer className="halo-taskbar">
-        <button className={`halo-taskbar-start ${startOpen ? 'is-active' : ''}`} onClick={() => { setStartOpen((v) => !v); setQuickOpen(false); }} aria-label="Open Start menu" aria-controls="halo-start-panel" aria-expanded={startOpen}><LgHome className="halo-start-home-icon" aria-hidden="true" focusable="false" /></button>
+        <button className={`halo-taskbar-start halo-menu-trigger ${startOpen ? 'is-active' : ''}`} onClick={() => { setStartOpen((v) => !v); setQuickOpen(false); }} aria-label={startOpen ? 'Close application menu' : 'Open application menu'} aria-controls="halo-start-panel" aria-expanded={startOpen}><span /><span /><span /></button>
         <div className="halo-taskbar-divider" />
         <div className="halo-taskbar-apps">
           {HALO_APPS.slice(0, 7).map((app) => (
@@ -379,7 +379,7 @@ export function HaloDesktop({ renderRoute }: { renderRoute?: (screen: string, na
         </button>
         <button className="halo-taskbar-clock" onClick={() => { setQuickOpen((v) => !v); setStartOpen(false); }}><strong>{time}</strong><small>{date}</small></button>
       </footer>
-      <div className="halo-preview-mark">HALO OS · RADARMATRIX</div>
+      <div className="halo-preview-mark">THE RADARMATRIX · keepingAKTiV</div>
     </main>
   );
 }
