@@ -12,6 +12,19 @@ RADARMatrix contains a Cloudflare D1 schema and a server-side runtime for the T0
 - `apps/mcp-server/wrangler.toml` declares the `EXECUTION_DB` binding, local placeholder database id, migration directory, and `DURABLE_EXECUTION_ENABLED = "false"`.
 - `apps/mcp-server/src/runtime/durable-execution/test-worker.ts` and `wrangler.test.toml` are local integration-test infrastructure, not an application API. The test endpoint requires an ephemeral bearer token and never calls a provider.
 
+## MCP gateway to D1 Worker bridge
+
+The MCP server now routes production write-tool calls through `handleDurableWriteRequest` rather than the legacy in-memory write stubs. That path repeats request validation, verified authentication, workspace isolation, gateway RBAC, and explicit OAuth write-scope checks before it creates a durable intent. Successful responses explicitly say `intent_recorded`, `approval_required: true`, and `executed: false`.
+
+The Node gateway reaches the separate Cloudflare D1 Worker through `RemoteD1ExecutionClient`. Requests are signed over the exact timestamp and raw JSON body with HMAC-SHA-256; the Worker rejects missing/invalid signatures, stale timestamps, oversized bodies, unregistered/read-only tools, disabled configuration, and unavailable D1 bindings. D1 idempotency is based on a stable hash of the authenticated actor, workspace, tool, and canonical request JSON. A network timeout is surfaced as `COMMIT_UNKNOWN`, never as success.
+
+Required server-side configuration (never commit secret values):
+- MCP/Render: `RADARMATRIX_DURABLE_EXECUTION_ENABLED=true`, `RADARMATRIX_DURABLE_EXECUTION_URL`, and `RADARMATRIX_DURABLE_EXECUTION_SECRET` (at least 32 characters).
+- Cloudflare Worker secrets: `GATEWAY_SHARED_SECRET` (same value) and `GRANT_INTEGRITY_SECRET`.
+- Cloudflare Worker vars: `DURABLE_EXECUTION_ENABLED=true` only after the separately reviewed staging acceptance gates pass; the repository default remains `false`.
+
+This code path is implemented but not activated in production. The D1 Worker has not been deployed/configured with a real database ID or secrets in this change. Do not enable the flags until staging verifies the authenticated end-to-end route, replay/idempotency, stale-signature rejection, D1 migration state, and recovery behavior. No provider adapter is invoked by this path.
+
 ## Gateway-authenticated composition boundary
 
 The repository now includes `src/runtime/durable-execution/gateway-composition.ts`, a server-side composition helper for the existing MCP gateway identity model. It accepts only a post-authentication principal, re-checks explicit workspace membership and the membership-derived role, requires an explicit `radar.write` or `radar.admin` scope, and checks the registered tool's write flag and role threshold. Actor and workspace identifiers are taken from that authenticated principal; caller-supplied identity overrides are ignored.
