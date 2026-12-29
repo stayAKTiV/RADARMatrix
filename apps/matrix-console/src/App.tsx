@@ -231,8 +231,8 @@ function App() {
     </div>
 
     <header className="neural-topbar">
-      <button className="neural-command-mark" type="button" aria-label="RADARMatrix command prompt" onClick={() => go(null)}>
-        <CommandPromptMark size={26} />
+      <button className="neural-command-mark neural-home-control" type="button" aria-label="Return to Matrix brain overview" title="Matrix home" onClick={() => go(null)}>
+        <span aria-hidden="true">⌂</span>
       </button>
       <div className="neural-profile-wrap">
         <button className="neural-profile-trigger" type="button" aria-label="Open RADAR profile menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
