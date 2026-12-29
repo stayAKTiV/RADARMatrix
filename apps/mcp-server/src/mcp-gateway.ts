@@ -70,6 +70,9 @@
  *     identities.
  */
 
+import { createHash } from "node:crypto";
+import { createGatewayAuthorizedExecution } from "./runtime/durable-execution/gateway-composition.ts";
+
 interface MCPRequest {
   tool: string;
   params: Record<string, any>;
@@ -135,6 +138,7 @@ import {
 import {
   DevelopmentMembershipProvider,
   defaultDevelopmentMembership,
+  defaultDevelopmentMembershipRoles,
 } from "./providers/membership.cjs";
 
 /**
@@ -287,6 +291,7 @@ const membershipProvider = productionAuthConfigured
   : fixturesActive
     ? new DevelopmentMembershipProvider({
         members: defaultDevelopmentMembership(),
+        roles: defaultDevelopmentMembershipRoles(),
       })
     : new DevelopmentMembershipProvider({
         members: {},
@@ -378,9 +383,11 @@ function authorize(
     request.tool,
   );
   if (!roleAuthorized) return false;
-  if (!request.caller_scopes) return true;
   const tool = TOOL_REGISTRY[request.tool];
   if (!tool) return false;
+  // Reads retain compatibility with trusted legacy identities. Writes
+  // require an explicit OAuth scope; missing scope is never write authority.
+  if (!request.caller_scopes) return tool.is_write_operation !== true;
   const requiredScope = tool.required_role === "admin"
     ? "radar.admin"
     : tool.is_write_operation
@@ -923,6 +930,111 @@ function handleRequest(
 }
 
 /**
+ * Async write path used by the MCP server when durable execution is enabled.
+ * It repeats the gateway's full trust pipeline, then creates a durable intent.
+ * No provider is invoked and no approval is implied by a committed intent.
+ */
+async function handleDurableWriteRequest(
+  request: MCPRequest,
+  runtime: Parameters<typeof createGatewayAuthorizedExecution>[0],
+): Promise<MCPResponse> {
+  const startedAt = Date.now();
+  const requestId = request?.context?.request_id || generateRequestId();
+  const timestamp = new Date().toISOString();
+  const validationErrors = validateRequest(request);
+  if (validationErrors.length > 0) {
+    return buildErrorResponse(requestId, timestamp, startedAt, "INVALID_REQUEST", validationErrors.join("; "), 400);
+  }
+
+  const authenticated = authenticate(request);
+  if (!authenticated) {
+    return buildErrorResponse(requestId, timestamp, startedAt, "UNAUTHENTICATED", "Authentication failed", 401);
+  }
+  if (!validateWorkspaceIsolation(authenticated)) {
+    auditOperation({
+      operation: "workspace_membership_check", caller_id: authenticated.caller_id,
+      workspace_id: authenticated.workspace_id, tool: authenticated.tool,
+      timestamp: new Date().toISOString(), is_write: true, success: false,
+      error_code: "WORKSPACE_FORBIDDEN",
+    });
+    return buildErrorResponse(authenticated.request_id, authenticated.timestamp, startedAt,
+      "WORKSPACE_FORBIDDEN", "Caller is not a member of the requested workspace", 403);
+  }
+  if (!authorize(authenticated)) {
+    auditOperation({
+      operation: "authorization_check", caller_id: authenticated.caller_id,
+      workspace_id: authenticated.workspace_id, tool: authenticated.tool,
+      timestamp: new Date().toISOString(), is_write: true, success: false,
+      error_code: "FORBIDDEN",
+    });
+    return buildErrorResponse(authenticated.request_id, authenticated.timestamp, startedAt,
+      "FORBIDDEN", "Caller is not authorized to invoke this tool", 403);
+  }
+
+  const canonicalRequest = JSON.stringify({ tool: authenticated.tool, params: authenticated.params });
+  const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+  const result = await createGatewayAuthorizedExecution(
+    runtime,
+    membershipProvider!,
+    {
+      caller_id: authenticated.caller_id,
+      caller_roles: authenticated.caller_roles,
+      caller_scopes: authenticated.caller_scopes,
+      workspace_id: authenticated.workspace_id,
+    },
+    {
+      idempotency_key: hash([
+        authenticated.caller_id, authenticated.workspace_id, authenticated.tool, canonicalRequest,
+      ].join("\\n")),
+      tool: authenticated.tool,
+      action: authenticated.tool.slice("radar.".length) + ".request",
+      resource_fingerprint: hash(authenticated.workspace_id + ":" + authenticated.tool),
+      request_fingerprint: hash(canonicalRequest),
+    },
+  );
+
+  if (result.status !== "COMMITTED") {
+    const denied = result.status === "DENIED";
+    const conflict = result.status === "CONFLICT";
+    const code = denied ? "DURABLE_EXECUTION_DENIED"
+      : conflict ? "DURABLE_EXECUTION_CONFLICT" : "DURABLE_EXECUTION_UNAVAILABLE";
+    const status = denied ? 403 : conflict ? 409 : 503;
+    auditOperation({
+      operation: "durable_execution_intent", caller_id: authenticated.caller_id,
+      workspace_id: authenticated.workspace_id, tool: authenticated.tool,
+      timestamp: new Date().toISOString(), is_write: true, success: false, error_code: code,
+    });
+    return buildErrorResponse(authenticated.request_id, authenticated.timestamp, startedAt,
+      code, "Durable execution could not safely record this request", status);
+  }
+
+  auditOperation({
+    operation: "durable_execution_intent", caller_id: authenticated.caller_id,
+    workspace_id: authenticated.workspace_id, tool: authenticated.tool,
+    timestamp: new Date().toISOString(), is_write: true, success: true,
+  });
+  const response: MCPResponse = {
+    success: true,
+    data: {
+      status: "intent_recorded",
+      execution_id: result.execution_id,
+      approval_required: true,
+      executed: false,
+      message: "Durable execution intent recorded. No provider action has been dispatched.",
+    },
+    metadata: {
+      request_id: authenticated.request_id,
+      timestamp: new Date().toISOString(),
+      execution_time_ms: Date.now() - startedAt,
+    },
+  };
+  return validateResponse(response)
+    ? response
+    : buildErrorResponse(authenticated.request_id, authenticated.timestamp, startedAt,
+        "INVALID_RESPONSE", "Gateway generated an invalid response", 500);
+}
+
+/**
  * --------------------------------------------------------------------------
  * HELPERS
  * --------------------------------------------------------------------------
@@ -1081,6 +1193,7 @@ export {
   executeTool,
   auditOperation,
   handleRequest,
+  handleDurableWriteRequest,
   isWriteOperation,
   generateRequestId,
   generateId,

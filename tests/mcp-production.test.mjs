@@ -135,7 +135,10 @@ test("production MCP verifies signed scopes and shared revocation", async () => 
       name: "radar.remember",
       arguments: { workspace_id: "w_dev", content: "authorized write" },
     });
-    assert.notEqual(allowedWrite.isError, true);
+    // OAuth authorization succeeds, but production writes remain fail-closed
+    // until the separately deployed D1 Worker and server-held bridge secret exist.
+    assert.equal(allowedWrite.isError, true);
+    assert.match(allowedWrite.content[0].text, /DURABLE_EXECUTION_UNAVAILABLE/);
 
     const store = JSON.parse(readFileSync(storeFile, "utf8"));
     const readClaims = JSON.parse(Buffer.from(readToken.split(".")[1], "base64url").toString("utf8"));

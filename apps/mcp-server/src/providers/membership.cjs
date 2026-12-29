@@ -18,6 +18,7 @@
 class DevelopmentMembershipProvider {
   constructor(options = {}) {
     this.members = normalizeMembers(options.members);
+    this.roles = normalizeRoles(options.roles);
   }
 
   /**
@@ -54,6 +55,17 @@ class DevelopmentMembershipProvider {
     }
 
     return workspaces.has(workspaceId);
+  }
+
+  /**
+   * Return the authoritative role for this exact caller/workspace pair.
+   * Role data is configured independently from authentication claims.
+   * Unknown, non-member, or malformed entries fail closed.
+   */
+  getRole(callerId, workspaceId) {
+    if (!this.isMember(callerId, workspaceId)) return null;
+    const workspaceRoles = this.roles.get(callerId);
+    return workspaceRoles?.get(workspaceId) || null;
   }
 
   /**
@@ -166,6 +178,36 @@ function normalizeMembers(input) {
 }
 
 /**
+ * Normalize authoritative development roles. Each role is bound to an
+ * explicit caller/workspace membership; no role is inferred from token claims.
+ */
+function normalizeRoles(input) {
+  const roles = new Map();
+  if (!input || typeof input !== "object" || Array.isArray(input)) return roles;
+  for (const [callerId, workspaceMap] of Object.entries(input)) {
+    if (!callerId || !workspaceMap || typeof workspaceMap !== "object" || Array.isArray(workspaceMap)) continue;
+    const normalized = new Map();
+    for (const [workspaceId, role] of Object.entries(workspaceMap)) {
+      if (typeof workspaceId === "string" && workspaceId.trim() &&
+          ["viewer", "contributor", "editor", "admin"].includes(role)) {
+        normalized.set(workspaceId, role);
+      }
+    }
+    if (normalized.size) roles.set(callerId, normalized);
+  }
+  return roles;
+}
+
+function defaultDevelopmentMembershipRoles() {
+  return {
+    admin_123: { w_dev: "admin" },
+    editor_456: { w_dev: "editor" },
+    contributor_789: { w_dev: "contributor" },
+    viewer_000: { w_dev: "viewer" },
+  };
+}
+
+/**
  * Default development membership fixture.
  *
  * TEST FIXTURES ONLY — must never be used as production membership.
@@ -187,5 +229,7 @@ function defaultDevelopmentMembership() {
 module.exports = {
   DevelopmentMembershipProvider,
   normalizeMembers,
+  normalizeRoles,
   defaultDevelopmentMembership,
+  defaultDevelopmentMembershipRoles,
 };
