@@ -26,7 +26,7 @@ const SECRET = 'whsec_test_composio_secret';
 const SIGNING_SECRET = SECRET.startsWith('whsec_') ? SECRET.slice('whsec_'.length) : SECRET;
 const NOW = Date.parse('2026-12-29T12:00:00.000Z');
 
-function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(Date.now() / 1000), secret = SECRET) {
+function signedHeaders(body, id = 'msg_test_1', tsSeconds = Math.floor(NOW / 1000), secret = SECRET) {
   const signingString = `${id}.${tsSeconds}.${body.toString('utf8')}`;
   const signingSecret = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret;
   const sig = crypto.createHmac('sha256', signingSecret).update(signingString).digest('base64');
@@ -145,7 +145,7 @@ export async function runAllTests() {
   });
   check('Composio: connected_account.expired normalizes with toolkit metadata', () => {
     const expired = expiredBody();
-    const verified = verification.verifyRequest({ provider: 'composio', headers: signedHeaders(expired, 'msg_test_2'), rawBody: expired, config: { secret: SECRET }, now: () => NOW });
+    const verified = verification.verifyRequest({ provider: 'composio', headers: signedHeaders(expired, 'msg_test_2', Math.floor(NOW / 1000)), rawBody: expired, config: { secret: SECRET }, now: () => NOW });
     const event = normalization.normalizeEvent({ verification: verified, provider: 'composio', rawBody: expired, now: () => new Date(NOW) });
     assert.equal(event.eventType, 'composio.connected_account.expired');
     assert.equal(event.payloadSummary.toolkitSlug, 'gmail');
@@ -155,17 +155,17 @@ export async function runAllTests() {
   // --- Gateway lifecycle --------------------------------------------------------
   await checkAsync('Composio: valid delivery is persisted and routed to REVIEW (unknown routing signal)', async () => {
     const { gateway, dir } = gatewayWithStores();
-    const res = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_gw_1'), rawBody: body });
+    const res = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_gw_1', Math.floor(Date.now() / 1000)), rawBody: body });
     assert.equal(res.status, 202);
     assert.equal(res.body.status, 'REVIEW');
-    const res2 = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_gw_1'), rawBody: body });
+    const res2 = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_gw_1', Math.floor(Date.now() / 1000)), rawBody: body });
     assert.equal(res2.body.duplicate, true);
     assert.ok(dir);
   });
   await checkAsync('Composio: duplicate delivery is NOT processed twice', async () => {
     const { gateway } = gatewayWithStores();
-    const first = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1'), rawBody: body });
-    const second = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1'), rawBody: body });
+    const first = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1', Math.floor(Date.now() / 1000)), rawBody: body });
+    const second = await gateway.handleRequest({ provider: 'composio', method: 'POST', headers: signedHeaders(body, 'msg_dup_1', Math.floor(Date.now() / 1000)), rawBody: body });
     assert.notEqual(first.body.eventId, second.body.eventId);
     assert.equal(second.body.duplicate, true);
   });
