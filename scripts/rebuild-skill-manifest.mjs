@@ -12,7 +12,7 @@ const required = (registry, field) => (registry.resources?.[field] || []).map((f
 export function buildManifest() {
   const registry = JSON.parse(readFileSync(resolve(SKILLS_DIR, 'registry.json'), 'utf8'));
   const skills = registry.skills.map((s) => ({ id: s.id, name: s.name, file: s.file, sourcePath: s.sourcePath ?? null, sha256: sha256(resolve(SKILLS_DIR, s.file)), bytes: statSync(resolve(SKILLS_DIR, s.file)).size }));
-  const workflowFiles = ['00-router.md', 'agent-continuation.md', 'application-engineering.md', 'authorized-product-study.md', 'code-language.md', 'debug-incident.md', 'lovable-vibecode.md', 'market-intelligence.md', 'radar-release-portal.md', 'radarmeta-following-hygiene.md', 'radarmeta-intelligence-modes.md', 'radarmeta-monitoring-cycle.md', 'radarmeta-social-intelligence.md', 'universal-agent-architect.md', 'web-development.md'];
+  const workflowFiles = ['00-router.md', 'agent-continuation.md', 'application-engineering.md', 'authorized-product-study.md', 'code-language.md', 'debug-incident.md', 'lovable-vibecode.md', 'market-intelligence.md', 'radar-release-portal.md', 'radarmeta-following-hygiene.md', 'radarmeta-intelligence-modes.md', 'radarmeta-monitoring-cycle.md', 'radarmeta-social-intelligence.md', 'universal-agent-architect.md', 'radarcharts-editorial-intelligence.md', 'web-development.md'];
   const workflows = workflowFiles.map((name) => ({ id: name.replace(/\.md$/, ''), ...describe(`queues/${name}`) }));
   const references = required(registry, 'references');
   const sourceDocuments = required(registry, 'sourceDocuments');

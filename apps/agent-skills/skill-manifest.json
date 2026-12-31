@@ -4,17 +4,17 @@
   "description": "Complete integrity inventory for the RADAR Master Agent knowledge library.",
   "agent": "radar_master_agent",
   "provenance": {
-    "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "repository": "https://github.com/stayAKTiV/radar-vibe-queue",
+    "commit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 18,
-    "workflows": 15,
+    "skills": 19,
+    "workflows": 16,
     "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 48
+    "total": 50
   },
   "skills": [
     {
@@ -160,6 +160,14 @@
       "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
       "sha256": "6e4b431a6bdc3d46ce3843bef67dabd55787a6663642c77940c9c31c88fbca6a",
       "bytes": 3515
+    },
+    {
+      "id": "radarcharts-editorial-intelligence",
+      "name": "RADARCharts Editorial Intelligence",
+      "file": "skills/radarcharts-editorial-intelligence/SKILL.md",
+      "sourcePath": "skills/radarcharts-editorial-intelligence/SKILL.md",
+      "sha256": "687110fff2c51e7c0a27f3d4833b160450a2f240edbaa387f2a84d5569d8578e",
+      "bytes": 14048
     }
   ],
   "workflows": [
@@ -267,6 +275,13 @@
       "sourcePath": null,
       "sha256": "7e439a59ad19878700371ed37dd45236f98d31f330a4b7cf1de7fa49ee67a873",
       "bytes": 1413
+    },
+    {
+      "id": "radarcharts-editorial-intelligence",
+      "file": "queues/radarcharts-editorial-intelligence.md",
+      "sourcePath": null,
+      "sha256": "5501c8f158c4566576c3067b6624fd2ed9bc97815d32b08745d84870c750dbbf",
+      "bytes": 1822
     }
   ],
   "references": [

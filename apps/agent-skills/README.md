@@ -36,3 +36,12 @@ Add a bounded Markdown skill under `skills/`, register a stable skill ID and sou
 The **skill library** is reusable Markdown guidance. **Agent profiles** in `registry.json` select skills and remain bounded by `plan_only` plus empty `allowedMcpTools`; the Matrix-specific RADAR Master Agent is not an upstream skill package. **Workflow prompts** in `queues/` are copy-ready task recipes. **Knowledge resources** include vendored references, handoff templates, and upstream operating documents under `source/radar-vibe-queue/`. **Execution capabilities** are separate: importing this library does not provide live model execution, connector authorization, credentials, autonomous workers, or permission to perform external actions.
 
 The loader verifies every declared file and recorded hash before reporting a complete inventory. `loadSkillBundle(skillId)` and `loadWorkflow(workflowId)` load content on demand rather than inserting every full skill into every model context.
+
+
+## RADARCharts Editorial Intelligence
+
+- Skill: `skills/radarcharts-editorial-intelligence/SKILL.md`
+- Workflow: `queues/radarcharts-editorial-intelligence.md`
+- Matrix specialist profile: `radar_editorial_intelligence` (`plan_only`, no MCP tools)
+
+The source is synchronized from the RADAR VIBE QUEUE release-pitch specialist and remains guidance rather than an execution grant.

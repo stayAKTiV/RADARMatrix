@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.7.0",
+  "registryVersion": "0.8.0",
   "sourcePack": {
-    "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "branch": "main",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
-    "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
+    "repository": "https://github.com/stayAKTiV/radar-vibe-queue",
+    "branch": "feat/radarcharts-editorial-intelligence",
+    "commit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
+    "adaptation": "The upstream RADAR VIBE QUEUE skill packages and supporting source are vendored with pinned provenance. Matrix-specific agent profiles remain separate."
   },
   "limits": {
     "maxTaskCharacters": 4000,
@@ -216,7 +216,7 @@
     {
       "id": "radar-sonic-engine",
       "name": "RADAR Sonic Engine Intelligence",
-      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts \u2014 project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts — project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
       "sourcePath": "skills/radar-sonic-engine/SKILL.md",
       "file": "skills/radar-sonic-engine/SKILL.md",
       "localExtension": true,
@@ -241,6 +241,20 @@
       "syncState": "ACTIVE",
       "deprecated": false,
       "lastSyncedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "id": "radarcharts-editorial-intelligence",
+      "name": "RADARCharts Editorial Intelligence",
+      "description": "Deep artist and release research, evidence-led Spotify editorial pitching, multi-DSP editorial opportunity research, playlist fit analysis, and release-pitch dossier preparation.",
+      "sourcePath": "skills/radarcharts-editorial-intelligence/SKILL.md",
+      "file": "skills/radarcharts-editorial-intelligence/SKILL.md",
+      "sourceRepository": "https://github.com/stayAKTiV/radar-vibe-queue",
+      "sourceCommit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
+      "contentHash": "687110fff2c51e7c0a27f3d4833b160450a2f240edbaa387f2a84d5569d8578e",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2026-12-31T16:55:00.000Z"
     }
   ],
   "agents": [
@@ -266,7 +280,8 @@
         "immersive-image-animation",
         "radar-repo-operations",
         "radarmatrix-systems-architect",
-        "data-metrics-tutoring-engine"
+        "data-metrics-tutoring-engine",
+        "radarcharts-editorial-intelligence"
       ],
       "categories": [
         "master_agent"
@@ -422,6 +437,21 @@
       ],
       "categories": [
         "product_study"
+      ],
+      "coordinator": false,
+      "accessMode": "plan_only",
+      "allowedMcpTools": []
+    },
+    {
+      "id": "radar_editorial_intelligence",
+      "name": "RADAR Editorial Intelligence",
+      "role": "Artist, release and DSP editorial research specialist",
+      "description": "Researches artists and releases, verifies platform editorial opportunities, analyses playlist fit, and prepares evidence-led Spotify and DSP pitch dossiers for RADARCharts by REM.",
+      "skillIds": [
+        "radarcharts-editorial-intelligence"
+      ],
+      "categories": [
+        "music_editorial"
       ],
       "coordinator": false,
       "accessMode": "plan_only",
@@ -586,6 +616,27 @@
         "typescript",
         "node.js",
         "refactor"
+      ]
+    },
+    {
+      "category": "music_editorial",
+      "agentId": "radar_editorial_intelligence",
+      "label": "RADAR music editorial and release pitching",
+      "priority": 76,
+      "keywords": [
+        "Spotify editorial",
+        "Spotify playlist pitch",
+        "editorial playlist",
+        "DSP pitch",
+        "DSP editorial",
+        "playlist pitching",
+        "artist release research",
+        "release pitch",
+        "music release campaign",
+        "Apple Music pitch",
+        "Amazon Music pitch",
+        "TIDAL pitch",
+        "Deezer pitch"
       ]
     }
   ],
@@ -772,7 +823,7 @@
       "domain": "artist-success",
       "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
       "parentBrand": "RADARCHARTS_BY_REM",
-      "description": "Artist Success OS \u2014 the artist-facing application.",
+      "description": "Artist Success OS — the artist-facing application.",
       "version": "1.0.0",
       "status": "REGISTERED",
       "businessOwner": "CZA OF REM",
