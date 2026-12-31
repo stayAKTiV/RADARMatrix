@@ -254,7 +254,8 @@
         "radar-vibe-queue",
         "frontier-router",
         "universal-agent-architect",
-        "agent-continuation"
+        "agent-continuation",
+        "radarcharts-editorial-intelligence"
       ],
       "tools": [
         "radar.list_agents",
@@ -664,7 +665,7 @@
     },
     {
       "id": "rem_all_father",
-      "name": "REM \u2014 The All Father",
+      "name": "REM — The All Father",
       "version": "1.0.0",
       "description": "General overseer of the REM business ecosystem.",
       "mission": "Cross-business intelligence, institutional coordination, business strategy and operational oversight across REM, RADARCharts, XCAPE and LiVE AiD.",
@@ -1320,7 +1321,8 @@
       "skills": [
         "radar-meta",
         "market-intelligence",
-        "authorized-product-study"
+        "authorized-product-study",
+        "radarcharts-editorial-intelligence"
       ],
       "tools": [],
       "integrations": [],
@@ -1625,6 +1627,106 @@
         "radarmatrix",
         "radarsite"
       ]
+    },
+    {
+      "id": "radar_editorial_intelligence",
+      "name": "RADAR Editorial Intelligence",
+      "domain": "music_marketing",
+      "parent": "radar_master_intelligence",
+      "skills": [
+        "radarcharts-editorial-intelligence",
+        "radar-meta",
+        "market-intelligence"
+      ],
+      "permissions": {
+        "prepare": [
+          "analyze",
+          "draft",
+          "review"
+        ],
+        "execute": [],
+        "allowedMcpTools": []
+      },
+      "memory_policy": "project",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "artist_or_release"
+        ],
+        "properties": {
+          "artist_or_release": {
+            "type": "string"
+          },
+          "track_title": {
+            "type": "string"
+          },
+          "release_date": {
+            "type": "string"
+          },
+          "artist_links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "audio_or_lyrics": {
+            "type": "string"
+          },
+          "campaign_context": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "release_dossier",
+          "pitch_package",
+          "readiness"
+        ],
+        "properties": {
+          "release_dossier": {
+            "type": "object"
+          },
+          "pitch_package": {
+            "type": "object"
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY_TO_REVIEW",
+              "READY_TO_SUBMIT",
+              "BLOCKED",
+              "NOT_ELIGIBLE"
+            ]
+          }
+        }
+      },
+      "routing_rules": {
+        "categories": [
+          "music_editorial"
+        ],
+        "keywords": [
+          "Spotify editorial",
+          "DSP pitch",
+          "playlist pitching",
+          "artist release research",
+          "editorial playlist"
+        ]
+      },
+      "dependencies": [],
+      "failure_policy": "fail_closed_report_unknowns",
+      "evaluation": {
+        "required_tests": [
+          "registration",
+          "schema_validation",
+          "workspace_isolation",
+          "plan_only_boundary",
+          "evidence_provenance",
+          "permission_enforcement"
+        ]
+      },
+      "status": "PROPOSED"
     }
   ],
   "capabilitySkills": [
@@ -1683,6 +1785,13 @@
       "kind": "skill",
       "status": "PROPOSED",
       "note": "Reusable skill/service."
+    },
+    {
+      "id": "music_editorial_intelligence",
+      "name": "Music Editorial Intelligence",
+      "kind": "skill",
+      "status": "CONFIGURED",
+      "note": "RADARCharts specialist for artist/release research and Spotify/DSP editorial pitch preparation. Research/drafting only; no DSP submission authority."
     }
   ],
   "reconciliation": {
