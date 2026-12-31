@@ -4,7 +4,7 @@
   "sourcePack": {
     "repository": "https://github.com/stayAKTiV/radar-vibe-queue",
     "branch": "feat/radarcharts-editorial-intelligence",
-    "commit": "655b7a069aa53e4654111b83b94bcf73e852accc",
+    "commit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
     "adaptation": "The upstream RADAR VIBE QUEUE skill packages and supporting source are vendored with pinned provenance. Matrix-specific agent profiles remain separate."
   },
   "limits": {
@@ -249,8 +249,8 @@
       "sourcePath": "skills/radarcharts-editorial-intelligence/SKILL.md",
       "file": "skills/radarcharts-editorial-intelligence/SKILL.md",
       "sourceRepository": "https://github.com/stayAKTiV/radar-vibe-queue",
-      "sourceCommit": "655b7a069aa53e4654111b83b94bcf73e852accc",
-      "contentHash": "30d127c56840c565a5c580319a287163ddeb8a0ec2f4fc173043145bca4b684e",
+      "sourceCommit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
+      "contentHash": "687110fff2c51e7c0a27f3d4833b160450a2f240edbaa387f2a84d5569d8578e",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
