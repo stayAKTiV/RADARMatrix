@@ -220,3 +220,8 @@ MIT
 ---
 
 **RADARMatrix v0.8** | Integration Foundation
+
+
+### RADARCharts Editorial Intelligence
+
+Artist/release research, Spotify editorial pitch preparation, multi-DSP editorial opportunity research, playlist-fit analysis and source-backed release dossiers are available through the `radar_editorial_intelligence` specialist profile. It is plan-only and has no external tool grants.
