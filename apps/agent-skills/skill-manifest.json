@@ -5,7 +5,7 @@
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/stayAKTiV/radar-vibe-queue",
-    "commit": "655b7a069aa53e4654111b83b94bcf73e852accc",
+    "commit": "ac50566d3d694e1b5dd139628fede4646ae8b545",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
@@ -166,7 +166,7 @@
       "name": "RADARCharts Editorial Intelligence",
       "file": "skills/radarcharts-editorial-intelligence/SKILL.md",
       "sourcePath": "skills/radarcharts-editorial-intelligence/SKILL.md",
-      "sha256": "30d127c56840c565a5c580319a287163ddeb8a0ec2f4fc173043145bca4b684e",
+      "sha256": "687110fff2c51e7c0a27f3d4833b160450a2f240edbaa387f2a84d5569d8578e",
       "bytes": 14048
     }
   ],
@@ -280,7 +280,7 @@
       "id": "radarcharts-editorial-intelligence",
       "file": "queues/radarcharts-editorial-intelligence.md",
       "sourcePath": null,
-      "sha256": "8d76ba0d1802ea59d839bbee688e954dc7126e189ceef20f96d5be60bdcaa28c",
+      "sha256": "5501c8f158c4566576c3067b6624fd2ed9bc97815d32b08745d84870c750dbbf",
       "bytes": 1822
     }
   ],
