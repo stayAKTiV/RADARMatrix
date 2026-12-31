@@ -45,3 +45,8 @@ npm run check:authority-boundary
 ```
 
 The manifest is generated from actual files. Never fabricate hashes or hand-edit `skill-manifest.json`; run `npm run manifest:agent` after an authorized source update.
+
+
+## RADARCharts Editorial Intelligence
+
+The `radarcharts-editorial-intelligence` skill is vendored at `apps/agent-skills/skills/radarcharts-editorial-intelligence/SKILL.md`, with its workflow prompt at `apps/agent-skills/queues/radarcharts-editorial-intelligence.md`. The dedicated `radar_editorial_intelligence` profile is registered as `plan_only` with no MCP tool grants. It researches artists/releases, verifies DSP editorial routes and prepares pitches; submission, editor outreach, metadata changes and spend remain outside the skill's authority.
