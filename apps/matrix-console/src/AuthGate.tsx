@@ -11,6 +11,7 @@ export function AuthGate() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingLock, setConfirmingLock] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -43,13 +44,36 @@ export function AuthGate() {
   }
 
   async function signOut() {
+    setConfirmingLock(false);
     await api.logout();
     await refresh();
   }
 
+  useEffect(() => {
+    if (!confirmingLock) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setConfirmingLock(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmingLock]);
+
   if (loading) return <main className="auth-gate"><div className="auth-card"><CommandPromptMark size={42}/><p>Verifying RADARMatrix admin session…</p></div></main>;
 
-  if (status?.authenticated) return <><App/><button className="matrix-lock-button" onClick={() => void signOut()} aria-label="Lock RADARMatrix">LOCK</button></>;
+  if (status?.authenticated) return <>
+    <App/>
+    {confirmingLock && <div className="matrix-lock-scrim" onClick={() => setConfirmingLock(false)} aria-hidden="true"/>}
+    <div className="matrix-lock-dock">
+      {confirmingLock && <div className="matrix-lock-confirm" role="dialog" aria-modal="false" aria-label="Confirm lock">
+        <p>Lock the console?</p>
+        <div className="matrix-lock-actions">
+          <button type="button" className="matrix-lock-cancel" onClick={() => setConfirmingLock(false)}>CANCEL</button>
+          <button type="button" className="matrix-lock-confirm-yes" onClick={() => void signOut()}>LOCK</button>
+        </div>
+      </div>}
+      <button className="matrix-lock-button" onClick={() => setConfirmingLock(true)} aria-label="Lock RADARMatrix" aria-expanded={confirmingLock}>LOCK</button>
+    </div>
+  </>;
 
   return <main className="auth-gate">
     <section className="auth-card">

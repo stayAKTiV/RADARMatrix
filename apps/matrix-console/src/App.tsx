@@ -77,6 +77,7 @@ function App() {
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomTarget, setZoomTarget] = useState<{ x: number; y: number } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [kbdNav, setKbdNav] = useState(false);
   const [query, setQuery] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string; meta?: string }[]>([]);
@@ -148,6 +149,19 @@ function App() {
       requestAnimationFrame(() => document.getElementById(`neural-node-${closed}`)?.focus());
     }
   }
+
+  // The hidden module nav only surfaces for keyboard users (Tab), never for a
+  // pointer tap — a tap on the home mark must not reveal a stray button.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Tab') setKbdNav(true); };
+    const onPointer = () => setKbdNav(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
+  }, []);
 
   useEffect(() => {
     const syncScreen = () => setActiveScreen(screenFromLocation());
@@ -237,7 +251,7 @@ function App() {
       </button>
       <div className="neural-profile-wrap">
         <button className="neural-profile-trigger" type="button" aria-label="Open RADAR profile menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
-          <img src="/assets/radar-profile.png" alt="RADAR" />
+          <img src="/icons/brain-192.png" alt="RADARMatrix" />
         </button>
         {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="RADAR profile menu">
           <p className="menu-md menu-title">RADAR</p>
@@ -255,7 +269,7 @@ function App() {
       </div>
     </header>
 
-    <nav className="neural-accessible-nav" aria-label="Matrix modules">
+    <nav className={`neural-accessible-nav${kbdNav ? ' kbd-nav' : ''}`} aria-label="Matrix modules">
       {nav.map((item) => {
         const layout = neuralNodeLayout[item.id];
         return <button

@@ -342,6 +342,10 @@ export default function NeuralBrain3D({
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const connectorRef = useRef<SVGSVGElement>(null);
+  const connectorLineRef = useRef<SVGLineElement>(null);
+  const connectorDotRef = useRef<SVGCircleElement>(null);
+  const connectorFadeRef = useRef<SVGLinearGradientElement>(null);
   const zoomActiveRef = useRef(false);
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
@@ -920,6 +924,15 @@ export default function NeuralBrain3D({
     renderer.domElement.addEventListener('pointercancel', onPointerUp);
     renderer.domElement.addEventListener('pointerleave', onPointerLeave);
     renderer.domElement.addEventListener('dblclick', onDoubleClick);
+    // The brain must never zoom from a wheel, trackpad pinch or touch pinch —
+    // only an explicit click on a node (zoomActive) may move the camera.
+    const blockWheel = (event: WheelEvent) => { event.preventDefault(); };
+    const blockGesture = (event: Event) => { event.preventDefault(); };
+    const blockPinch = (event: TouchEvent) => { if (event.touches.length > 1) event.preventDefault(); };
+    renderer.domElement.addEventListener('wheel', blockWheel, { passive: false });
+    renderer.domElement.addEventListener('gesturestart', blockGesture as EventListener, { passive: false });
+    renderer.domElement.addEventListener('gesturechange', blockGesture as EventListener, { passive: false });
+    renderer.domElement.addEventListener('touchmove', blockPinch, { passive: false });
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -1023,19 +1036,44 @@ export default function NeuralBrain3D({
       camera.updateMatrixWorld(true);
 
       // HTML label beside the active electrode, matching the reference design.
+      // A subtle connector line tethers the label back to its electrode so the
+      // association stays legible while the brain rotates and the label drifts.
+      const LABEL_GAP_PX = 24;
       const labelEl = labelRef.current;
-      if (labelEl) {
-        if (activeEntry) {
-          activeEntry.group.getWorldPosition(probeVec);
-          probeVec.project(camera);
-          const sx = (probeVec.x * 0.5 + 0.5) * viewWidth;
-          const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
+      const connectorEl = connectorRef.current;
+      if (activeEntry) {
+        activeEntry.group.getWorldPosition(probeVec);
+        probeVec.project(camera);
+        const sx = (probeVec.x * 0.5 + 0.5) * viewWidth;
+        const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
+        if (labelEl) {
           if (labelEl.textContent !== activeEntry.label) labelEl.textContent = activeEntry.label;
           labelEl.style.display = 'block';
-          labelEl.style.transform = `translate(${sx}px, ${sy}px) translate(16px, -50%)`;
-        } else if (labelEl.style.display !== 'none') {
-          labelEl.style.display = 'none';
+          labelEl.style.transform = `translate(${sx}px, ${sy}px) translate(${LABEL_GAP_PX}px, -50%)`;
         }
+        if (connectorEl) {
+          connectorEl.style.display = 'block';
+          const line = connectorLineRef.current;
+          const dot = connectorDotRef.current;
+          const fade = connectorFadeRef.current;
+          if (line) {
+            line.setAttribute('x1', String(sx));
+            line.setAttribute('y1', String(sy));
+            line.setAttribute('x2', String(sx + LABEL_GAP_PX));
+            line.setAttribute('y2', String(sy));
+          }
+          if (dot) {
+            dot.setAttribute('cx', String(sx));
+            dot.setAttribute('cy', String(sy));
+          }
+          if (fade) {
+            fade.setAttribute('x1', String(sx));
+            fade.setAttribute('x2', String(sx + LABEL_GAP_PX));
+          }
+        }
+      } else {
+        if (labelEl && labelEl.style.display !== 'none') labelEl.style.display = 'none';
+        if (connectorEl && connectorEl.style.display !== 'none') connectorEl.style.display = 'none';
       }
       if (focusActive && !zoomFocusDone && zoomT === zoomTo) {
         zoomFocusDone = true;
@@ -1383,6 +1421,10 @@ export default function NeuralBrain3D({
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       renderer.domElement.removeEventListener('dblclick', onDoubleClick);
+    renderer.domElement.removeEventListener('wheel', blockWheel);
+    renderer.domElement.removeEventListener('gesturestart', blockGesture as EventListener);
+    renderer.domElement.removeEventListener('gesturechange', blockGesture as EventListener);
+    renderer.domElement.removeEventListener('touchmove', blockPinch);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       [
@@ -1422,6 +1464,16 @@ export default function NeuralBrain3D({
 
   return (
     <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs">
+      <svg ref={connectorRef} className="radar-neural-connector" aria-hidden="true" focusable="false" style={{ display: 'none' }}>
+        <defs>
+          <linearGradient ref={connectorFadeRef} id="radar-neural-connector-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="0">
+            <stop offset="0%" stopColor="rgba(255,255,255,.5)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+        </defs>
+        <line ref={connectorLineRef} x1="0" y1="0" x2="0" y2="0" stroke="url(#radar-neural-connector-fade)" strokeWidth="1" strokeLinecap="round" />
+        <circle ref={connectorDotRef} cx="0" cy="0" r="2" fill="rgba(255,255,255,.72)" />
+      </svg>
       <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} />
     </div>
   );
