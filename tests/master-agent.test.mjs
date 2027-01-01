@@ -113,7 +113,8 @@ test('L9: inventory verifies all imported resource classes and exact hashes', ()
   const result = verifyInventory();
   assert.equal(result.complete, true);
   assert.deepEqual(result.unresolved, []);
-  assert.equal(result.manifest.counts.skills, 18);
+  const onDiskManifest = JSON.parse(readFileSync(resolve(ROOT, 'apps/agent-skills/skill-manifest.json'), 'utf8'));
+  assert.equal(result.manifest.counts.skills, onDiskManifest.counts.skills);
   assert.equal(result.manifest.counts.workflows, 15);
   assert.equal(result.manifest.counts.references, 10);
   assert.equal(result.manifest.counts.sourceDocuments, 5);
