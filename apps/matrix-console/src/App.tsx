@@ -7,6 +7,7 @@ import type { NeuralScreenId } from './components/neural-core/NeuralNodeRegistry
 import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { ShortsDashboard } from './ShortsDashboard';
+import { TaskCentre } from './TaskCentre';
 import { api } from './api';
 import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
@@ -14,6 +15,7 @@ import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
 import './components/neural-core/composio-connections.css';
 import './components/neural-core/neural-brain-3d.css';
+import './task-centre.css';
 
 // The IDE carries CodeMirror 6 (~600 kB). It is a separate surface, so it is
 // code-split: the console shell must not pay for the editor on first paint.
@@ -81,7 +83,6 @@ function App() {
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string; meta?: string }[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
-  const [taskFilter, setTaskFilter] = useState('All');
   const [live, setLive] = useState<LiveState>({ health: null, agents: [], skills: [], cues: [], connections: [], queue: null, liveChecks: [], loading: true, error: null });
   const current = activeScreen ? nav.find((item) => item.id === activeScreen)! : null;
 
@@ -196,7 +197,7 @@ function App() {
         case 'overview':
           return <Overview go={(next) => navigate(next)} live={live} />;
         case 'tasks':
-          return <Tasks filter={taskFilter} setFilter={setTaskFilter} />;
+          return <TaskCentre agents={live.agents} />;
         case 'shorts':
           return <ShortsDashboard />;
         case 'ide':
@@ -280,7 +281,7 @@ function App() {
       {activeScreen === 'agents' && <Directory title="Agent Network" eyebrow="RADAR AGENT NETWORK" description="Live agent registry from apps/agent-skills/agent-registry.json." search={query} setSearch={setQuery} items={filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} />)} />}
       {activeScreen === 'skills' && <><QueuePack queue={live.queue} /><Directory title="Skills Library" eyebrow="NATIVE SKILL ENGINE" description="Live skill registry with manifest integrity from apps/agent-skills/registry.json." search={query} setSearch={setQuery} items={filteredSkills.map((skill) => <SkillCard key={skill.id} skill={skill} />)} /></>}
       {activeScreen === 'knowledge' && <Knowledge cues={live.cues} />}
-      {activeScreen === 'tasks' && <Tasks filter={taskFilter} setFilter={setTaskFilter} />}
+      {activeScreen === 'tasks' && <TaskCentre agents={live.agents} />}
       {activeScreen === 'shorts' && <ShortsDashboard />}
       {activeScreen === 'connections' && <Connections records={live.connections} health={live.health} liveChecks={live.liveChecks} />}
       {activeScreen && future[activeScreen] && <FutureScreen {...future[activeScreen]} />}
@@ -384,11 +385,6 @@ function SkillCard({ skill }: { skill: ApiSkill }) {
 }
 function Knowledge({ cues }: { cues: ApiCue[] }) {
   return <><PageHeader eyebrow="KNOWLEDGE CENTRE" title={<>Context with <em>provenance.</em></>} description="Knowledge cues from apps/agent-skills/knowledge-index.json — the same index the model is grounded in." /><div className="notice muted-notice"><span>i</span><div><strong>{cues.length} cues indexed</strong><p>Each cue is resolvable by id and cited by the model's grounding context.</p></div><Badge tone="green">LIVE</Badge></div><div className="knowledge-grid">{cues.slice(0, 12).map((cue) => <InfoPanel key={cue.id} title={cue.id} kicker={cue.type}><div className="context-lines"><p><span>Summary</span><strong>{cue.summary || '—'}</strong></p><p><span>Use</span><strong>{cue.use || '—'}</strong></p></div></InfoPanel>)}</div></>;
-}
-function Tasks({ filter, setFilter }: { filter: string; setFilter: (v: string) => void }) {
-  const tasks = [['RM-031', 'Review the Matrix boundary contract', 'Approval pending', 'Review'], ['RM-030', 'Preview a web implementation route', 'Plan only', 'Plan'], ['RM-029', 'Inspect workspace context', 'Unavailable', 'Blocked']];
-  const shown = filter === 'All' ? tasks : tasks.filter((task) => task[3] === filter);
-  return <><PageHeader eyebrow="TASK CENTRE" title={<>Work, with <em>gates.</em></>} description="Planning, approval and execution states. Task records are local until a durable task store is connected." action={<Badge tone="gold">LOCAL RECORDS</Badge>} /><div className="task-summary"><Metric label="PLANNING" value="02" detail="preview states" tone="violet" /><Metric label="APPROVAL" value="01" detail="human gate" tone="gold" /><Metric label="EXECUTION" value="00" detail="not available" tone="red" /><Metric label="AUDIT" value="00" detail="no persistence" tone="blue" /></div><div className="filter-row">{['All', 'Plan', 'Review', 'Blocked'].map((value) => <button className={filter === value ? 'filter active' : 'filter'} key={value} onClick={() => setFilter(value)}>{value}</button>)}</div><section className="panel task-table"><div className="task-head"><span>Task</span><span>State</span><span>Record</span></div>{shown.map((task) => <div className="task-row" key={task[0]}><div><small>{task[0]}</small><strong>{task[1]}</strong></div><Badge tone={task[3] === 'Blocked' ? 'red' : task[3] === 'Review' ? 'gold' : 'violet'}>{task[2]}</Badge><span className="demo-label">LOCAL</span></div>)}</section></>;
 }
 function QueuePack({ queue }: { queue: ApiQueue | null }) {
   if (!queue) return null;

@@ -248,6 +248,93 @@ export interface ApiShortsAnalytics {
   videos: { videoId: string; latest: { metrics?: Record<string, number> } | null; samples: number }[];
 }
 
+export interface ApiRuntimeEvent {
+  seq: number;
+  at: string;
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface ApiRuntimeArtifactRef {
+  artifact_id: string;
+  name: string;
+  kind: string;
+  bytes: number | null;
+  sha256: string | null;
+  created_at: string;
+}
+
+export interface ApiRuntimeCheck { check: string; passed: boolean; detail?: string | null }
+
+export interface ApiRuntimeVerification {
+  passed: boolean;
+  checks: ApiRuntimeCheck[];
+  verifiedBy?: string;
+  verifiedAt?: string;
+  outputTrust?: string;
+  providerReceiptId?: string;
+}
+
+export interface ApiRuntimeReceipt {
+  receipt_id?: string;
+  adapter?: string;
+  adapterVersion?: string;
+  agent_executed?: string;
+  ok?: boolean;
+  latency_ms?: number;
+  provider_event_count?: number;
+  output_type?: string;
+  error_code?: string | null;
+  error_message?: string | null;
+  files_changed?: { path: string; status: string }[];
+}
+
+export interface ApiRuntimeTask {
+  contract_version: number;
+  task_id: string;
+  workspace_id: string;
+  agent_id: string;
+  execution_provider: string;
+  task_description: string;
+  context_reference: { kind: string; value: unknown };
+  permission_scope: string;
+  approval_state: string;
+  execution_status: string;
+  event_sequence: ApiRuntimeEvent[];
+  artifact_references: ApiRuntimeArtifactRef[];
+  verification_result: (ApiRuntimeVerification & { receipt?: ApiRuntimeReceipt }) | null;
+  lifecycle_log?: { at: string; event: string; [key: string]: unknown }[];
+  failure?: { message: string; at: string | null } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiRuntimeStatus {
+  bridgeVersion: string;
+  contractVersion: number;
+  adapter: {
+    adapter: string;
+    adapterVersion: string;
+    provider: string;
+    interface: string;
+    configured: boolean;
+    sdkInstalled: boolean;
+    sdkVersion: string | null;
+    agent: string;
+    reason: string | null;
+    sdkLoadError: string | null;
+  };
+  queue: { total: number; byStatus: Record<string, number> };
+  capabilities: Record<string, unknown>;
+}
+
+export interface ApiRuntimeArtifact {
+  task_id: string;
+  name: string;
+  bytes: number;
+  content: string;
+}
+
 export const api = {
   authStatus: () => request<ApiAuthStatus>('/api/auth/status'),
   login: (passcode: string) => request<{ authenticated: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
@@ -267,6 +354,20 @@ export const api = {
   chat: (message: string, history: { role: string; content: string }[]) =>
     request<ApiChatReply>('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) }),
   plan: (goal: string) => request<ApiPlan>('/api/plan', { method: 'POST', body: JSON.stringify({ goal }) }),
+  runtimeStatus: () => request<ApiRuntimeStatus>('/api/runtime/status'),
+  runtimeTasks: () => request<{ tasks: ApiRuntimeTask[] }>('/api/runtime/tasks'),
+  runtimeTask: (id: string) => request<{ task: ApiRuntimeTask }>(`/api/runtime/tasks/${encodeURIComponent(id)}`),
+  runtimeArtifact: (id: string, name: string) => request<ApiRuntimeArtifact>(`/api/runtime/tasks/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(name)}`),
+  submitRuntimeTask: (payload: {
+    workspace_id: string;
+    agent_id: string;
+    task_description: string;
+    context_reference?: string;
+    permission_scope?: string;
+    idempotency_key?: string;
+  }) => request<{ task: ApiRuntimeTask; duplicate: boolean }>('/api/runtime/tasks', { method: 'POST', body: JSON.stringify(payload) }),
+  runtimeTaskAction: (id: string, action: 'approve' | 'reject' | 'cancel' | 'retry' | 'run') =>
+    request<{ task?: ApiRuntimeTask }>(`/api/runtime/tasks/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: '{}' }),
   memory: (agentId: string) => request<{ records: unknown[] }>(`/api/memory?agentId=${encodeURIComponent(agentId)}`),
   shortsOps: () => request<ApiShortsOps>('/api/shorts/ops'),
   shortsPublishes: () => request<ApiShortsPublishes>('/api/shorts/publishes'),

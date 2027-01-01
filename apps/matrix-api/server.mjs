@@ -39,6 +39,9 @@ import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, han
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
 import { getComposioWebhookHandler } from './composio-webhook-routes.mjs';
+import { createFreebuffAdapter } from './providers/freebuff/index.mjs';
+import { createNeuralBridge } from './neural-bridge.mjs';
+import { handleNeuralBridgeRoute } from './neural-bridge-routes.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -230,6 +233,18 @@ const miEngine = createExecutionEngine({
 });
 
 const remoteExecution = createRemoteExecutionClient({ env: process.env });
+
+// ── Neural Bridge: Matrix control plane -> Freebuff adapter ─────────────
+const freebuffAdapter = createFreebuffAdapter({ env: process.env, workspaceRoot: repoRoot });
+const neuralBridge = createNeuralBridge({
+  env: process.env,
+  adapter: freebuffAdapter,
+  dataDir: process.env.RADARMATRIX_NEURAL_BRIDGE_DIR || resolve(repoRoot, '.data/neural-bridge'),
+  agentRegistryPath: resolve(skillsRoot, 'agent-registry.json'),
+});
+// Recover tasks whose worker lease expired in a previous process. Recovery
+// re-queues the task and re-dispatches it from the start.
+try { neuralBridge.recover(); } catch { /* recovery is reported by /api/runtime/status */ }
 
 const founderAuthenticator = await createFounderAuthenticatorFromEnv();
 const consoleDist = resolve(here, '../matrix-console/dist');
@@ -1248,6 +1263,11 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    // ── Neural Bridge: Matrix-owned tasks executed by Freebuff ─────────
+    if (await handleNeuralBridgeRoute({ request, response, url, sendJson, readJson, bridge: neuralBridge })) {
+      return;
+    }
+
     sendJson(request, response, 404, { success: false, error: { code: 'NOT_FOUND', message: 'API route not found' } });
   } catch (error) {
     if (error instanceof ToolApprovalError) {
@@ -1257,6 +1277,14 @@ const server = createServer(async (request, response) => {
     if (error && error.name === 'ExtensionError') {
       const status = error.code === 'EXTENSION_NOT_FOUND' ? 404 : error.code === 'APPROVAL_REQUIRED' || error.code === 'EXTENSION_UNTRUSTED' || error.code === 'PERMISSION_REVIEW_REQUIRED' ? 403 : 400;
       sendJson(request, response, status, { success: false, error: { code: error.code, message: error.message, details: error.highRisk ? { highRisk: error.highRisk } : undefined } });
+      return;
+    }
+    if (error && error.name === 'FreebuffAdapterError') {
+      sendJson(request, response, error.status || 502, { success: false, error: { code: error.code, message: error.message } });
+      return;
+    }
+    if (error && error.name === 'NeuralBridgeError') {
+      sendJson(request, response, error.status || 400, { success: false, error: { code: error.code, message: error.message } });
       return;
     }
     if (error && error.name === 'RemoteExecutionError') {

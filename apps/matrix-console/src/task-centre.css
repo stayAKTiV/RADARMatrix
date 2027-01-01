@@ -1,0 +1,69 @@
+/* Task Centre — unified execution view for the RADAR Neural Bridge. */
+.rt-message { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; color: var(--muted); }
+.rt-submit { margin-bottom: 18px; }
+.rt-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.rt-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rt-field > span { font: 10px ui-monospace, monospace; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
+.rt-field input, .rt-field select, .rt-field textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 13px; }
+.rt-field textarea { resize: vertical; min-height: 74px; }
+.rt-wide { grid-column: 1 / -1; }
+.rt-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 8px; padding: 10px 16px; background: var(--gold); color: var(--bg); font-weight: 600; font-size: 12px; min-height: 40px; }
+.rt-primary:disabled { opacity: .55; }
+.rt-secondary { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 8px; padding: 8px 12px; font-size: 11px; min-height: 36px; }
+.rt-secondary:hover { color: var(--text); border-color: var(--line-strong); }
+.rt-caption { color: var(--dim); font-size: 11px; margin: 10px 0 0; line-height: 1.5; }
+.rt-layout { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.rt-task { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid transparent; border-bottom-color: var(--line); background: none; color: inherit; padding: 11px 6px; }
+.rt-task:hover { background: var(--panel); }
+.rt-task.is-selected { border-color: var(--gold-line); border-radius: 8px; background: var(--gold2); }
+.rt-task div { min-width: 0; flex: 1; }
+.rt-task small { display: block; color: var(--dim); font: 9px ui-monospace, monospace; word-break: break-all; }
+.rt-task strong { display: block; font-size: 12px; margin: 3px 0; overflow-wrap: anywhere; }
+.rt-task em { display: block; font-style: normal; color: var(--dim); font-size: 10px; }
+.rt-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 6px 0 14px; }
+.rt-facts div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; min-width: 0; }
+.rt-facts dt { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.rt-facts dd { margin: 0; font-size: 11px; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.rt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.rt-section-title { font-family: var(--font-display); font-size: 15px; margin: 18px 0 8px; }
+.rt-failure { border: 1px solid var(--red-2, var(--line)); background: var(--red2, transparent); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; }
+.rt-failure p { margin: 4px 0 0; color: var(--muted); }
+.rt-timeline { list-style: none; margin: 0; padding: 0; }
+.rt-event { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.rt-event .rt-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; background: var(--blue, var(--gold)); }
+.rt-event.red .rt-dot { background: var(--red); }
+.rt-event.green .rt-dot { background: var(--green); }
+.rt-event.gold .rt-dot { background: var(--gold); }
+.rt-event.violet .rt-dot { background: var(--violet, var(--gold)); }
+.rt-event strong { display: block; font-size: 11px; font-weight: 600; }
+.rt-event small { display: block; color: var(--dim); font-size: 10px; overflow-wrap: anywhere; }
+.rt-event time { color: var(--dim); font: 10px ui-monospace, monospace; white-space: nowrap; }
+.rt-verification { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.rt-verification.is-passed { border-color: var(--green-2, var(--line)); }
+.rt-verification.is-failed { border-color: var(--red-2, var(--line)); }
+.rt-verification-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.rt-verification-head small { color: var(--dim); font-size: 10px; }
+.rt-verification ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.rt-verification li { display: flex; flex-wrap: wrap; gap: 7px; align-items: baseline; font-size: 11px; }
+.rt-verification li code { font-size: 11px; }
+.rt-verification li em { color: var(--muted); font-style: normal; font-size: 10px; }
+.rt-receipt { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; display: grid; gap: 3px; }
+.rt-receipt small { color: var(--dim); font: 10px ui-monospace, monospace; overflow-wrap: anywhere; }
+.rt-artifacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-artifact { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 8px; padding: 8px 11px; text-align: left; }
+.rt-artifact:hover { border-color: var(--gold-line); }
+.rt-artifact strong { display: block; font-size: 11px; }
+.rt-artifact small { color: var(--dim); font-size: 10px; }
+.rt-artifact-viewer { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.rt-artifact-viewer > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.rt-artifact-viewer pre { margin: 0; padding: 10px; max-height: 320px; overflow: auto; font: 11px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }
+.rt-logs { max-height: 200px; overflow: auto; font: 10px/1.6 ui-monospace, monospace; color: var(--muted); }
+.rt-logs time { color: var(--dim); }
+@media (max-width: 860px) {
+  .rt-form { grid-template-columns: 1fr; }
+  .rt-layout { grid-template-columns: 1fr; }
+  .rt-facts { grid-template-columns: 1fr; }
+  .rt-primary, .rt-secondary { width: 100%; min-height: 44px; }
+  .rt-actions .rt-secondary, .rt-actions .rt-primary { flex: 1 1 100%; }
+  .rt-artifact { width: 100%; min-height: 44px; }
+}
