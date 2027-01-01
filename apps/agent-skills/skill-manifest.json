@@ -5,16 +5,16 @@
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "commit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 18,
-    "workflows": 15,
+    "skills": 19,
+    "workflows": 16,
     "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 48
+    "total": 50
   },
   "skills": [
     {
@@ -160,6 +160,14 @@
       "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
       "sha256": "6e4b431a6bdc3d46ce3843bef67dabd55787a6663642c77940c9c31c88fbca6a",
       "bytes": 3515
+    },
+    {
+      "id": "apple-music-artist-wordmark",
+      "name": "Apple Music Artist Wordmark",
+      "file": "skills/apple-music-artist-wordmark/SKILL.md",
+      "sourcePath": "skills/apple-music-artist-wordmark/SKILL.md",
+      "sha256": "c898f6983a5064d01e9989c550bdc8315bd6942d439d1ad99ae9877da0fd795c",
+      "bytes": 11967
     }
   ],
   "workflows": [
@@ -267,6 +275,13 @@
       "sourcePath": null,
       "sha256": "7e439a59ad19878700371ed37dd45236f98d31f330a4b7cf1de7fa49ee67a873",
       "bytes": 1413
+    },
+    {
+      "id": "apple-music-artist-wordmark",
+      "file": "queues/apple-music-artist-wordmark.md",
+      "sourcePath": null,
+      "sha256": "cb81a942105118dd868a05bb41fd453a70edb691bec833695528c0f22ba47cab",
+      "bytes": 2138
     }
   ],
   "references": [
