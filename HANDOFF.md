@@ -1,5 +1,20 @@
 # HANDOFF — RADARMatrix
 
+## CURRENT RECONCILIATION — 2027-01-01
+
+- Branch: `vibe/unified-brain-core-605ba3`.
+- Verified starting `main`: `747cc2381d368147821007be6d06ef2c5c393ace`; working tree was clean.
+- Implemented: shared Master Intelligence facade; real MCP tool handlers and expanded registry; canonical task/message envelopes; pairing and channel router/adapters; authenticated and role/scope/project-authorized `/api/v1` routes; provider capability registry; explicit execution manifest; hashed API-client registry with enforced workspace, tool, and project grants; identity-derived task dispatch; truthful Matrix Console brain/provider panels; local D1 canonical-envelope/memory and encrypted backup/restore support. Legacy `/api/chat` now requires founder authentication.
+- Reused existing orchestration, execution, provider, agent, memory, queue, OAuth, and integration implementations. No second execution engine or parallel production memory authority was created.
+- PR #87/#88 were reviewed together. Only local canonical-envelope and D1/backup subsets were consolidated. Unrelated skill-pack changes and remote Wrangler D1/R2 mutation paths were excluded.
+- Baseline verification: 60 suites / 827 checks passed; root typecheck, authority boundary, Matrix Console typecheck/build, and deployment smoke passed.
+- Final full suite: 67 suites / 880 checks passed. New focused suites passed: canonical envelope (12), persistence (12), shared brain (6), channels (6), API v1 (8), provider/client (4), protocol negotiation (4), real HTTP tool-approval/legacy-auth regression (12), and existing MCP/authority regressions. Matrix Console typecheck/build passed; its separate smoke test retains the pre-existing missing `NeuralRegionFocus` failure. Exact evidence: `docs/VERIFICATION-REPORT.md`.
+- Production status: NOT DEPLOYED. No production migration, remote D1/R2 operation, webhook/cron activation, credential change, live messaging activation, or PR merge was performed.
+- Protocol limitation: installed MCP SDK 1.32.3 does not support the requested `2026-07-28` revision. Unsupported revisions now fail explicitly; SDK upgrade and acceptance testing remain required.
+- Current documentation: `README.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/API-V1.md`, `docs/API-MCP-AUDIT.md`, `docs/CHANNELS.md`, `docs/FEATURE-INVENTORY.md`, `docs/PERSISTENCE-CANONICAL-D1-ADR.md`, `docs/PR-RECONCILIATION.md`, and `docs/OPERATIONAL-ACCEPTANCE.md`.
+- Historical sections below are retained for lineage but are stale where they conflict with this current entry.
+
+
 ## CURRENT STATE
 - Last updated: 2026-11-04 — Manus (M2.2.4 Trusted Composition Boundary Correction session, branch `security/m2-2-4-trusted-composition-boundary`, per the owner's M2.2.4 directive)
 - Phase: M1a + M2 + M2.1 + M2.1.1 + **M3 (github-readonly runtime adapter, branch `runtime/m3-github-readonly` @ `d22e84d`)** implemented and CI-verified; M2.2 + M2.2.1 corrections implemented and CI-verified on `security/m2-2-hardening` (PR #6, owner-gated); **M2.2.2 provenance corrections implemented on `security/m2-2-2-provenance` (draft PR #7, owner-gated); M2.2.3 trusted authority hardening on draft PR #8; M2.2.4 boundary correction implemented on `security/m2-2-4-trusted-composition-boundary` (draft PR targeting PR #8; docs: docs/M2-2-4-TRUSTED-COMPOSITION-BOUNDARY.md).** Production authorization: NOT GRANTED — no production surface touched.

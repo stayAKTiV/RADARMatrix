@@ -1,5 +1,7 @@
 # RADARMatrix Deployment Readiness
 
+> **Current 2027-01-01 status:** the D1 production target and local persistence implementation are described in [DEPLOYMENT-RUNBOOK.md](DEPLOYMENT-RUNBOOK.md) and [PERSISTENCE-CANONICAL-D1-ADR.md](PERSISTENCE-CANONICAL-D1-ADR.md). The Supabase-specific sequence below is historical context, not a verified production runbook. No deployment or migration was performed for the current branch.
+
 ## Current state
 
 RADARMatrix previously used a separate Supabase project for durable workspace storage. That NairaLeap-hosted project has now been intentionally deleted; the migration below remains the source of truth for the replacement remRADAR project:
