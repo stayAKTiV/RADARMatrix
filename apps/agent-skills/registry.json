@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "registryVersion": "0.7.0",
+  "registryVersion": "0.8.0",
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
-    "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
+    "commit": "597364b30bf5ee087f5e6367fb3b5b5166c2e0c0",
+    "adaptation": "Upstream specialist packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
   },
   "limits": {
     "maxTaskCharacters": 4000,
@@ -248,7 +248,7 @@
       "sourcePath": "skills/apple-music-artist-wordmark/SKILL.md",
       "file": "skills/apple-music-artist-wordmark/SKILL.md",
       "sourceRepository": "https://github.com/stayAKTiV/radar-vibe-queue",
-      "sourceCommit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
+      "sourceCommit": "597364b30bf5ee087f5e6367fb3b5b5166c2e0c0",
       "contentHash": "c898f6983a5064d01e9989c550bdc8315bd6942d439d1ad99ae9877da0fd795c",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
