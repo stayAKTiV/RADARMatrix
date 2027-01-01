@@ -114,6 +114,7 @@ import { runAllTests as runSkillSyncTests } from "./skill-sync.test.mjs";
 import { runAllTests as runRadarSonicEngineTests } from "./radar-sonic-engine.test.mjs";
 import { runAllTests as runAgentLoopTests } from "./agent-loop.test.mjs";
 import { runAllTests as runTaskQueueTests } from "./task-queue.test.mjs";
+import { runAllTests as runCanonicalTaskEnvelopeTests } from "./canonical-task-envelope.test.mjs";
 import { runAllTests as runControlCentreTests } from "./control-centre.test.mjs";
 import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
 import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
@@ -203,6 +204,7 @@ const suites = [
   { name: "▶ RADAR Sonic Engine Project Registration & Skill Tests (project record, retrieval, provenance)", run: runRadarSonicEngineTests },
   { name: "▶ Agent Loop State Model Tests (statuses, transitions, cycle, priorities, departments)", run: runAgentLoopTests },
   { name: "▶ Durable Task Queue, Scheduler & Worker Tests (leases, retry, DLQ, recovery, approval gate, end-to-end)", run: runTaskQueueTests },
+  { name: "▶ Canonical Task Envelope Tests (Phase 2: normalization, credential refusal, M4 state mapping, file+D1 idempotency)", run: runCanonicalTaskEnvelopeTests },
   { name: "▶ Control Centre Data Layer & Endpoint Tests (organisation overview, task observatory, extensions, permissions)", run: runControlCentreTests },
   { name: "▶ Agent Loop End-to-End Tests (10-step operating cycle, approval gate, scheduled execution)", run: runAgentLoopE2ETests },
   { name: "▶ Multi-Agent Collaboration & Department Operations Tests (teams, independent verification, leads, work queues)", run: runCollaborationTests },

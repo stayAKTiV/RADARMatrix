@@ -5,16 +5,16 @@
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "commit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
-    "skills": 18,
+    "skills": 20,
     "workflows": 15,
     "references": 10,
     "handoffTemplates": 1,
     "sourceDocuments": 5,
-    "total": 48
+    "total": 50
   },
   "skills": [
     {
@@ -160,6 +160,22 @@
       "sourcePath": "skills/data-metrics-tutoring-engine/SKILL.md",
       "sha256": "6e4b431a6bdc3d46ce3843bef67dabd55787a6663642c77940c9c31c88fbca6a",
       "bytes": 3515
+    },
+    {
+      "id": "faithful-logo-animation",
+      "name": "faithful-logo-animation",
+      "file": "skills/faithful-logo-animation/SKILL.md",
+      "sourcePath": "skills/faithful-logo-animation/SKILL.md",
+      "sha256": "834acc0406e635e1a574c9605379cec1f80d81b96b904520d5e44232213f2af3",
+      "bytes": 7002
+    },
+    {
+      "id": "project-core-intelligence",
+      "name": "project-core-intelligence",
+      "file": "skills/project-core-intelligence/SKILL.md",
+      "sourcePath": "skills/project-core-intelligence/SKILL.md",
+      "sha256": "e624b18b4f02aaceadf1ec12aea0225bbbb5bc1d0482ee385c78888a0cb064b0",
+      "bytes": 19149
     }
   ],
   "workflows": [

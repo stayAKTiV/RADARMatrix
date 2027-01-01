@@ -75,6 +75,22 @@ function rowToTask(row: Record<string, any>) {
   if (row.started_at) task.startedAt = row.started_at;
   if (row.completed_at) task.completedAt = row.completed_at;
   if (row.cycle_updated_at) task.cycleUpdatedAt = row.cycle_updated_at;
+  // Canonical envelope (migration 0008). Rows written before 0008 simply
+  // have no envelope columns populated; fall back to a minimal envelope so
+  // every consumer sees the same shape.
+  if (row.workspace_id !== undefined || row.idempotency_key !== undefined) {
+    task.envelope = {
+      workspaceId: row.workspace_id || null,
+      actor: row.actor_id || null,
+      contextRefs: parseJson(row.context_refs_json, []),
+      specialistId: row.specialist_id || row.agent_id || null,
+      model: { providerId: row.model_provider_id || null, modelId: row.model_id || null },
+      permissions: parseJson(row.permissions_json, []),
+      approvalState: row.approval_state || (row.requires_approval === 1 ? "PENDING" : "NOT_REQUIRED"),
+      idempotencyKey: row.idempotency_key || null,
+    };
+  }
+  if (row.contract_state) task.contractState = row.contract_state;
   return task;
 }
 
@@ -118,7 +134,10 @@ export function createD1TaskQueue(
         verification_json = ?, requires_approval = ?, approval_json = ?, attempts = ?, max_attempts = ?,
         lease_worker_id = ?, lease_expires_at = ?, next_retry_at = ?, checkpoint_json = ?,
         last_error_json = ?, last_transition_reason = ?, started_at = ?, completed_at = ?,
-        cycle_updated_at = ?, execution_log_json = ?, updated_at = ?
+        cycle_updated_at = ?, execution_log_json = ?, updated_at = ?,
+        workspace_id = ?, actor_id = ?, context_refs_json = ?, specialist_id = ?,
+        model_provider_id = ?, model_id = ?, permissions_json = ?, approval_state = ?,
+        idempotency_key = ?, contract_state = ?
        WHERE task_id = ?`,
       task.kind, task.agentId || null, task.eventId || null, task.projectId || null, task.departmentId || null,
       task.priority, task.status, task.cycleStage, JSON.stringify(task.input || {}),
@@ -131,7 +150,14 @@ export function createD1TaskQueue(
       task.nextRetryAt || null, task.checkpoint ? JSON.stringify(task.checkpoint) : null,
       task.lastError ? JSON.stringify(task.lastError) : null, task.lastTransitionReason || null,
       task.startedAt || null, task.completedAt || null, task.cycleUpdatedAt || null,
-      JSON.stringify(task.executionLog || []), timestamp, task.id,
+      JSON.stringify(task.executionLog || []), timestamp,
+      task.envelope?.workspaceId || null, task.envelope?.actor || null,
+      task.envelope ? JSON.stringify(task.envelope.contextRefs || []) : null,
+      task.envelope?.specialistId || task.agentId || null,
+      task.envelope?.model?.providerId || null, task.envelope?.model?.modelId || null,
+      task.envelope ? JSON.stringify(task.envelope.permissions || []) : null,
+      task.envelope?.approvalState || null, task.envelope?.idempotencyKey || null,
+      task.contractState || loop.toContractTaskState(task), task.id,
     );
     const log = task.executionLog || [];
     for (let i = previousLogLength; i < log.length; i += 1) {
@@ -214,23 +240,54 @@ export function createD1TaskQueue(
         task.cycleStage = input.cycleStage;
       }
       task.eventId = input.eventId || input.input?.eventReference?.eventId || null;
+      // Canonical envelope idempotency (M4 domain law 2): a duplicate
+      // (workspaceId, idempotencyKey) returns the existing task. The 0008
+      // partial unique index is the storage-layer backstop; a concurrent
+      // insert race surfaces as a unique violation and is resolved by
+      // re-reading the winner instead of creating a second task.
+      const idempotencyKey: string | null = task.envelope?.idempotencyKey || null;
+      const workspaceId: string | null = task.envelope?.workspaceId || null;
+      async function findByIdempotencyKey() {
+        if (!idempotencyKey) return null;
+        const row = await first(
+          "SELECT * FROM agent_tasks WHERE workspace_id IS ? AND idempotency_key = ? ORDER BY created_at LIMIT 1",
+          workspaceId, idempotencyKey,
+        );
+        return row ? { ...rowToTask(row), idempotentReplay: true } : null;
+      }
+      const existing = await findByIdempotencyKey();
+      if (existing) return existing;
       const timestamp = now().toISOString();
-      await run(
-        `INSERT INTO agent_tasks (
-          task_id, kind, agent_id, event_id, project_id, department_id, priority, status, cycle_stage,
-          input_json, resolution_json, collaboration_json, result_json, verification_json,
-          requires_approval, approval_json, attempts, max_attempts, lease_worker_id, lease_expires_at,
-          next_retry_at, checkpoint_json, last_error_json, last_transition_reason, started_at,
-          completed_at, cycle_updated_at, execution_log_json, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        task.id, task.kind, task.agentId || null, task.eventId, task.projectId || null, task.departmentId || null,
-        task.priority, task.status, task.cycleStage, JSON.stringify(task.input || {}),
-        task.input?.resolution ? JSON.stringify(task.input.resolution) : null,
-        task.collaboration ? JSON.stringify(task.collaboration) : null, null, null,
-        task.requiresApproval ? 1 : 0, null, task.attempts, task.maxAttempts, null, null,
-        null, null, null, null, null, null, null,
-        JSON.stringify(task.executionLog || []), task.createdAt || timestamp, timestamp,
-      );
+      try {
+        await run(
+          `INSERT INTO agent_tasks (
+            task_id, kind, agent_id, event_id, project_id, department_id, priority, status, cycle_stage,
+            input_json, resolution_json, collaboration_json, result_json, verification_json,
+            requires_approval, approval_json, attempts, max_attempts, lease_worker_id, lease_expires_at,
+            next_retry_at, checkpoint_json, last_error_json, last_transition_reason, started_at,
+            completed_at, cycle_updated_at, execution_log_json, created_at, updated_at,
+            workspace_id, actor_id, context_refs_json, specialist_id, model_provider_id, model_id,
+            permissions_json, approval_state, idempotency_key, contract_state
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          task.id, task.kind, task.agentId || null, task.eventId, task.projectId || null, task.departmentId || null,
+          task.priority, task.status, task.cycleStage, JSON.stringify(task.input || {}),
+          task.input?.resolution ? JSON.stringify(task.input.resolution) : null,
+          task.collaboration ? JSON.stringify(task.collaboration) : null, null, null,
+          task.requiresApproval ? 1 : 0, null, task.attempts, task.maxAttempts, null, null,
+          null, null, null, null, null, null, null,
+          JSON.stringify(task.executionLog || []), task.createdAt || timestamp, timestamp,
+          workspaceId, task.envelope?.actor || null,
+          JSON.stringify(task.envelope?.contextRefs || []),
+          task.envelope?.specialistId || task.agentId || null,
+          task.envelope?.model?.providerId || null, task.envelope?.model?.modelId || null,
+          JSON.stringify(task.envelope?.permissions || []),
+          task.envelope?.approvalState || null, idempotencyKey, task.contractState || null,
+        );
+      } catch (error: any) {
+        const winner = await findByIdempotencyKey();
+        if (winner) return winner;
+        throw error;
+      }
       for (let i = 0; i < (task.executionLog || []).length; i += 1) {
         const entry = task.executionLog[i];
         await run(
