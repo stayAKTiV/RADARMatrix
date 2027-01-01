@@ -924,6 +924,15 @@ export default function NeuralBrain3D({
     renderer.domElement.addEventListener('pointercancel', onPointerUp);
     renderer.domElement.addEventListener('pointerleave', onPointerLeave);
     renderer.domElement.addEventListener('dblclick', onDoubleClick);
+    // The brain must never zoom from a wheel, trackpad pinch or touch pinch —
+    // only an explicit click on a node (zoomActive) may move the camera.
+    const blockWheel = (event: WheelEvent) => { event.preventDefault(); };
+    const blockGesture = (event: Event) => { event.preventDefault(); };
+    const blockPinch = (event: TouchEvent) => { if (event.touches.length > 1) event.preventDefault(); };
+    renderer.domElement.addEventListener('wheel', blockWheel, { passive: false });
+    renderer.domElement.addEventListener('gesturestart', blockGesture as EventListener, { passive: false });
+    renderer.domElement.addEventListener('gesturechange', blockGesture as EventListener, { passive: false });
+    renderer.domElement.addEventListener('touchmove', blockPinch, { passive: false });
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -1412,6 +1421,10 @@ export default function NeuralBrain3D({
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       renderer.domElement.removeEventListener('dblclick', onDoubleClick);
+    renderer.domElement.removeEventListener('wheel', blockWheel);
+    renderer.domElement.removeEventListener('gesturestart', blockGesture as EventListener);
+    renderer.domElement.removeEventListener('gesturechange', blockGesture as EventListener);
+    renderer.domElement.removeEventListener('touchmove', blockPinch);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       [

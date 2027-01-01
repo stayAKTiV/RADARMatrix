@@ -672,7 +672,7 @@
   white-space: nowrap;
   border: 0;
 }
-.neural-accessible-nav button:focus-visible {
+.neural-accessible-nav.kbd-nav button:focus-visible {
   position: fixed;
   top: 12px;
   left: 12px;
@@ -691,7 +691,7 @@
   letter-spacing: .08em;
 }
 
-.neural-accessible-nav:focus-within {
+.neural-accessible-nav.kbd-nav:focus-within {
   position: fixed;
   top: 12px;
   left: 12px;
