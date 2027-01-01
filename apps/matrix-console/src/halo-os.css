@@ -4,7 +4,18 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-wallpaper{background:radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),radial-gradient(ellipse at 18% 80%,rgba(255,255,255,.28),transparent 36%),linear-gradient(130deg,var(--h-bg) 0%,var(--panel-2) 48%,var(--h-bg) 100%);background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48)),radial-gradient(ellipse at 78% 18%,rgba(255,255,255,.42),transparent 34%),linear-gradient(130deg,var(--h-bg),var(--panel-2) 48%,var(--h-bg));background-size:cover;background-position:center}
 .halo-wallpaper-shade{z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.26),transparent 24%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.32))}
 .halo-topbar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--h-hairline);background:var(--h-glass-soft);backdrop-filter:var(--h-blur);-webkit-backdrop-filter:var(--h-blur)}
-.halo-top-brand{display:flex;align-items:center;gap:8px;font:700 11px var(--h-font-display);letter-spacing:.2em}.halo-brand-mark{font-size:19px;color:var(--h-gold)}.halo-top-brand i{font:500 9px var(--h-font-body);letter-spacing:.12em;color:var(--h-gold);opacity:.8}
+.halo-top-brand{display:flex;align-items:center;gap:9px;font:700 11px var(--h-font-display);letter-spacing:.16em}.halo-brand-name{white-space:nowrap}.halo-top-brand>small{margin-left:3px;color:var(--h-text-dim);font:8px var(--h-font-mono);letter-spacing:.08em}
+.halo-matrix-home{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;flex:0 0 34px;width:34px;height:34px;padding:6px;border:1px solid var(--h-hairline);border-radius:9px;background:rgba(0,0,0,.38);color:var(--h-white);cursor:pointer}
+.halo-matrix-home span,.halo-menu-trigger span{display:block;width:17px;height:1.5px;border-radius:2px;background:currentColor;transform-origin:center;transition:transform .22s ease,opacity .18s ease,width .22s ease}
+.halo-matrix-home.is-open span:first-child,.halo-menu-trigger.is-active span:first-child{transform:translateY(5.5px) rotate(45deg)}
+.halo-matrix-home.is-open span:nth-child(2),.halo-menu-trigger.is-active span:nth-child(2){opacity:0;width:0}
+.halo-matrix-home.is-open span:last-child,.halo-menu-trigger.is-active span:last-child{transform:translateY(-5.5px) rotate(-45deg)}
+.halo-matrix-home:hover,.halo-matrix-home:focus-visible,.halo-matrix-home.is-open{border-color:var(--h-hairline-strong);background:var(--h-hairline);outline-offset:3px}
+.halo-menu-trigger{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:6px}
+.halo-menu-trigger.is-active span:first-child{transform:translateY(5.5px) rotate(45deg)}
+.halo-menu-trigger.is-active span:last-child{transform:translateY(-5.5px) rotate(-45deg)}
+.halo-top-brand>small{display:none}
+@media(min-width:761px){.halo-top-brand>small{display:inline}}
 .halo-top-center{display:flex;align-items:center;gap:8px;color:var(--h-text-dim);font:9px var(--h-font-mono);letter-spacing:.13em}.halo-top-center b{color:var(--h-text-faint)}
 .halo-live-dot{display:inline-block;width:6px;height:6px;border-radius:var(--h-radius-pill);background:var(--green);box-shadow:0 0 10px rgba(255,255,255,.75)}
 .halo-top-right{display:flex;align-items:center;gap:15px}.halo-top-date{font-size:10px;color:var(--h-muted)}.halo-top-icon,.halo-exit{border:1px solid var(--h-hairline);background:var(--h-hairline);color:var(--h-white);border-radius:var(--h-radius-md);height:28px;min-width:30px}.halo-exit{padding:0 10px;font-size:10px;color:var(--h-text-soft)}.halo-exit span{color:var(--h-gold);margin-left:5px}
@@ -328,3 +339,22 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 .halo-browser-footnote{margin:0!important;max-width:none!important;font-size:8px!important;color:var(--h-text-faint)!important}
 .halo-window-deck .halo-window-content{background:transparent}
 @media(max-width:760px){.halo-window-browser{inset:calc(8px + env(safe-area-inset-top)) 8px calc(74px + env(safe-area-inset-bottom));width:auto;max-height:none}.halo-browser-frame{height:42vh}.halo-browser-ownership{gap:8px}.halo-browser-ownership button{margin-left:0}}
+
+
+/* RADARMatrix shell polish: portal surfaces behave like dark dropdowns, not white modal sheets. */
+.halo-window{position:absolute!important;top:58px!important;right:18px!important;left:auto!important;bottom:auto!important;transform:none!important;width:min(760px,calc(100% - 36px))!important;min-height:0!important;max-height:calc(100% - 140px)!important;overflow:hidden!important;background:rgba(5,5,5,.9)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 22px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(26px)!important;-webkit-backdrop-filter:blur(26px)!important;animation:radarmatrix-dropdown-in .2s cubic-bezier(.2,.8,.2,1) both}
+.halo-window-titlebar{background:rgba(255,255,255,.025)!important}
+.halo-window-content{min-height:0;background:transparent!important;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.halo-window-back,.halo-window-controls button{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.14)!important}
+.halo-window-placeholder,.halo-window-placeholder-icon{background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.1)!important}
+@keyframes radarmatrix-dropdown-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.halo-window{position:fixed!important;inset:calc(50px + env(safe-area-inset-top)) 8px auto!important;width:auto!important;max-height:calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:14px!important}.halo-window-content{overflow:auto!important}.halo-top-brand{gap:7px}.halo-brand-name{font-size:9px;letter-spacing:.1em}.halo-top-brand>small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.halo-window{animation:none!important}}
+
+/* Keep both Halo application-menu triggers as animated three-line controls. */
+.halo-matrix-home{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important;width:34px!important;height:34px!important;padding:6px!important;border:1px solid var(--h-hairline)!important;border-radius:9px!important;background:rgba(0,0,0,.38)!important;color:var(--h-white)!important;font-size:0!important}
+.halo-matrix-home span,.halo-menu-trigger span{display:block;width:17px;height:1.5px;border-radius:2px;background:currentColor;transform-origin:center;transition:transform .22s ease,opacity .18s ease,width .22s ease}
+.halo-matrix-home.is-open span:first-child,.halo-menu-trigger.is-active span:first-child{transform:translateY(5.5px) rotate(45deg)}
+.halo-matrix-home.is-open span:nth-child(2),.halo-menu-trigger.is-active span:nth-child(2){opacity:0;width:0}
+.halo-matrix-home.is-open span:last-child,.halo-menu-trigger.is-active span:last-child{transform:translateY(-5.5px) rotate(-45deg)}
+.halo-menu-trigger{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important;padding:6px!important}

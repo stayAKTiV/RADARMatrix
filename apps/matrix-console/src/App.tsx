@@ -10,7 +10,6 @@ import { ShortsDashboard } from './ShortsDashboard';
 import { api } from './api';
 import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
-import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
 import './components/neural-core/composio-connections.css';
 import './components/neural-core/neural-brain-3d.css';
@@ -232,15 +231,13 @@ function App() {
     </div>
 
     <header className="neural-topbar">
-      <button className="neural-command-mark" type="button" aria-label="RADARMatrix command prompt" onClick={() => go(null)}>
-        <CommandPromptMark size={26} />
-      </button>
-      <div className="neural-profile-wrap">
-        <button className="neural-profile-trigger" type="button" aria-label="Open RADAR profile menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
-          <img src="/assets/radar-profile.png" alt="RADAR" />
+      <div className="neural-profile-wrap neural-menu-wrap">
+        <button className={`neural-menu-toggle ${profileOpen ? 'is-open' : ''}`} type="button" aria-label={profileOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={profileOpen} aria-controls="radarmatrix-navigation-menu" onClick={() => setProfileOpen((open) => !open)}>
+          <span /><span /><span />
         </button>
-        {profileOpen && <div className="neural-profile-menu" role="menu" aria-label="RADAR profile menu">
-          <p className="menu-md menu-title">RADAR</p>
+        {profileOpen && <div id="radarmatrix-navigation-menu" className="neural-profile-menu" role="menu" aria-label="RADARMatrix navigation menu">
+          <p className="menu-md menu-title">THE RADARMATRIX</p>
+          <p className="menu-md">keepingAKTiV</p>
           <p className="menu-md">Settings</p>
           <button role="menuitem" onClick={() => go('halo')}>Halo OS settings</button>
           <button role="menuitem" onClick={() => go('ide')}>Matrix IDE</button>
@@ -287,7 +284,7 @@ function App() {
     </NeuralModulePanel>}
 
     <footer className="neural-truth">
-      <p>RADARMatrix · neural operating environment</p>
+      <p>THE RADARMATRIX · keepingAKTiV</p>
     </footer>
   </div>;
 }

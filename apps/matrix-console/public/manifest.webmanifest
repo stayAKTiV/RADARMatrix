@@ -1,8 +1,8 @@
 {
   "id": "/halo",
-  "name": "Halo OS — RADARMatrix",
-  "short_name": "Halo OS",
-  "description": "The Halo OS environment powered by RADARMatrix.",
+  "name": "The RADARMatrix",
+  "short_name": "RADARMatrix",
+  "description": "The RADARMatrix — keepingAKTiV.",
   "start_url": "/halo",
   "scope": "/",
   "display": "standalone",
