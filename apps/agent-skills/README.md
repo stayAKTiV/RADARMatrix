@@ -5,8 +5,8 @@ This directory holds the platform-neutral skill pack that RADARMatrix agents loa
 ## Layout
 
 - `registry.json` — profiles, skill IDs, routing categories, bounded limits, and the canonical `projects` project registry (project records with classification, domain, skill links, related agents, implementation history and roadmap).
-- `skills/<skill-id>/SKILL.md` — the upstream specialist packages, preserved byte-for-byte, plus Matrix-local project specialist skills (for example `radar-sonic-engine`); `skills/radar-master-agent.md` remains the separate Matrix-specific profile.
-- `queues/` — the 15 workflow prompts (14 recipes plus the router), vendored so the master agent resolves them from the repository at load.
+- `skills/<skill-id>/SKILL.md` — the upstream specialist packages, preserved byte-for-byte, plus Matrix-local project specialist skills (for example `radar-sonic-engine` and `apple-music-artist-wordmark`); `skills/radar-master-agent.md` remains the separate Matrix-specific profile.
+- `queues/` — the 16 workflow prompts (15 recipes plus the router), vendored so the master agent resolves them from the repository at load.
 - `knowledge-index.json` — the runtime-resolvable knowledge base, every entry versioned.
 - `source/radar-vibe-queue/` — namespaced upstream operating documents, references, and the handoff template.
 - `skill-manifest.json` — generated inventory of skills, workflows, references, handoff templates, and source documents, with byte lengths and SHA-256 hashes.
@@ -36,3 +36,7 @@ Add a bounded Markdown skill under `skills/`, register a stable skill ID and sou
 The **skill library** is reusable Markdown guidance. **Agent profiles** in `registry.json` select skills and remain bounded by `plan_only` plus empty `allowedMcpTools`; the Matrix-specific RADAR Master Agent is not an upstream skill package. **Workflow prompts** in `queues/` are copy-ready task recipes. **Knowledge resources** include vendored references, handoff templates, and upstream operating documents under `source/radar-vibe-queue/`. **Execution capabilities** are separate: importing this library does not provide live model execution, connector authorization, credentials, autonomous workers, or permission to perform external actions.
 
 The loader verifies every declared file and recorded hash before reporting a complete inventory. `loadSkillBundle(skillId)` and `loadWorkflow(workflowId)` load content on demand rather than inserting every full skill into every model context.
+
+## Apple Music artist wordmark
+
+The `apple-music-artist-wordmark` specialist prepares transparent typographic wordmarks for Apple Music for Artists. It distinguishes the Artist Logo upload from the separate Artist Image rules, follows Apple's live official template and safe area, and requires PNG/alpha/content QA. Load `skills/apple-music-artist-wordmark/SKILL.md` with `queues/apple-music-artist-wordmark.md`. This is preparation guidance only; account access and submission remain separately authorised actions.
