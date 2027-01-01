@@ -4,7 +4,7 @@
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "commit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
     "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
   },
   "limits": {
@@ -216,7 +216,7 @@
     {
       "id": "radar-sonic-engine",
       "name": "RADAR Sonic Engine Intelligence",
-      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts \u2014 project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts — project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
       "sourcePath": "skills/radar-sonic-engine/SKILL.md",
       "file": "skills/radar-sonic-engine/SKILL.md",
       "localExtension": true,
@@ -241,6 +241,19 @@
       "syncState": "ACTIVE",
       "deprecated": false,
       "lastSyncedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "id": "apple-music-artist-wordmark",
+      "name": "Apple Music Artist Wordmark",
+      "sourcePath": "skills/apple-music-artist-wordmark/SKILL.md",
+      "file": "skills/apple-music-artist-wordmark/SKILL.md",
+      "sourceRepository": "https://github.com/stayAKTiV/radar-vibe-queue",
+      "sourceCommit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
+      "contentHash": "c898f6983a5064d01e9989c550bdc8315bd6942d439d1ad99ae9877da0fd795c",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "lastSyncedAt": "2027-01-01T12:25:00.000Z"
     }
   ],
   "agents": [
@@ -266,7 +279,8 @@
         "immersive-image-animation",
         "radar-repo-operations",
         "radarmatrix-systems-architect",
-        "data-metrics-tutoring-engine"
+        "data-metrics-tutoring-engine",
+        "apple-music-artist-wordmark"
       ],
       "categories": [
         "master_agent"
@@ -587,6 +601,20 @@
         "node.js",
         "refactor"
       ]
+    },
+    {
+      "category": "artist_branding",
+      "agentId": "radar_master_agent",
+      "label": "Artist branding / Apple Music wordmark",
+      "priority": 75,
+      "keywords": [
+        "Apple Music artist logo",
+        "Apple Music wordmark",
+        "artist wordmark",
+        "transparent artist logo",
+        "artist typography",
+        "artist logo design"
+      ]
     }
   ],
   "resources": {
@@ -772,7 +800,7 @@
       "domain": "artist-success",
       "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
       "parentBrand": "RADARCHARTS_BY_REM",
-      "description": "Artist Success OS \u2014 the artist-facing application.",
+      "description": "Artist Success OS — the artist-facing application.",
       "version": "1.0.0",
       "status": "REGISTERED",
       "businessOwner": "CZA OF REM",
