@@ -383,8 +383,13 @@ function createMasterIntelligence({ queue, now = () => new Date(), router = rout
   return { intake, status, approvalQueue, approve, reject, systemStatus, classifyDomain, detectConsequential };
 }
 
+const { BrainServiceError, createBrainService } = require('./brain-service.cjs');
+
 module.exports = {
   MasterIntelligenceError,
+  BrainServiceError,
+  createBrainService,
+  createMasterIntelligenceService: createBrainService,
   DOMAIN_SIGNALS,
   CONSEQUENTIAL_ACTIONS,
   classifyDomain,

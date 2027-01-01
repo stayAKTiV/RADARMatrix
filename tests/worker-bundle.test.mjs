@@ -34,7 +34,7 @@ function createD1Shim() {
   const { DatabaseSync } = require('node:sqlite');
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
-  for (const migration of ['0002_event_gateway.sql', '0003_agent_operations.sql']) {
+  for (const migration of ['0002_event_gateway.sql', '0003_agent_operations.sql', '0008_canonical_task_envelope.sql']) {
     db.exec(readFileSync(new URL(`../apps/mcp-server/migrations/${migration}`, import.meta.url), 'utf8'));
   }
   function prepare(sql) {

@@ -114,6 +114,13 @@ import { runAllTests as runSkillSyncTests } from "./skill-sync.test.mjs";
 import { runAllTests as runRadarSonicEngineTests } from "./radar-sonic-engine.test.mjs";
 import { runAllTests as runAgentLoopTests } from "./agent-loop.test.mjs";
 import { runAllTests as runTaskQueueTests } from "./task-queue.test.mjs";
+import { runAllTests as runCanonicalTaskEnvelopeTests } from "./canonical-task-envelope.test.mjs";
+import { runAllTests as runPersistenceConsolidationTests } from "./persistence-consolidation.test.mjs";
+import { runAllTests as runSharedBrainTests } from "./shared-brain.test.mjs";
+import { runAllTests as runChannelTests } from "./channels.test.mjs";
+import { runAllTests as runV1RoutesTests } from "./v1-routes.test.mjs";
+import { runAllTests as runProtocolNegotiationTests } from "./protocol-negotiation.test.mjs";
+import { runAllTests as runProviderAndClientTests } from "./provider-and-clients.test.mjs";
 import { runAllTests as runControlCentreTests } from "./control-centre.test.mjs";
 import { runAllTests as runAgentLoopE2ETests } from "./agent-loop-e2e.test.mjs";
 import { runAllTests as runCollaborationTests } from "./collaboration.test.mjs";
@@ -203,6 +210,13 @@ const suites = [
   { name: "▶ RADAR Sonic Engine Project Registration & Skill Tests (project record, retrieval, provenance)", run: runRadarSonicEngineTests },
   { name: "▶ Agent Loop State Model Tests (statuses, transitions, cycle, priorities, departments)", run: runAgentLoopTests },
   { name: "▶ Durable Task Queue, Scheduler & Worker Tests (leases, retry, DLQ, recovery, approval gate, end-to-end)", run: runTaskQueueTests },
+  { name: "▶ Canonical Task Envelope Tests (normalization, credential refusal, file+D1 idempotency)", run: runCanonicalTaskEnvelopeTests },
+  { name: "▶ Persistence Consolidation Tests (D1 memory backend, workspace isolation, encrypted backup/restore drill)", run: runPersistenceConsolidationTests },
+  { name: "▶ Shared Brain Tests (workspace memory, real tool handlers, governed tasks and chat)", run: runSharedBrainTests },
+  { name: "▶ Channel Tests (pairing, canonical conversations, signed webhooks and honest adapter states)", run: runChannelTests },
+  { name: "▶ API v1 Tests (founder authentication, workspace isolation and idempotent mutations)", run: runV1RoutesTests },
+  { name: "▶ MCP Protocol Negotiation Tests (supported revisions and explicit unsupported-version failure)", run: runProtocolNegotiationTests },
+  { name: "▶ Provider and API Client Tests (provider health states, execution manifest and hashed client lifecycle)", run: runProviderAndClientTests },
   { name: "▶ Control Centre Data Layer & Endpoint Tests (organisation overview, task observatory, extensions, permissions)", run: runControlCentreTests },
   { name: "▶ Agent Loop End-to-End Tests (10-step operating cycle, approval gate, scheduled execution)", run: runAgentLoopE2ETests },
   { name: "▶ Multi-Agent Collaboration & Department Operations Tests (teams, independent verification, leads, work queues)", run: runCollaborationTests },

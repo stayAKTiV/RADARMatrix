@@ -190,12 +190,107 @@ function nextRetryAt({ attempt, now = Date.now(), baseMs = 1000, maxMs = 60000, 
 }
 
 /** Build a new task in QUEUED state at cycle stage OBSERVE. */
+/**
+ * Canonical task envelope (Phase 2, additive).
+ *
+ * Every interface (Console, Matrix API, MCP gateway, Master Intelligence,
+ * workers, D1 queue) references the SAME task record. The envelope carries
+ * the fields the M4 domain contract requires (workspace_id,
+ * idempotency_key, assigned specialist, approval state) plus actor, model,
+ * permissions and context references. Rules:
+ *  - Values are sanitized, bounded, and must never contain credentials.
+ *  - permissions is an allowlist of tool names (strings), never grants.
+ *    Authority is derived server-side at execution time; a skill or task
+ *    referencing a tool never grants it (HANDOFF delegation law).
+ *  - approvalState starts NOT_REQUIRED unless requiresApproval, then
+ *    PENDING. Tokens are never stored in the envelope (M4 domain law 3).
+ *  - idempotencyKey scopes dedupe per workspace (M4 domain law 2).
+ */
+const ENVELOPE_APPROVAL_STATES = Object.freeze([
+  'NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED', 'EXPIRED',
+]);
+
+function envelopeString(value, field, maxLength = 200) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') {
+    throw new AgentLoopError('INVALID_ENVELOPE', `Envelope field ${field} must be a string`);
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/secret|password|api[_-]?key|bearer/i.test(trimmed)) {
+    throw new AgentLoopError('INVALID_ENVELOPE', `Envelope field ${field} must not contain credential material`);
+  }
+  return trimmed.slice(0, maxLength);
+}
+
+function envelopeStringList(value, field, { maxItems = 32, maxLength = 200 } = {}) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    throw new AgentLoopError('INVALID_ENVELOPE', `Envelope field ${field} must be an array of strings`);
+  }
+  return value.slice(0, maxItems).map((item) => {
+    const v = envelopeString(item, field, maxLength);
+    if (v === null) throw new AgentLoopError('INVALID_ENVELOPE', `Envelope field ${field} entries must be non-empty strings`);
+    return v;
+  });
+}
+
+function normalizeEnvelope(input, { requiresApproval = false } = {}) {
+  const source = (input && typeof input === 'object' && input.envelope && typeof input.envelope === 'object')
+    ? input.envelope
+    : {};
+  const pick = (camel, snake) => (source[camel] !== undefined ? source[camel] : (input ? input[camel] ?? input[snake] : undefined));
+  let approvalState = envelopeString(pick('approvalState', 'approval_state'), 'approvalState', 32)
+    || (requiresApproval ? 'PENDING' : 'NOT_REQUIRED');
+  if (!ENVELOPE_APPROVAL_STATES.includes(approvalState)) {
+    throw new AgentLoopError('INVALID_ENVELOPE', `Unknown approval state: ${approvalState}`);
+  }
+  if (requiresApproval && approvalState === 'NOT_REQUIRED') approvalState = 'PENDING';
+  const modelSource = (source.model && typeof source.model === 'object') ? source.model : {};
+  return {
+    workspaceId: envelopeString(pick('workspaceId', 'workspace_id'), 'workspaceId'),
+    actor: envelopeString(pick('actor', 'actor_id') ?? pick('actorId', 'actor_id'), 'actor'),
+    contextRefs: envelopeStringList(pick('contextRefs', 'context_refs'), 'contextRefs'),
+    specialistId: envelopeString(pick('specialistId', 'specialist_id') ?? input?.agentId, 'specialistId'),
+    model: {
+      providerId: envelopeString(modelSource.providerId ?? pick('modelProviderId', 'model_provider_id'), 'model.providerId'),
+      modelId: envelopeString(modelSource.modelId ?? pick('modelId', 'model_id'), 'model.modelId'),
+    },
+    permissions: envelopeStringList(pick('permissions', 'permissions'), 'permissions', { maxItems: 64 }),
+    approvalState,
+    idempotencyKey: envelopeString(pick('idempotencyKey', 'idempotency_key'), 'idempotencyKey'),
+  };
+}
+
+/** Map the runtime queue status to the M4 contract TaskState vocabulary. */
+function toContractTaskState(task) {
+  if (!task || typeof task !== 'object') return 'BLOCKED';
+  switch (task.status) {
+    case 'QUEUED': return task.requiresApproval ? 'AWAITING_APPROVAL' : 'READY';
+    case 'RUNNING': return 'EXECUTING';
+    case 'APPROVAL_WAITING': return 'AWAITING_APPROVAL';
+    case 'SUSPENDED': return 'BLOCKED';
+    case 'FAILED':
+    case 'DEAD_LETTER': return 'FAILED';
+    case 'CANCELLED': return 'CANCELLED';
+    case 'COMPLETED': {
+      const verdict = task.verification && task.verification.verdict;
+      if (verdict === 'VERIFIED') return 'COMPLETED_VERIFIED';
+      if (verdict === 'VERIFICATION_FAILED') return 'VERIFICATION_FAILED';
+      return 'COMPLETED_UNVERIFIED';
+    }
+    default: return 'BLOCKED';
+  }
+}
+
+/** Build a new task in QUEUED state at cycle stage OBSERVE. */
 function createTask(input, { now = () => new Date().toISOString(), id } = {}) {
   if (!input || typeof input !== 'object') throw new AgentLoopError('INVALID_INPUT', 'Task input must be an object');
   if (!input.kind || typeof input.kind !== 'string') throw new AgentLoopError('INVALID_INPUT', 'Task kind is required');
   const priority = input.priority || 'P2';
   if (!isValidPriority(priority)) throw new AgentLoopError('INVALID_PRIORITY', `Unknown priority: ${priority}`);
   const timestamp = now();
+  const envelope = normalizeEnvelope(input, { requiresApproval: Boolean(input.requiresApproval) });
   return {
     id: id || `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     kind: input.kind,
@@ -209,6 +304,8 @@ function createTask(input, { now = () => new Date().toISOString(), id } = {}) {
     input: input.input || {},
     collaboration: input.collaboration || null,
     requiresApproval: Boolean(input.requiresApproval),
+    envelope,
+    contractState: toContractTaskState({ status: 'QUEUED', requiresApproval: Boolean(input.requiresApproval) }),
     maxAttempts: Number.isInteger(input.maxAttempts) && input.maxAttempts > 0 ? input.maxAttempts : 3,
     attempts: 0,
     nextRetryAt: null,
@@ -230,6 +327,9 @@ module.exports = {
   PRIORITIES,
   CYCLE_STAGES,
   ERROR_CLASSES,
+  ENVELOPE_APPROVAL_STATES,
+  normalizeEnvelope,
+  toContractTaskState,
   isTerminal,
   canTransition,
   transitionTask,

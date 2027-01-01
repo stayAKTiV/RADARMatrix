@@ -33,6 +33,7 @@ const workerEntry = (await import('../apps/mcp-server/src/runtime/webhooks/event
 const SECRET = 'ops-github-webhook-test-secret';
 const MIGRATION_0002 = readFileSync(new URL('../apps/mcp-server/migrations/0002_event_gateway.sql', import.meta.url), 'utf8');
 const MIGRATION_0003 = readFileSync(new URL('../apps/mcp-server/migrations/0003_agent_operations.sql', import.meta.url), 'utf8');
+const MIGRATION_0008 = readFileSync(new URL('../apps/mcp-server/migrations/0008_canonical_task_envelope.sql', import.meta.url), 'utf8');
 
 function createSqliteD1() {
   const db = new DatabaseSync(':memory:');
@@ -54,6 +55,7 @@ function freshD1() {
   const shim = createSqliteD1();
   shim.db.exec(MIGRATION_0002);
   shim.db.exec(MIGRATION_0003);
+  shim.db.exec(MIGRATION_0008);
   return shim;
 }
 

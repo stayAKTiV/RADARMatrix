@@ -39,6 +39,7 @@ import { handleMCPRequest, handleMCPHealth, handleProtectedResourceMetadata, han
 import { createOAuthService, oauthConfigFromEnv } from '../mcp-server/src/auth/oauth-server.ts';
 import { createToolApprovalStore, ToolApprovalError } from './tool-approvals.mjs';
 import { getComposioWebhookHandler } from './composio-webhook-routes.mjs';
+import { createV1Routes } from './v1-routes.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,12 @@ const llm = require('../mcp-server/src/runtime/llm-providers.cjs');
 const repoKnowledge = require('../mcp-server/src/runtime/repo-knowledge.cjs');
 const { createTaskQueue } = require('../mcp-server/src/runtime/task-queue.cjs');
 const { createExecutionEngine } = require('../mcp-server/src/runtime/master-intelligence-execution.cjs');
+const { createBrainService } = require('../mcp-server/src/runtime/master-intelligence.cjs');
+const { createConversationService } = require('../mcp-server/src/channels/conversation-service.cjs');
+const { createProviderCapabilityRegistry } = require('../mcp-server/src/runtime/provider-capability-registry.cjs');
+const { createExecutionManifest } = require('../mcp-server/src/runtime/execution-manifest.cjs');
+const { createApiClientRegistry } = require('../mcp-server/src/runtime/api-client-registry.cjs');
+const { defaultRegistry: createDefaultChannelRegistry } = require('../mcp-server/src/channels/channel-router.cjs');
 const { createModelReceiptLog } = require('../mcp-server/src/runtime/model-receipts.cjs');
 const { createRemoteExecutionClient } = await import('./remote-execution.mjs');
 const integrationHealth = require('../mcp-server/src/runtime/integration-health.cjs');
@@ -232,6 +239,83 @@ const miEngine = createExecutionEngine({
 const remoteExecution = createRemoteExecutionClient({ env: process.env });
 
 const founderAuthenticator = await createFounderAuthenticatorFromEnv();
+const authorizedWorkspace = process.env.RADARMATRIX_WORKSPACE_ID || 'w_founder';
+const brainModelRouter = agentModelConnectivity.createConnectivity({ env: process.env }).router;
+const providerRegistry = createProviderCapabilityRegistry({
+  env: process.env,
+  router: brainModelRouter,
+  invoke: async ({ providerId, model }) => {
+    try {
+      const result = await llm.chat({
+        providerId,
+        model,
+        messages: [{ role: 'user', content: 'RADARMatrix provider health check' }],
+        maxTokens: 32,
+        signal: AbortSignal.timeout(15000),
+      });
+      return { invoked: true, ...result };
+    } catch (error) {
+      return { invoked: false, reason: error?.code || 'INVOCATION_FAILED', status: error?.status };
+    }
+  },
+});
+const executionManifest = createExecutionManifest();
+const channelRegistry = createDefaultChannelRegistry(process.env);
+const apiClients = createApiClientRegistry({
+  filePath: process.env.RADARMATRIX_API_CLIENT_REGISTRY || resolve(repoRoot, '.data/api-clients/registry.json'),
+});
+const brain = createBrainService({
+  queue: miQueue,
+  memoryStoreFactory: (workspaceId) => durableMemory.createDurableMemoryStore({
+    dataDir: resolve(process.env.RADARMATRIX_BRAIN_MEMORY_DIR || resolve(repoRoot, '.data/brain-memory'), workspaceId),
+  }),
+  knowledgeDocuments: repoKnowledge.loadRepoKnowledgeDocuments(loadKnowledgeIndex(), { repoRoot }),
+  projectProvider: {
+    list: () => workspaceService.listProjects().map((project) => ({ id: project.id, name: project.name, workspaceId: authorizedWorkspace })),
+  },
+  modelRouter: brainModelRouter,
+  providerRegistry,
+  executionManifest,
+  channelRegistry,
+  execute: (message, options) => miEngine.execute(message, options),
+  runtimeMode: process.env.RADARMATRIX_RUNTIME_MODE || 'fail_closed',
+});
+const conversations = createConversationService({
+  filePath: process.env.RADARMATRIX_CONVERSATION_STORE || resolve(repoRoot, '.data/conversations/store.json'),
+  queue: miQueue,
+  runtimeMode: process.env.RADARMATRIX_RUNTIME_MODE || 'fail_closed',
+});
+const handleV1Route = createV1Routes({
+  brain,
+  conversations,
+  apiClients,
+  authorizedWorkspace,
+  authenticate: async (request) => {
+    const session = founderAuthenticator.authenticateConsole(request);
+    if (session) return { principalId: session.email || 'founder', source: 'matrix-console', roles: ['admin'], scopes: ['radar.read', 'radar.write', 'radar.admin'] };
+    if (founderAuthenticator.authenticateApiKey(request)) return { principalId: 'founder', source: 'api-key', roles: ['admin'], scopes: ['radar.read', 'radar.write', 'radar.admin'] };
+    const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.authorization || '');
+    if (bearer) {
+      try {
+        const client = apiClients.authenticate(bearer[1]);
+        return {
+          principalId: client.clientId,
+          source: 'api-client',
+          workspaceId: client.workspaceId,
+          roles: [],
+          scopes: Array.isArray(client.scopes) ? client.scopes : [],
+          allowedTools: Array.isArray(client.allowedTools) ? client.allowedTools : [],
+          projectRestrictions: Array.isArray(client.projectRestrictions) ? client.projectRestrictions : [],
+        };
+      } catch {
+        return null;
+      }
+    }
+    const access = await accessAuthenticator.authenticate(request);
+    if (access) return { principalId: access.email, source: 'cloudflare-access', roles: ['admin'], scopes: ['radar.read', 'radar.write', 'radar.admin'] };
+    return null;
+  },
+});
 const consoleDist = resolve(here, '../matrix-console/dist');
 
 function corsHeaders(request) {
@@ -415,6 +499,11 @@ const server = createServer(async (request, response) => {
         response.end();
       }
     }
+    return;
+  }
+
+  if (url.pathname.startsWith('/api/v1/')) {
+    await handleV1Route({ request, response, url, sendJson, readJson });
     return;
   }
 
@@ -815,37 +904,39 @@ const server = createServer(async (request, response) => {
         sendJson(request, response, 400, { success: false, error: { code: 'EMPTY_MESSAGE', message: 'message is required' } });
         return;
       }
-      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
-      const messages = [
-        { role: 'system', content: grounding() },
-        ...history.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-          .map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user', content: message },
-      ];
-      // Free keyless providers rate-limit aggressively (HTTP 429). Retry the
-      // whole fallback chain a couple of times with a short backoff before
-      // reporting the model as unavailable.
-      let result = await invokeVerifiedModel(messages, 700);
-      for (let attempt = 0; !result.invoked && attempt < 2; attempt += 1) {
-        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
-        result = await invokeVerifiedModel(messages, 700);
+      const session = founderAuthenticator.authenticateConsole(request);
+      const apiKey = founderAuthenticator.authenticateApiKey(request);
+      const access = !session && !apiKey ? await accessAuthenticator.authenticate(request) : null;
+      if (!session && !apiKey && !access) {
+        sendJson(request, response, 401, { success: false, error: { code: 'UNAUTHENTICATED', message: 'A verified founder principal is required' } });
+        return;
       }
-      if (!result.invoked) {
+      const result = await brain.chat({
+        message,
+        workspace_id: authorizedWorkspace,
+        history: Array.isArray(body.history) ? body.history.slice(-8) : [],
+        principal_id: session?.email || access?.email || 'founder',
+        idempotency_key: body.idempotency_key || body.idempotencyKey || null,
+      });
+      if (result.error) {
         sendJson(request, response, 502, {
           success: false,
-          error: { code: 'MODEL_UNAVAILABLE', message: 'No model provider answered', reason: result.reason, attempts: result.attempts },
+          error: { code: result.error.code || 'MODEL_UNAVAILABLE', message: result.error.message || 'No model provider answered', reason: result.error.reason || null, attempts: result.error.attempts || [] },
         });
         return;
       }
-      sendJson(request, response, 200, {
+      sendJson(request, response, result.status === 'AWAITING_APPROVAL' ? 202 : 200, {
         success: true,
         data: {
-          reply: result.content,
-          providerId: result.providerId,
-          model: result.model,
-          latencyMs: result.latencyMs,
-          fellBack: result.fellBack,
-          attempts: result.attempts,
+          reply: result.reply,
+          providerId: result.providerId || null,
+          model: result.model || null,
+          latencyMs: result.latencyMs || null,
+          fellBack: result.fellBack === true,
+          attempts: result.attempts || [],
+          status: result.status,
+          approval_required: result.approval_required === true,
+          execution: result.execution || null,
         },
       });
       return;

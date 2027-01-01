@@ -543,6 +543,58 @@ const TOOL_REGISTRY: Record<string, MCPToolDefinition> = {
   "radar.browser_automation": TOOL_RADAR_BROWSER_AUTOMATION,
 };
 
+function brainTool(
+  name: string,
+  description: string,
+  required_role: string,
+  is_write_operation: boolean,
+  requiredFields: string[] = [],
+  properties: Record<string, any> = {},
+): MCPToolDefinition {
+  return {
+    name,
+    description,
+    required_role,
+    is_write_operation,
+    input_schema: {
+      type: "object",
+      required: ["workspace_id", ...requiredFields],
+      properties: {
+        workspace_id: { type: "string", description: "Authenticated workspace ID" },
+        ...properties,
+      },
+    },
+    output_schema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string" },
+      },
+      additionalProperties: true,
+    },
+  };
+}
+
+const BRAIN_TOOL_DEFINITIONS: MCPToolDefinition[] = [
+  brainTool("radar.brain_status", "Report shared brain, memory, queue, provider and execution state without exposing credentials", "viewer", false),
+  brainTool("radar.list_projects", "List projects available to the authenticated workspace", "viewer", false),
+  brainTool("radar.search_project", "Search workspace memory and knowledge within one project", "viewer", false, ["project_id", "query"], { project_id: { type: "string" }, query: { type: "string" }, limit: { type: "integer" }, offset: { type: "integer" } }),
+  brainTool("radar.get_agent", "Get one workspace-scoped specialist profile", "viewer", false, ["agent_id"], { agent_id: { type: "string" } }),
+  brainTool("radar.dispatch_task", "Enqueue a governed specialist task; execution and approval remain separate", "contributor", true, ["goal"], { goal: { type: "string" }, agent_id: { type: "string" }, project_id: { type: "string" }, idempotency_key: { type: "string" }, priority: { type: "string" } }),
+  brainTool("radar.get_task", "Get one task in the authenticated workspace", "viewer", false, ["task_id"], { task_id: { type: "string" } }),
+  brainTool("radar.cancel_task", "Cancel a non-terminal task in the authenticated workspace", "editor", true, ["task_id"], { task_id: { type: "string" }, reason: { type: "string" } }),
+  brainTool("radar.memory_search", "Search governed memory in the authenticated workspace", "viewer", false, ["query"], { query: { type: "string" }, limit: { type: "integer" }, offset: { type: "integer" } }),
+  brainTool("radar.list_approvals", "List founder approval queues; no approval decision is exposed to external agents", "admin", false),
+  brainTool("radar.get_approval", "Get one founder approval record", "admin", false, ["approval_id"], { approval_id: { type: "string" } }),
+  brainTool("radar.request_approval", "Request founder approval for an existing governed task", "contributor", true, ["task_id"], { task_id: { type: "string" }, reason: { type: "string" } }),
+  brainTool("radar.list_integrations", "List integration metadata and truthful connection states", "viewer", false),
+  brainTool("radar.check_integration", "Check integration health without assuming availability", "viewer", false, ["integration_id"], { integration_id: { type: "string" } }),
+  brainTool("radar.list_channel_capabilities", "List registered messaging channel capabilities", "viewer", false),
+];
+
+for (const tool of BRAIN_TOOL_DEFINITIONS) {
+  TOOL_REGISTRY[tool.name] = tool;
+}
+
 // ============================================================================
 // VALIDATION FUNCTIONS
 // ============================================================================
