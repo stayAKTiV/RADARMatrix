@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "indexVersion": "1.1.0",
-  "generation": 4,
+  "indexVersion": "1.2.0",
+  "generation": 5,
   "description": "Runtime-resolvable knowledge cues for the RADAR Master Agent. Every entry can be cited by id. Entries whose text lives in a workspace asset are resolved live from the workspace store; entries whose text lives in the repository are resolved from their file path. Nothing here grants capability — resolution is read-only.",
-  "upgradedAt": "2026-12-18T18:45:00.000Z",
+  "upgradedAt": "2027-01-01T12:25:00.000Z",
   "upgradedFrom": "complete upstream skill and supporting-source integration at 817014a30926fdf24cda914dad692f395288b1fb",
   "cueTypes": [
     "workspace-asset",
@@ -682,6 +682,32 @@
       ],
       "summary": "Data-Metrics Tutoring Engine: daily loop that sources information, learns it, tutors every registered agent and feeds results back into the metrics.",
       "use": "Retrieve the tutoring engine contract before running or extending the daily learning cycle.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "skill-apple-music-artist-wordmark",
+      "type": "repo-skill",
+      "file": "skills/apple-music-artist-wordmark/SKILL.md",
+      "tags": [
+        "ARTIST-BRANDING",
+        "TYPOGRAPHY",
+        "APPLE-MUSIC"
+      ],
+      "summary": "Produces and validates transparent typographic artist-name wordmarks for Apple's Artist Logo feature, distinct from Artist Image assets.",
+      "use": "Lead skill for Apple Music Artist Logo design, technical QA, rejection diagnosis, and submission readiness.",
+      "version": "1.0.0"
+    },
+    {
+      "id": "workflow-apple-music-artist-wordmark",
+      "type": "repo-workflow",
+      "file": "queues/apple-music-artist-wordmark.md",
+      "tags": [
+        "ARTIST-BRANDING",
+        "APPLE-MUSIC",
+        "WORDMARK"
+      ],
+      "summary": "Copy-ready production workflow for compliant Apple Music artist wordmarks.",
+      "use": "Load with the Apple Music Artist Wordmark skill when preparing a new artist logo or diagnosing a rejection.",
       "version": "1.0.0"
     }
   ]
