@@ -619,6 +619,7 @@
 .neural-topbar { padding: 16px 22px; }
 .neural-command-mark { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; pointer-events: auto; opacity: .82; transition: opacity 160ms ease, transform 160ms ease; }
 .neural-command-mark:hover, .neural-command-mark:focus-visible { opacity: 1; transform: translateY(-1px); }
+.neural-home-control span { display: block; color: rgba(255,255,255,.84); font: 500 25px/1 ui-sans-serif,system-ui,sans-serif; transform: translateY(-2px); }
 .neural-profile-trigger { width: 36px; height: 36px; padding: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.22); background: #000; }
 .neural-profile-trigger img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; filter: grayscale(1) contrast(1.15) brightness(1.1); }
 .neural-profile-trigger:hover, .neural-profile-trigger:focus-visible { border-color: rgba(255,255,255,.6); box-shadow: 0 0 18px rgba(255,255,255,.16); }

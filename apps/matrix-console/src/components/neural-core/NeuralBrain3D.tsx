@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import * as THREE from 'three';
 import {
   brainMeshVertices,
@@ -10,7 +10,7 @@ import {
 type Point3 = [number, number, number];
 type Face3 = [number, number, number];
 
-type NeuralModuleNode = { id: string; label: string };
+type NeuralModuleNode = { id: string; label: string; description?: string; anchor?: { x: number; y: number } };
 
 type NeuralBrain3DProps = {
   moduleNodes?: NeuralModuleNode[];
@@ -106,26 +106,51 @@ function pickSizeTier(r: number) {
   return SIZE_TIERS[SIZE_TIERS.length - 1];
 }
 
-/** Spread navigation anchors across real vertices on the camera-facing brain surface. */
-function chooseModuleAnchorIndices(vertices: Point3[], extent: number, count: number) {
+/** Map semantic module coordinates to unique, real camera-facing wire vertices. */
+function chooseModuleAnchorIndices(vertices: Point3[], extent: number, nodes: NeuralModuleNode[]) {
   const all = vertices.map((point, index) => ({ index, x: point[0], y: point[1], z: point[2] }));
   const front = all.filter((point) => point.z >= extent * 0.04);
-  const candidates = front.length >= count ? front : all;
+  const candidates = front.length >= nodes.length ? front : all;
   if (!candidates.length) return [] as number[];
-  const first = candidates.reduce((best, point) => point.y > best.y ? point : best, candidates[0]);
-  const chosen = [first];
-  while (chosen.length < Math.min(count, candidates.length)) {
-    let best = candidates[0];
-    let bestDistance = -1;
-    for (const candidate of candidates) {
-      if (chosen.includes(candidate)) continue;
-      let nearest = Infinity;
-      for (const current of chosen) nearest = Math.min(nearest, Math.hypot(candidate.x - current.x, candidate.y - current.y));
-      if (nearest > bestDistance) { bestDistance = nearest; best = candidate; }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  candidates.forEach((point) => {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  });
+  const chosen = new Set<number>();
+  return nodes.map((node, nodeIndex) => {
+    if (node.anchor) {
+      const targetX = minX + (clamp(node.anchor.x, 0, 100) / 100) * (maxX - minX);
+      const targetY = maxY - (clamp(node.anchor.y, 0, 100) / 100) * (maxY - minY);
+      let best = -1;
+      let bestDistance = Infinity;
+      candidates.forEach((candidate) => {
+        if (chosen.has(candidate.index)) return;
+        const distance = Math.pow(candidate.x - targetX, 2) + Math.pow(candidate.y - targetY, 2);
+        if (distance < bestDistance) { bestDistance = distance; best = candidate.index; }
+      });
+      if (best >= 0) { chosen.add(best); return best; }
     }
-    chosen.push(best);
-  }
-  return chosen.map((point) => point.index);
+
+    // Fallback remains deterministic if the registry omits a coordinate.
+    let best = candidates.find((candidate) => !chosen.has(candidate.index)) || candidates[0];
+    let bestDistance = -1;
+    candidates.forEach((candidate) => {
+      if (chosen.has(candidate.index)) return;
+      let nearest = Infinity;
+      chosen.forEach((selectedIndex) => {
+        const selected = vertices[selectedIndex];
+        nearest = Math.min(nearest, Math.hypot(candidate.x - selected[0], candidate.y - selected[1]));
+      });
+      const score = chosen.size ? nearest : candidate.y;
+      if (score > bestDistance) { bestDistance = score; best = candidate; }
+    });
+    chosen.add(best.index);
+    return best.index;
+  });
 }
 
 /** Parse a hex colour into raw sRGB 0..1 components (shader output is not colour-managed). */
@@ -342,6 +367,10 @@ export default function NeuralBrain3D({
 }: NeuralBrain3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const labelCurveRef = useRef<SVGPathElement>(null);
+  const curveId = useId().replace(/:/g, '');
+  const labelTitleRef = useRef<SVGTextPathElement>(null);
+  const labelDescriptionRef = useRef<HTMLParagraphElement>(null);
   const zoomActiveRef = useRef(false);
   const zoomTargetRef = useRef<{ x: number; y: number } | null>(null);
   const onZoomCompleteRef = useRef<(() => void) | undefined>(undefined);
@@ -406,14 +435,14 @@ export default function NeuralBrain3D({
     const moduleMarkerGroup = new THREE.Group();
     moduleMarkerGroup.name = 'RADARMatrix brain-molecule navigation';
     root.add(moduleMarkerGroup);
-    const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes.length);
+    const moduleAnchorIndices = chooseModuleAnchorIndices(wireVertices, extent, moduleNodes);
     const markerHitGeometry = new THREE.SphereGeometry(extent * 0.09, 10, 8);
     const markerHaloGeometry = new THREE.SphereGeometry(extent * 0.038, 12, 10);
     const markerCoreGeometry = new THREE.SphereGeometry(extent * 0.012, 14, 12);
     const markerRingGeometry = new THREE.TorusGeometry(extent * 0.026, extent * 0.0035, 7, 28);
     const markerHitMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
     const moduleMarkerHitTargets: any[] = [];
-    const moduleMarkerEntries: { id: string; label: string; vertexIndex: number; group: any; ring: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
+    const moduleMarkerEntries: { id: string; label: string; description: string; vertexIndex: number; group: any; ring: any; ringMaterial: any; haloMaterial: any; coreMaterial: any; phase: number; hitTarget: any }[] = [];
     moduleNodes.slice(0, moduleAnchorIndices.length).forEach((item, index) => {
       const vertexIndex = moduleAnchorIndices[index];
       const point = wireVertices[vertexIndex];
@@ -434,7 +463,7 @@ export default function NeuralBrain3D({
       group.add(halo, ring, core);
       moduleMarkerGroup.add(group);
       moduleMarkerHitTargets.push(hitTarget);
-      moduleMarkerEntries.push({ id: item.id, label: item.label, vertexIndex, group, ring, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
+      moduleMarkerEntries.push({ id: item.id, label: item.label, description: item.description || 'Open this RADARMatrix module.', vertexIndex, group, ring, ringMaterial, haloMaterial, coreMaterial, phase: index * 0.83, hitTarget });
     });
 
     const adjacency: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -1030,7 +1059,29 @@ export default function NeuralBrain3D({
           probeVec.project(camera);
           const sx = (probeVec.x * 0.5 + 0.5) * viewWidth;
           const sy = (-probeVec.y * 0.5 + 0.5) * viewHeight;
-          if (labelEl.textContent !== activeEntry.label) labelEl.textContent = activeEntry.label;
+          const titleEl = labelTitleRef.current;
+          const descriptionEl = labelDescriptionRef.current;
+          // Align the title curve with the selected vertex's local fibre tangent.
+          const neighbours = adjacency[activeEntry.vertexIndex] || [];
+          if (neighbours.length >= 2 && labelCurveRef.current) {
+            const projected = neighbours.map((index) => {
+              const point = wireVertices[index];
+              const world = root.localToWorld(new THREE.Vector3(point[0], point[1], point[2]));
+              world.project(camera);
+              return { x: (world.x * 0.5 + 0.5) * viewWidth, y: (-world.y * 0.5 + 0.5) * viewHeight };
+            });
+            projected.sort((left, right) => left.x - right.x);
+            const left = projected[0];
+            const right = projected[projected.length - 1];
+            const dx = Math.max(1, right.x - left.x);
+            const slope = clamp((right.y - left.y) / dx, -0.32, 0.32);
+            const y1 = clamp(22 - slope * 102, 5, 39);
+            const y2 = clamp(22 + slope * 102, 5, 39);
+            const controlY = clamp(44 - (y1 + y2) * 0.5, 3, 41);
+            labelCurveRef.current.setAttribute('d', 'M 8 ' + y1.toFixed(1) + ' Q 110 ' + controlY.toFixed(1) + ' 212 ' + y2.toFixed(1));
+          }
+          if (titleEl && titleEl.textContent !== activeEntry.label.toUpperCase()) titleEl.textContent = activeEntry.label.toUpperCase();
+          if (descriptionEl && descriptionEl.textContent !== activeEntry.description) descriptionEl.textContent = activeEntry.description;
           labelEl.style.display = 'block';
           labelEl.style.transform = `translate(${sx}px, ${sy}px) translate(16px, -50%)`;
         } else if (labelEl.style.display !== 'none') {
@@ -1422,7 +1473,11 @@ export default function NeuralBrain3D({
 
   return (
     <div ref={hostRef} className={`radar-neural-3d ${className}`} data-radar-neural-renderer="threejs">
-      <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} />
+      <div ref={labelRef} className="radar-neural-node-label" style={{ display: 'none' }} aria-live="polite">
+        <svg className="radar-neural-node-curve" viewBox="0 0 220 44" aria-hidden="true"><defs><path ref={labelCurveRef} id={`radar-neural-node-curve-path-${curveId}`} d="M 8 34 Q 110 -2 212 34" /></defs><text><textPath ref={labelTitleRef} href={`#radar-neural-node-curve-path-${curveId}`} startOffset="50%" textAnchor="middle">REGION</textPath></text></svg>
+        <p ref={labelDescriptionRef} />
+        <small>SELECT AGAIN TO ENTER</small>
+      </div>
     </div>
   );
 }
