@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -75,7 +75,8 @@ export async function runAllTests() {
     assert.equal(overview.projects.registered, 5);
   });
   check('overview reports skills and integrations from canonical sources', () => {
-    assert.equal(overview.skills.total, 18);
+    const canonicalSkills = JSON.parse(readFileSync(new URL('../apps/agent-skills/registry.json', import.meta.url), 'utf8')).skills.length;
+    assert.equal(overview.skills.total, canonicalSkills);
     assert.ok(overview.integrations.total > 0);
     assert.equal(overview.integrations.operational, 0, 'no integration is operational without a live check');
   });

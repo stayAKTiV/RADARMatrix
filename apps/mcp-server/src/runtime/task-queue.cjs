@@ -129,10 +129,27 @@ function createTaskQueue({
       }
       if (input.eventId) task.eventId = input.eventId;
       if (input.workforceDepartmentId) task.workforceDepartmentId = input.workforceDepartmentId;
+      // Canonical envelope idempotency (M4 domain law 2): a duplicate
+      // (workspaceId, idempotencyKey) returns the existing task instead of
+      // creating a second record. Enforced inside the same mutate/persist
+      // boundary so check-and-insert is atomic for this single-writer store.
+      let result = null;
       mutate((state) => {
+        const key = task.envelope && task.envelope.idempotencyKey;
+        const workspaceId = task.envelope && task.envelope.workspaceId;
+        if (key) {
+          const existing = state.tasks.find(
+            (t) => t.envelope && t.envelope.idempotencyKey === key && t.envelope.workspaceId === workspaceId,
+          );
+          if (existing) {
+            result = { ...existing, idempotentReplay: true };
+            return;
+          }
+        }
         state.tasks.push(task);
+        result = { ...task };
       });
-      return { ...task };
+      return result;
     },
 
     /**

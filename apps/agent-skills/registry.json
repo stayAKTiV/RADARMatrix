@@ -4,7 +4,7 @@
   "sourcePack": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
     "branch": "main",
-    "commit": "817014a30926fdf24cda914dad692f395288b1fb",
+    "commit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
     "adaptation": "The 13 upstream packages and supporting source are vendored byte-for-byte. The RADAR Master Agent, RADAR Repository Operations and RADARMatrix Systems Architect remain separate Matrix-specific profiles."
   },
   "limits": {
@@ -20,12 +20,13 @@
       "sourcePath": "skills/radar-vibe-queue/SKILL.md",
       "file": "skills/radar-vibe-queue/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "53203553f51b8ffa8d1fa83914c28c2a7fd6489e548b898e91e1cc7e9f630c0e",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Route tasks to the smallest relevant bundled RADAR workflow. Use when the request is RADARCharts-specific, uses this repository’s queue prompts, or genuinely spans multiple bundled specialties; otherwise defer to the account’s focused skill for generic work."
     },
     {
       "id": "agent-continuation",
@@ -33,12 +34,13 @@
       "sourcePath": "skills/agent-continuation/SKILL.md",
       "file": "skills/agent-continuation/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "d7939d1a19e01d9e92a9371e9192f90944925b8333ed96ab1f865afe0c7bb9b0",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Preserve implementation continuity during a genuine multi-agent or cross-session coding handoff. Use when another agent must resume work and a shared project ledger is allowed; do not create a handoff file for ordinary single-agent tasks or against user/repository policy."
     },
     {
       "id": "universal-agent-architect",
@@ -46,12 +48,13 @@
       "sourcePath": "skills/universal-agent-architect/SKILL.md",
       "file": "skills/universal-agent-architect/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "9a50fa6fb26133ec9fc631b9fc809283dd5424fb98d341b8181f557bcdbc6cc3",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Design or materially revise an AI agent or tool-using system. Use for agent architecture, permissioned tool contracts, orchestration, memory, human approval, observability, and evaluation; defer routine application coding and generic workflow automation to focused account skills."
     },
     {
       "id": "radar-meta",
@@ -59,12 +62,13 @@
       "sourcePath": "skills/radar-meta/SKILL.md",
       "file": "skills/radar-meta/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "7f8b304712e8ed45e80cfdc24377fc40b808ee5ece0ba73f20be2aeea88c4308",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Social/account intelligence for RADARCharts by REM. Use for authorized RADARCharts account, audience, content, community, collaboration, trend, brand, or growth analysis; default to read-only recommendations, with consequential account changes requiring explicit authorization."
     },
     {
       "id": "application-engineering",
@@ -72,12 +76,13 @@
       "sourcePath": "skills/application-engineering/SKILL.md",
       "file": "skills/application-engineering/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "ec7db036de48cec70c3cdc7e3474b222e94d1f6aceea2ec6e197a8c6c504666e",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Portable cross-layer application-engineering checklist. Use when a product change spans multiple layers or needs coordinated requirements, architecture, implementation, and verification not better served by a focused framework/domain skill; defer standalone API, accessibility, security, performance, or framework-specific work."
     },
     {
       "id": "web-development",
@@ -85,12 +90,13 @@
       "sourcePath": "skills/web-development/SKILL.md",
       "file": "skills/web-development/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "932fe9dd2e38ea24e3ad73e17d4450af8adefc8f23dde4d3e744df12ef1cd479",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Portable coordination checklist for web-app changes that cross frontend and backend concerns. Use when a web task needs an end-to-end project-context review; defer focused accessibility, security, performance, SEO, API, design, and framework work to the matching account skill."
     },
     {
       "id": "lovable-vibecode",
@@ -98,12 +104,13 @@
       "sourcePath": "skills/lovable-vibecode/SKILL.md",
       "file": "skills/lovable-vibecode/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "ef9d602eb21e0dab5dffbc6b41c8da1f30f26f1bd31d71d0b1ed41c5a8bce161",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Review or modify applications built with Lovable or another prompt-driven AI app builder. Use when builder-specific output, connected services, generated code, or platform settings require verification; treat generated changes as untrusted and use account engineering specialists for general implementation."
     },
     {
       "id": "debug-incident",
@@ -111,12 +118,13 @@
       "sourcePath": "skills/debug-incident/SKILL.md",
       "file": "skills/debug-incident/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "702e09a9320d8cf177e603d353e645ca02554c8787c0af5f3035d88e4db27dc7",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Triage a service incident or a difficult, cross-layer software failure. Use for impact assessment, evidence preservation, coordinated mitigation/rollback, root-cause investigation, and recovery verification; use the account’s systematic-debugging skill for routine isolated bugs."
     },
     {
       "id": "market-intelligence",
@@ -124,12 +132,13 @@
       "sourcePath": "skills/market-intelligence/SKILL.md",
       "file": "skills/market-intelligence/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "cf87dc817c7eec2f0cf6e782b335c6855feb165f021e5ccc214789eaddd2ad85",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Portable finance-oriented research protocol for companies, securities, filings, market data, valuation context, and portfolio risk. Use when source dates, fiscal periods, units, estimates, and financial uncertainty need explicit discipline; defer detailed investment analysis to finance-pro-playbooks and do not infer broker integration or trading capability."
     },
     {
       "id": "code-language",
@@ -137,12 +146,13 @@
       "sourcePath": "skills/code-language/SKILL.md",
       "file": "skills/code-language/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "4932ddadb42c8d8b5903a92188532b7e534d3e496aa6a4ad0c31b4a0feaae00e",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Preserve behavior across programming-language translation or migration. Use when version-specific semantics, types, Unicode, time, ownership, async/concurrency, or runtime behavior materially affect correctness; defer routine implementation, debugging, security, and performance work to focused account skills."
     },
     {
       "id": "authorized-product-study",
@@ -150,12 +160,13 @@
       "sourcePath": "skills/authorized-product-study/SKILL.md",
       "file": "skills/authorized-product-study/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "8a84f8db132a297850b22fe19e878733d643df135481671e09b87f4df6054d37",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Study an existing website, app, or digital product before designing an independent functional equivalent or conducting an authorized audit. Use for scoped public-flow mapping, feature comparison, and evidence-backed usability observations; do not bypass access controls or copy protected expression."
     },
     {
       "id": "frontier-router",
@@ -163,12 +174,13 @@
       "sourcePath": "skills/frontier-router/SKILL.md",
       "file": "skills/frontier-router/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "d785ef3b59949a51e842e49479f4427af85faf4b0b58e726443b8c744f7f5861",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "First-pass, project-aware skill router for tasks that may need specialized agent guidance. Use before task execution when several skills may apply, when working inside a project with its own instructions or skill pack, or when selecting among account and repository skills. Identify the requested outcome and project context, inspect the available skill inventory, then load only the best-fit specialist skills."
     },
     {
       "id": "immersive-image-animation",
@@ -176,12 +188,13 @@
       "sourcePath": "skills/immersive-image-animation/SKILL.md",
       "file": "skills/immersive-image-animation/SKILL.md",
       "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
-      "sourceCommit": "817014a30926fdf24cda914dad692f395288b1fb",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
       "contentHash": "513879f1dbc751a44dc7c3de0fca6eb041229e414096b2e611c8669b689875c7",
       "validationStatus": "VALIDATED",
       "syncState": "ACTIVE",
       "deprecated": false,
-      "lastSyncedAt": "2026-12-18T18:35:49.118Z"
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z",
+      "description": "Animate a supplied still image into a restrained, realistic image-to-video immersion loop. Use for bringing illustrated or photographic scenes to life with subtle environmental motion, buoyancy, particles, light, and stable camera movement while preserving the source composition."
     },
     {
       "id": "radar-master-agent",
@@ -216,7 +229,7 @@
     {
       "id": "radar-sonic-engine",
       "name": "RADAR Sonic Engine Intelligence",
-      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts \u2014 project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
+      "description": "Project specialist for RADAR Sonic Engine: ambient audio and soundscape orchestration for RADARCharts — project identity, product requirements, central audio controller, Web Audio engineering, circadian soundscapes, audio priorities, mobile lifecycle and technical references.",
       "sourcePath": "skills/radar-sonic-engine/SKILL.md",
       "file": "skills/radar-sonic-engine/SKILL.md",
       "localExtension": true,
@@ -241,6 +254,36 @@
       "syncState": "ACTIVE",
       "deprecated": false,
       "lastSyncedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "id": "faithful-logo-animation",
+      "name": "faithful-logo-animation",
+      "description": "Animate a supplied logo or lettering image in After Effects style without redesigning or regenerating it — preserve exact wording, letterforms, proportions, colors, and texture while adding a restrained 10-second mechanical reveal, glitch, and clean resolve. Use when the user provides a reference logo image (and optionally a reference video) and asks to animate it faithfully, recreate a monochrome logo-animation video from a static image, or says to animate existing pixels rather than generate a new logo.",
+      "sourcePath": "skills/faithful-logo-animation/SKILL.md",
+      "file": "skills/faithful-logo-animation/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
+      "contentHash": "834acc0406e635e1a574c9605379cec1f80d81b96b904520d5e44232213f2af3",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "localExtension": false,
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z"
+    },
+    {
+      "id": "project-core-intelligence",
+      "name": "project-core-intelligence",
+      "description": "Deep project reconnaissance and living technical knowledge skill. Use before substantial changes in an existing codebase, when an agent must understand project origin, architecture, development stack, build and deployment pipeline, implemented features, dependencies, integrations, history, technical debt, security boundaries, and current verified state. Suitable for Mistral Vibe and multi-agent handoffs.",
+      "sourcePath": "skills/project-core-intelligence/SKILL.md",
+      "file": "skills/project-core-intelligence/SKILL.md",
+      "sourceRepository": "https://github.com/remRADAR/radar-vibe-queue",
+      "sourceCommit": "fcc7127e21c237eed92f95b79fad6df97ae8c870",
+      "contentHash": "e624b18b4f02aaceadf1ec12aea0225bbbb5bc1d0482ee385c78888a0cb064b0",
+      "validationStatus": "VALIDATED",
+      "syncState": "ACTIVE",
+      "deprecated": false,
+      "localExtension": false,
+      "lastSyncedAt": "2027-01-01T04:25:59.548Z"
     }
   ],
   "agents": [
@@ -772,7 +815,7 @@
       "domain": "artist-success",
       "parentOrganisation": "ROYAL_EMPIRE_MANAGEMENT",
       "parentBrand": "RADARCHARTS_BY_REM",
-      "description": "Artist Success OS \u2014 the artist-facing application.",
+      "description": "Artist Success OS — the artist-facing application.",
       "version": "1.0.0",
       "status": "REGISTERED",
       "businessOwner": "CZA OF REM",

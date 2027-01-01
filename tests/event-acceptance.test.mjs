@@ -45,6 +45,7 @@ const SECRET = 'acceptance-github-secret';
 const MIGRATIONS = [
   '../apps/mcp-server/migrations/0002_event_gateway.sql',
   '../apps/mcp-server/migrations/0003_agent_operations.sql',
+  '../apps/mcp-server/migrations/0008_canonical_task_envelope.sql',
 ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'));
 
 function createSqliteD1() {

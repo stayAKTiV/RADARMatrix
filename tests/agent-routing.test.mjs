@@ -3,12 +3,14 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { getAgentDirectory, planTask, loadSkillText, getRegistrySummary } = require('../apps/mcp-server/src/runtime/agent-routing.cjs');
+const { readFileSync } = require('node:fs');
+const canonicalSkillCount = JSON.parse(readFileSync(new URL('../apps/agent-skills/registry.json', import.meta.url), 'utf8')).skills.length;
 
 export function runAllTests() {
   const summary = getRegistrySummary();
   assert.equal(summary.version, '0.7.0');
   assert.equal(summary.agentCount, 10);
-  assert.equal(summary.skillCount, 18);
+  assert.equal(summary.skillCount, canonicalSkillCount);
 
   const directory = getAgentDirectory();
   assert.equal(directory.executionMode, 'plan_only');
