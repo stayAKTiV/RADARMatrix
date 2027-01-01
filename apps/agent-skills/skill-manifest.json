@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": "2.0.0",
+  "manifestVersion": "2.1.0",
   "description": "Complete integrity inventory for the RADAR Master Agent knowledge library.",
   "agent": "radar_master_agent",
   "provenance": {
     "repository": "https://github.com/remRADAR/radar-vibe-queue",
-    "commit": "280a619f6a37f463f35a85b1b65dd4d8d858e98c",
+    "commit": "597364b30bf5ee087f5e6367fb3b5b5166c2e0c0",
     "integration": "Vendored source; hashes are computed from actual bytes on disk."
   },
   "counts": {
