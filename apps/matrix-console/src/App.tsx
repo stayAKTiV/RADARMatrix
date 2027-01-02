@@ -8,7 +8,7 @@ import { NeuralModulePanel } from './components/neural-core/NeuralModulePanel';
 import { HaloDesktop } from './HaloDesktop';
 import { ShortsDashboard } from './ShortsDashboard';
 import { api } from './api';
-import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill } from './api';
+import type { ApiAgent, ApiComposioStatus, ApiComposioToolkit, ApiConnection, ApiCue, ApiHealth, ApiLiveCheck, ApiQueue, ApiSkill, ApiBrainStatus, ApiProviderRecord, ApiExecutionManifestEntry } from './api';
 import { IconArrow, IconConnections, IconInfo, IconOperator, IconSearch, IconSend, IconSpark } from './components/neural-core/MatrixIcons';
 import { CommandPromptMark } from './CommandPromptMark';
 import './components/neural-core/neural-core.css';
@@ -165,11 +165,17 @@ function App() {
     setChatBusy(true);
     const result = await api.chat(trimmed, history);
     setChatBusy(false);
-    if (result.ok && result.data) {
+    if (result.ok && result.data?.reply) {
       setChatMessages((messages) => [...messages, {
         role: 'assistant',
-        content: result.data!.reply,
-        meta: `${result.data!.providerId} · ${result.data!.model} · ${result.data!.latencyMs}ms`,
+        content: result.data!.reply!,
+        meta: `${result.data!.providerId || 'unknown'} · ${result.data!.model || 'unknown'} · ${result.data!.latencyMs || 0}ms`,
+      }]);
+    } else if (result.ok && result.data?.status === 'AWAITING_APPROVAL') {
+      setChatMessages((messages) => [...messages, {
+        role: 'assistant',
+        content: 'Founder approval is required before this action can execute. No external action was performed.',
+        meta: 'APPROVAL_REQUIRED',
       }]);
     } else {
       setChatMessages((messages) => [...messages, {
@@ -417,6 +423,9 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
   const [composioBusy, setComposioBusy] = useState<string | null>(null);
   const [composioError, setComposioError] = useState<string | null>(null);
   const [connectLink, setConnectLink] = useState<{ toolkit: string; url: string } | null>(null);
+  const [brainStatus, setBrainStatus] = useState<ApiBrainStatus | null>(null);
+  const [providers, setProviders] = useState<ApiProviderRecord[]>([]);
+  const [executionManifest, setExecutionManifest] = useState<ApiExecutionManifestEntry[]>([]);
 
   const loadComposio = async () => {
     setComposioLoading(true);
@@ -447,6 +456,12 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
   useEffect(() => {
     void api.authStatus().then((result) => { if (result.ok && result.data) setAuth(result.data); });
     void loadComposio();
+  }, []);
+
+  useEffect(() => {
+    void api.brainStatus().then((result) => { if (result.ok && result.data) setBrainStatus(result.data); });
+    void api.providers().then((result) => { if (result.ok && result.data) setProviders(result.data.providers); });
+    void api.executionManifest().then((result) => { if (result.ok && result.data) setExecutionManifest(result.data.agents); });
   }, []);
 
   const startComposioConnect = async (toolkit: string) => {
@@ -492,6 +507,13 @@ function Connections({ records, health, liveChecks }: { records: ApiConnection[]
       })}</div>}
       {connectLink && <div className="composio-connect-link"><p>Finish authorizing {connectLink.toolkit}:</p><a href={connectLink.url} target="_blank" rel="noreferrer">Continue to {connectLink.toolkit} authorization ↗</a><small>After authorization, return here and refresh the connection status.</small></div>}
       <div className="composio-footer"><button type="button" className="quiet" disabled={composioLoading} onClick={() => void loadComposio()}>Refresh connection status</button></div>
+    </section>
+    <section className="panel connections"><PanelHeading title="Unified brain" kicker="SHARED RUNTIME" />
+      <div className="connection-row"><div className="connection-icon"><IconSpark size={14} /></div><div><strong>Brain status</strong><small>{brainStatus ? `Memory ${brainStatus.memory.records} · queue ${brainStatus.queue.available ? 'available' : 'unavailable'}` : 'v1 status unavailable'}</small></div><Badge tone={brainStatus?.status === 'OPERATIONAL' ? 'green' : 'gold'}>{brainStatus?.status || 'UNKNOWN'}</Badge></div>
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Providers</strong><small>{providers.length} catalogue records · live health only after invocation</small></div><Badge tone={providers.some((provider) => provider.states.reachable === 'REACHABLE') ? 'green' : 'gold'}>{providers.filter((provider) => provider.states.reachable === 'REACHABLE').length} REACHABLE</Badge></div>
+      <div className="connection-row"><div className="connection-icon"><IconConnections size={14} /></div><div><strong>Channels</strong><small>{brainStatus?.channels?.items?.length || 0} registered adapters · no green state without live evidence</small></div><Badge tone="gold">UNVERIFIED</Badge></div>
+      <div className="connection-row"><div className="connection-icon"><IconOperator size={14} /></div><div><strong>Execution manifest</strong><small>{executionManifest.filter((agent) => agent.operational).length} operational · {executionManifest.length} declared entries</small></div><Badge tone="gold">PLAN_ONLY</Badge></div>
+      <p className="caption">Catalogue entries, configured credentials and mocked tests are not production health evidence.</p>
     </section>
     <section className="panel connections"><PanelHeading title="Provider status" kicker="LIVE CATALOGUE" />{liveChecks.length > 0 && <div className="live-checks">{liveChecks.map((c) => <div className="live-check" key={c.id}><strong>{c.id}</strong><Badge tone={c.ok ? 'green' : c.state === 'NOT_CONFIGURED' ? 'gold' : 'red'}>{c.state}</Badge><small>{c.detail}</small></div>)}</div>}{records.map((row) => <div className="connection-row" key={row.id}><div className="connection-icon"><IconConnections size={14} /></div><div><strong>{row.provider}</strong><small>{row.category}</small></div><Badge tone={row.connectionState === 'AVAILABLE' ? 'green' : row.authorizationState === 'AUTHORIZED_VERIFIED' ? 'gold' : 'red'}>{row.connectionState}</Badge><span>{row.authorizationState}</span><button onClick={() => window.alert(`${row.provider}: ${row.authorizationState} / ${row.connectionState}`)}>Details</button></div>)}</section><div className="settings-note"><span><IconConnections size={14} /></span><p>Matrix API: {health?.ok ? `reachable · memory ${health.memory} · model ${health.model}` : 'unreachable'}. Mutations remain paused.</p></div></>;
 }

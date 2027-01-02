@@ -158,10 +158,7 @@ import {
   TOOL_REGISTRY,
 } from "./chatgpt-app-contract.ts";
 
-import {
-  getAgentDirectory,
-  planTask,
-} from "./runtime/agent-routing.cjs";
+import { createBrainService } from "./runtime/master-intelligence.cjs";
 
 /**
  * Runtime mode (M2.2 security correction — fail closed by default).
@@ -302,6 +299,8 @@ const membershipProvider = productionAuthConfigured
  * AUTHENTICATION
  * --------------------------------------------------------------------------
  */
+
+const brainService = createBrainService({ runtimeMode });
 
 function authenticate(
   request: MCPRequest,
@@ -601,86 +600,11 @@ function validateResponse(
 function executeTool(
   request: AuthenticatedRequest,
 ): Record<string, any> {
-  switch (request.tool) {
-    case "radar.search":
-      return {
-        results: [],
-        total: 0,
-      };
-
-    case "radar.recall":
-      return {
-        decisions: [],
-        memories: [],
-      };
-
-    case "radar.get_context":
-      return {
-        workspace_id:
-          request.workspace_id,
-        config: {},
-        entities: [],
-      };
-
-    case "radar.list_agents":
-      return {
-        ...getAgentDirectory(request.params.category),
-        workspace_id: request.workspace_id,
-      };
-
-    case "radar.plan_task":
-      return {
-        ...planTask(request.params.goal, request.params.category),
-        workspace_id: request.workspace_id,
-      };
-
-    case "radar.browser_automation":
-      return {
-        status: "approval_required",
-        action: request.params.action,
-        approval_required: true,
-        executed: false,
-        reason: "Browser automation is approval-gated; the workstation Chromium host adapter executes it after approval.",
-        workspace_id: request.workspace_id,
-      };
-
-    case "radar.get_project":
-      return {
-        project_id:
-          request.params.project_id,
-        name: "Project",
-        entities: [],
-      };
-
-    case "radar.get_entity":
-      return {
-        entity_id:
-          request.params.entity_id,
-        type: "entity",
-        data: {},
-      };
-
-    case "radar.remember":
-      return {
-        memory_id: generateId(),
-        recorded_at:
-          new Date().toISOString(),
-      };
-
-    case "radar.record_decision":
-      return {
-        decision_id: generateId(),
-        recorded_at:
-          new Date().toISOString(),
-      };
-
-    default:
-      throw new GatewayError(
-        "UNKNOWN_TOOL",
-        `Unknown tool: ${request.tool}`,
-        404,
-      );
+  const data = brainService.handleTool(request.tool, request.params, request);
+  if (request.tool === "radar.search") {
+    return { results: data.results || [], total: data.total || 0 };
   }
+  return data;
 }
 
 /**
@@ -1156,7 +1080,7 @@ function normalizeError(
     error &&
     typeof error === "object" &&
     "name" in error &&
-    error.name === "TaskRoutingError" &&
+    ["TaskRoutingError", "MasterIntelligenceError", "BrainServiceError"].includes(String(error.name)) &&
     "code" in error &&
     "status" in error
   ) {

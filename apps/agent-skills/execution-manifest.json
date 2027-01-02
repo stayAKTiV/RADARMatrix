@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "manifestVersion": "2027-01-01",
+  "defaultCapability": "plan_only",
+  "agents": [
+    {
+      "agentId": "radar_master_intelligence",
+      "capability": "governed_execution_candidate",
+      "executionEnabled": false,
+      "toolGrants": [],
+      "capabilityDeclarations": ["orchestration", "task_envelope", "model_receipts"],
+      "note": "Founder activation and explicit tool grants are required before execution."
+    },
+    {
+      "agentId": "radar_orchestrator",
+      "capability": "plan_only",
+      "executionEnabled": false,
+      "toolGrants": [],
+      "capabilityDeclarations": ["routing", "department_coordination"]
+    },
+    {
+      "agentId": "cza_of_rem",
+      "capability": "founder_control",
+      "executionEnabled": false,
+      "toolGrants": [],
+      "capabilityDeclarations": ["founder_approval"],
+      "note": "Founder authority is not an agent execution grant."
+    }
+  ]
+}

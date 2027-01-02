@@ -14,72 +14,7 @@
 
 import assert from "assert";
 
-// ============================================================================
-// TOOL REGISTRY (mirrors chatgpt-app-contract.ts)
-// ============================================================================
-
-const TOOL_REGISTRY = {
-  "radar.search": {
-    name: "radar.search",
-    description: "Full-text and semantic search",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.recall": {
-    name: "radar.recall",
-    description: "Retrieve from decision log",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.get_context": {
-    name: "radar.get_context",
-    description: "Load workspace context",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.get_project": {
-    name: "radar.get_project",
-    description: "Get project metadata",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.get_entity": {
-    name: "radar.get_entity",
-    description: "Get entity details",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.list_agents": {
-    name: "radar.list_agents",
-    description: "List configured specialist profiles",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.plan_task": {
-    name: "radar.plan_task",
-    description: "Create a plan-only route to specialist agents",
-    required_role: "viewer",
-    is_write_operation: false,
-  },
-  "radar.remember": {
-    name: "radar.remember",
-    description: "Record to memory",
-    required_role: "contributor",
-    is_write_operation: true,
-  },
-  "radar.record_decision": {
-    name: "radar.record_decision",
-    description: "Log decision",
-    required_role: "editor",
-    is_write_operation: true,
-  },
-  "radar.browser_automation": {
-    name: "radar.browser_automation",
-    description: "Request a governed browser automation action",
-    required_role: "editor",
-    is_write_operation: true,
-  },
-};
+import { TOOL_REGISTRY } from "../apps/mcp-server/src/chatgpt-app-contract.ts";
 
 // ============================================================================
 // TEST SUITE: Tool Existence
@@ -397,23 +332,30 @@ export function testWriteOperationGating() {
 // ============================================================================
 
 export function testToolRegistry() {
+  const requiredTools = [
+    "radar.search", "radar.recall", "radar.get_context", "radar.get_project",
+    "radar.get_entity", "radar.list_agents", "radar.plan_task", "radar.remember",
+    "radar.record_decision", "radar.browser_automation", "radar.brain_status",
+    "radar.list_projects", "radar.search_project", "radar.get_agent",
+    "radar.dispatch_task", "radar.get_task", "radar.cancel_task", "radar.memory_search",
+    "radar.list_approvals", "radar.get_approval", "radar.request_approval",
+    "radar.list_integrations", "radar.check_integration", "radar.list_channel_capabilities",
+  ];
   const tests = [
     {
-      name: "Tool registry contains 10 tools",
-      expected: 10,
+      name: "Tool registry preserves the foundation and adds the shared-brain contracts",
+      expected: requiredTools.length,
       actual: Object.keys(TOOL_REGISTRY).length,
     },
     {
-      name: "Tool registry contains 7 read-only tools",
-      expected: 7,
-      actual: Object.values(TOOL_REGISTRY).filter((t) => !t.is_write_operation)
-        .length,
+      name: "Tool registry contains 18 read-only tools",
+      expected: 18,
+      actual: Object.values(TOOL_REGISTRY).filter((t) => !t.is_write_operation).length,
     },
     {
-      name: "Tool registry contains 3 write tools",
-      expected: 3,
-      actual: Object.values(TOOL_REGISTRY).filter((t) => t.is_write_operation)
-        .length,
+      name: "Tool registry contains 6 write tools",
+      expected: 6,
+      actual: Object.values(TOOL_REGISTRY).filter((t) => t.is_write_operation).length,
     },
   ];
 
@@ -425,6 +367,15 @@ export function testToolRegistry() {
     } catch (error) {
       console.log(`  ✗ ${test.name}: ${error.message}`);
     }
+  }
+  try {
+    assert.deepEqual(requiredTools.filter((name) => !TOOL_REGISTRY[name]), []);
+    assert.equal(TOOL_REGISTRY["radar.list_approvals"].required_role, "admin");
+    assert.equal(TOOL_REGISTRY["radar.get_approval"].required_role, "admin");
+    assert.equal(TOOL_REGISTRY["radar.dispatch_task"].is_write_operation, true);
+    console.log("  ✓ Every shared-brain tool is registered with least-privilege permissions");
+  } catch (error) {
+    console.log(`  ✗ Shared-brain registry permissions: ${error.message}`);
   }
 }
 

@@ -91,11 +91,41 @@ export interface ApiHealth {
 }
 
 export interface ApiChatReply {
-  reply: string;
-  providerId: string;
-  model: string;
-  latencyMs: number;
+  reply: string | null;
+  providerId: string | null;
+  model: string | null;
+  latencyMs: number | null;
   fellBack: boolean;
+  status?: string;
+  approval_required?: boolean;
+  execution?: unknown;
+}
+
+export interface ApiBrainStatus {
+  status: string;
+  workspace_id: string;
+  memory: { available: boolean; durable: boolean; records: number };
+  queue: { available: boolean; total?: number; reason?: string };
+  providers: { configuredProviders?: number; reachableProviders?: number; availableInvocations?: number; reason?: string };
+  executionManifest: { available: boolean; agents?: number; reason?: string };
+  channels?: { available: boolean; items?: { id: string; capabilities: string[]; health: { configured: boolean; connectionState: string } }[]; reason?: string };
+}
+
+export interface ApiProviderRecord {
+  id: string;
+  name: string;
+  states: Record<string, string>;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+}
+
+export interface ApiExecutionManifestEntry {
+  agentId: string;
+  capability: string;
+  executionEnabled: boolean;
+  operational: boolean;
+  toolGrants: string[];
+  capabilityDeclarations: string[];
 }
 
 export interface ApiPlan {
@@ -253,6 +283,10 @@ export const api = {
   login: (passcode: string) => request<{ authenticated: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
   logout: () => request<{ authenticated: boolean }>('/api/auth/logout', { method: 'POST' }),
   health: () => request<ApiHealth>('/api/health'),
+  brainStatus: () => request<ApiBrainStatus>('/api/v1/brain/status'),
+  providers: () => request<{ providers: ApiProviderRecord[] }>('/api/v1/providers'),
+  providerHealth: (providerId: string) => request<ApiProviderRecord>(`/api/v1/providers/${encodeURIComponent(providerId)}/health`),
+  executionManifest: () => request<{ agents: ApiExecutionManifestEntry[] }>('/api/v1/execution-manifest'),
   agents: () => request<{ agents: ApiAgent[]; count: number }>('/api/agents'),
   skills: () => request<{ skills: ApiSkill[]; count: number }>('/api/skills'),
   skillContent: (id: string) => request<ApiSkillContent>(`/api/skills/${encodeURIComponent(id)}`),

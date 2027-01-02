@@ -20,6 +20,7 @@ import {
 import { RemoteD1ExecutionClient } from "./runtime/durable-execution/remote-client.ts";
 import { oauthConfigFromEnv } from "./auth/oauth-server.ts";
 import { createRateLimiter } from "./auth/rate-limit.ts";
+import { protocolVersionError } from "./auth/protocol-negotiation.ts";
 
 const SERVER_INFO = { name: "radarmatrix", version: "0.9.0" };
 const MAX_SESSIONS = 128;
@@ -289,6 +290,12 @@ export async function handleMCPRequest(req: IncomingMessage, res: ServerResponse
       sendRpcError(res, tooLarge ? 413 : 400, tooLarge ? -32600 : -32700, tooLarge ? "Request body is too large" : "Invalid JSON");
       return;
     }
+  }
+
+  const protocolError = protocolVersionError(body);
+  if (protocolError) {
+    sendRpcError(res, 400, -32602, protocolError);
+    return;
   }
 
   try {

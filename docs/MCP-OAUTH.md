@@ -4,6 +4,12 @@
 
 The MCP transport and OAuth authorization-code flow are implemented and tested on loopback HTTP with the official MCP TypeScript SDK. They are not deployed or verified at `https://matrix.remradar.com/mcp` by this change. Production activation requires founder approval and live verification.
 
+## Protocol compatibility and shared brain
+
+The installed `@modelcontextprotocol/sdk` is 1.32.3. Its supported protocol revisions are `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`, and `2024-10-07`. The requested `2026-07-28` revision is not supported by this installation and is explicitly rejected with `400 -32602`; this is a blocker requiring an SDK/spec upgrade and new acceptance tests. Initialization without a revision retains the SDK’s legacy negotiation behavior.
+
+MCP tool execution now delegates to the same shared brain service used by the REST adapters. The registry contains 24 tools, including workspace-scoped project, agent, task, memory, approval, integration, and channel-capability contracts. Approval reads require `admin`; no external approval-decision tool was added.
+
 ## Environment
 
 Use the platform secret manager for private values. Do not commit keys, tokens, passwords, or client secrets.

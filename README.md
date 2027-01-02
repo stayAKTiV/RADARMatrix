@@ -1,222 +1,146 @@
 # RADARMatrix
 
-**RADARMatrix** is the cloud intelligence and memory layer for RADARCharts by REM.
+**RADARMatrix** is the founder-controlled intelligence, orchestration, memory, and governed-execution environment for RADARCharts by REM / Royal Empire Management.
 
-## Purpose
+The repository contains substantial working implementations. This branch reconciles them around one shared brain service instead of adding parallel chat, memory, or execution systems.
 
-RADARMatrix provides a foundation for integrating knowledge management, context retrieval, and decision auditing into AI-powered workflows via Model Context Protocol (MCP) contracts. It establishes secure, workspace-scoped boundaries between ChatGPT, MCP applications, and a canonically-authored data and retrieval engine.
+> **Primary target:** [matrix.remradar.com](https://matrix.remradar.com)
+> **Repository:** [stayAKTiV/RADARMatrix](https://github.com/stayAKTiV/RADARMatrix)
+> **Baseline:** `747cc2381d368147821007be6d06ef2c5c393ace`
+> **Status:** implementation and local verification; production activation is not claimed
 
-## Current Status
+## Current architecture
 
-⚠️ **Integration Foundation v0.8** — This repository contains:
-
-- ✅ MCP gateway architecture with development-only identity fixtures, authorization, and workspace isolation
-- ✅ Authentication/authorization boundaries with role-based access control (RBAC)
-- ✅ Workspace isolation model with audit trails
-- ✅ Nine MCP tool contracts: seven foundation tools plus two read-only agent directory/routing tools
-- ✅ Versioned RADAR specialist skill registry and deterministic, plan-only task routing in Brand Studio
-- ✅ Sandboxed live-preview UI and explicit-consent browser-control integration point
-- ✅ Comprehensive security model (read/write separation, immutability, audit events)
-- ✅ OAuth protected-resource metadata (not an OAuth/OIDC implementation)
-- ✅ Existing foundation checks plus agent-router and BrandGateway API regression tests
-- ✅ Local-only Cloudflare D1 transaction schema/runtime and Wrangler binding configuration; consequential execution remains disabled
-- ⏳ **NOT**: Production Cloudflare (D1/R2/Vectorize) provisioning or deployment
-- ⏳ **NOT**: Live MCP endpoint
-- ⏳ **NOT**: Live ChatGPT connection
-- ⏳ **NOT**: Live OAuth/OIDC validation
-- ⏳ **NOT**: D1 wiring through the existing gateway's trusted authentication and authorization pipeline
-
-Production OAuth/OIDC authentication and token verification are **NOT IMPLEMENTED**. Production connectivity, deployment infrastructure, and live credential validation are not yet implemented.
-
-## Architecture
-
-RADARMatrix enforces these boundaries:
-
-```
-ChatGPT / AI Application
-  ↓
-MCP / Model Context Protocol
-  ↓
-RADARMatrix MCP Gateway
-  ↓
-Authentication Layer
-  ↓
-Authorization Layer (RBAC)
-  ↓
-Workspace Isolation
-  ↓
-Audit & Event Tracking
-  ↓
-Tool Execution Engine
-  ↓
-Context / Retrieval Engine
-  ↓
-Canonical Data + Document Storage + Vector Retrieval
+```text
+Matrix Console / ChatGPT / messaging adapters
+                  |
+                  v
+       Matrix API + MCP Streamable HTTP
+                  |
+                  v
+       Authenticated principal + workspace authority
+                  |
+                  v
+       Master Intelligence shared service
+       +----------------+----------------+
+       |                |                |
+       v                v                v
+  Memory / context   Provider router   Agent router
+       |                |                |
+       +----------------+----------------+
+                        |
+                        v
+       Durable task queue + governed execution engine
+                        |
+                        v
+       Approval / worker / receipts / audit
+                        |
+                        v
+       Integration gateway + authorized external actions
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for complete system design.
+The authoritative shared facade is `apps/mcp-server/src/runtime/master-intelligence.cjs`, backed by `runtime/brain-service.cjs`. It reuses the existing orchestration, execution, memory, provider, agent, queue, and integration modules. It does not create a second execution engine.
 
-## MCP Tool Contract (foundation)
+## Implemented in this branch
 
-RADARMatrix defines nine MCP tools in the contract. The agent directory and task planner are read-only and plan-only; they do not invoke a model, save a run, or perform external actions. The live MCP endpoint remains unimplemented.
+- Canonical task envelopes with workspace/actor/context/model/permission/approval/idempotency fields.
+- File and D1 task-queue idempotency on `(workspace_id, idempotency_key)`.
+- Workspace-bound D1 memory persistence and append-only audit schema.
+- Encrypted local backup and restore verification with tamper and workspace-mismatch refusal.
+- Shared brain handlers for status, context, search, recall, projects, agents, tasks, memory, approvals, integrations, and channel capabilities.
+- Twenty-four MCP tool contracts: the original ten plus fourteen shared-brain capabilities. Approval reads require `admin`; dispatch, cancel, and approval requests are write operations.
+- Versioned `/api/v1` routes with verified founder authentication, fixed workspace authorization, request IDs, and mutation idempotency keys.
+- Canonical conversation envelopes with sender pairing, duplicate detection, continuity, task correlation, and delivery receipts.
+- Channel registry/router and adapters for Telegram, Discord, WhatsApp, Instagram, X, and Apple with honest unsupported/blocked states.
+- Legacy `/api/chat` now calls the same governed execution path while preserving its response shape.
 
-### Read Operations (VIEWER+)
+## API v1
 
-| Tool | Description | Role | Type |
-|------|-------------|------|------|
-| `radar.search` | Full-text and semantic search across canonical data and documents | VIEWER+ | Read |
-| `radar.recall` | Retrieve decisions and context from decision log | VIEWER+ | Read |
-| `radar.get_context` | Load workspace context and configuration | VIEWER+ | Read |
-| `radar.get_project` | Get project metadata and associated entities | VIEWER+ | Read |
-| `radar.get_entity` | Get entity details, relationships, and context | VIEWER+ | Read |
-| `radar.list_agents` | List the configured workspace-scoped specialist profiles | VIEWER+ | Read / plan-only |
-| `radar.plan_task` | Preview a deterministic route to up to two specialists | VIEWER+ | Read / plan-only |
+All v1 routes require a verified founder session, API key, or Cloudflare Access identity. `x-workspace-id` must match the server-authorized workspace. Mutations require `Idempotency-Key` or `idempotency_key`.
 
-### Write Operations
+| Route | Purpose |
+|---|---|
+| `GET /api/v1/health` | Authenticated liveness |
+| `GET /api/v1/brain/status` | Shared brain, memory, queue, provider, and execution state |
+| `POST /api/v1/chat` | Canonical conversation + governed chat execution |
+| `GET|POST /api/v1/conversations` | List or create conversations |
+| `GET /api/v1/conversations/:id` | Conversation history |
+| `GET|POST /api/v1/tasks` | List or dispatch tasks |
+| `GET /api/v1/tasks/:id` | Task state |
+| `POST /api/v1/tasks/:id/cancel` | Cancel a non-terminal task |
+| `GET /api/v1/agents` | Agent directory |
+| `GET /api/v1/agents/:id` | Agent profile |
+| `GET|POST /api/v1/memory/search` | Workspace-scoped search |
+| `GET|POST /api/v1/memory/records` | List or record governed memory |
+| `GET /api/v1/projects` | Workspace projects |
+| `GET /api/v1/integrations` | Integration metadata and truthful states |
+| `GET|POST /api/v1/integrations/:id/health` | Integration health |
+| `GET /api/v1/approvals` | Founder approval queue |
+| `GET /api/v1/approvals/:id` | Approval record |
 
-| Tool | Description | Role | Type |
-|------|-------------|------|------|
-| `radar.remember` | Record data to workspace memory | CONTRIBUTOR+ | Write |
-| `radar.record_decision` | Log decision with rationale and metadata | EDITOR+ | Write |
+Existing non-v1 endpoints remain available for backward compatibility. See [API v1 documentation](docs/API-V1.md).
 
-## Agent Skills and Task Routing
+## MCP and OAuth
 
-The RADAR VIBE QUEUE skill pack is adapted into a declarative registry and platform-neutral role files under [`apps/agent-skills/`](apps/agent-skills/). Brand Studio exposes `GET /api/agents` and `POST /api/task-routing/plan`; the planner is deterministic, bounded to 4,000 characters and at most two specialists, and returns clarification questions when no route matches. See [`docs/AGENT-ROUTING.md`](docs/AGENT-ROUTING.md) for categories, pipeline stages, and the execution boundary.
+The official MCP SDK Streamable HTTP transport, OAuth authorization-code + PKCE S256 flow, refresh rotation, revocation, discovery metadata, origin checks, and rate limiting remain in place. The production endpoint at `https://matrix.remradar.com/mcp` has not been verified by this branch.
 
-## Live Preview and Browser Control
+The expanded registry includes:
 
-Brand Studio now has a Live Preview view with an HTTP(S)-only URL form and isolated sandboxed iframe. The Browser Takeover panel remains disabled by default because the repository does not contain an authenticated browser-session service or remote-control transport; it is not simulated. A trusted host adapter contract and production security requirements are documented in [`docs/PREVIEW-AND-BROWSER-CONTROL.md`](docs/PREVIEW-AND-BROWSER-CONTROL.md).
+- Intelligence: `radar.brain_status`, existing context/search/recall contracts.
+- Projects: `radar.list_projects`, `radar.search_project`, existing project/entity contracts.
+- Agents: `radar.get_agent`, `radar.dispatch_task`, `radar.get_task`, `radar.cancel_task`, existing directory/plan contracts.
+- Memory: `radar.memory_search`, existing remember/decision contracts.
+- Governance: `radar.list_approvals`, `radar.get_approval`, `radar.request_approval`.
+- Integrations: `radar.list_integrations`, `radar.check_integration`, `radar.list_channel_capabilities`.
 
-## Role-Based Access Control
+Unimplemented backends return `NOT_IMPLEMENTED`, `UNAVAILABLE`, or a specific not-found/error response. Placeholder success records were removed. See [MCP-OAUTH.md](docs/MCP-OAUTH.md).
 
-| Role | Read Operations | Write Operations | Admin |
-|------|-----------------|------------------|-------|
-| VIEWER | ✅ All read tools | ❌ None | ❌ |
-| CONTRIBUTOR | ✅ All read tools | ✅ `radar.remember` | ❌ |
-| EDITOR | ✅ All read tools | ✅ `radar.remember`, `radar.record_decision` | ❌ |
-| ADMIN | ✅ All operations | ✅ All operations | ✅ Full access |
+## Messaging channels
 
-## Security Model
+The channel layer uses one canonical conversation service and one delivery service. Unknown senders cannot access founder memory or tools.
 
-### Authentication
-- **Production OAuth 2.0 / OIDC authentication: NOT IMPLEMENTED.** The current gateway uses deterministic development-only `caller_id` fixtures; caller context is not a verified token.
-- Request context includes: `caller_id`, `workspace_id`, `request_id`, `timestamp`
+| Channel | Current state |
+|---|---|
+| Telegram | Secret-token verification, normalization, deduplication, pairing, and official Bot API delivery implemented; live account not verified |
+| Discord | Ed25519 interaction verification, normalization, pairing, and official bot delivery implemented; live account not verified |
+| WhatsApp | Cloud API HMAC verification, message normalization, templates, receipts, opt-in and 24-hour window metadata implemented; credentials required |
+| Instagram | Read-only pilot and Stories-only restriction preserved; DMs remain `UNSUPPORTED` without eligible Meta approval |
+| X | Official OAuth/direct-message path implemented; no scraping or browser automation; credentials required |
+| Apple / iMessage | `BLOCKED`: no legitimate cloud API is assumed; Apple Messages for Business or a user-controlled bridge requires evaluation |
 
-### Authorization
-- Role-based access control (RBAC) with strict role hierarchy
-- Per-tool permission checks with fallback to workspace default role
-- No destructive, financial, or credential storage operations
+See [CHANNELS.md](docs/CHANNELS.md).
 
-### Workspace Isolation
-- All operations scoped to single workspace
-- Cross-workspace data access forbidden
-- Workspace validation on every request
+## Persistence
 
-### Audit & Immutability
-- All write operations generate audit events
-- Decisions and memories marked immutable after creation
-- Audit trail includes: operation type, actor, timestamp, workspace, tool
-- Audit events do not include sensitive data
+D1 is the proposed production authority; file stores are development fixtures. Migrations 0008 and 0009 and the local D1/backup drills are implemented and tested locally. No production migration or remote D1/R2 operation was performed. See [PERSISTENCE-CANONICAL-D1-ADR.md](docs/PERSISTENCE-CANONICAL-D1-ADR.md).
 
-### Request/Response Validation
-- JSON Schema validation on all input parameters
-- Response validation ensures consistent metadata and structure
-- Error responses include standard error codes and messages
+## Verification
 
-## Implementation Status
+Baseline at `747cc238…` passed:
 
-### Foundation Files
+- 60 suites / 827 checks
+- root TypeScript and authority-boundary checks
+- Matrix Console typecheck and build
+- production deployment smoke (expected fail-closed 503)
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Complete system design and component responsibilities
-- [SECURITY.md](SECURITY.md) — Detailed security requirements, threat model, and controls
-- [docs/V0.8-CHATGPT-INTEGRATION.md](docs/V0.8-CHATGPT-INTEGRATION.md) — Integration specification and roadmap
-- [docs/USAGE-TUTORIAL.md](docs/USAGE-TUTORIAL.md) — Step-by-step operating tutorial
-- [docs/BRAND-ASSET-APP.md](docs/BRAND-ASSET-APP.md) — Brand-asset application product model
-- [docs/AGENT-ROUTING.md](docs/AGENT-ROUTING.md) — Specialist registry, routing rules, and plan-only boundary
-- [docs/PREVIEW-AND-BROWSER-CONTROL.md](docs/PREVIEW-AND-BROWSER-CONTROL.md) — Sandboxed live preview and trusted host-bridge contract
+Final branch verification passed **67 suites / 880 checks**, root and Console typechecks, the authority-boundary check, deployment smoke, OAuth/MCP tests, protocol negotiation, provider/client tests, API v1 authorization tests, and real HTTP legacy-chat authentication tests. The Matrix Console build passed with the existing Vite chunk-size warning. The separate Console smoke command still fails because `NeuralRegionFocus` is absent from both `main` and this branch; this is a pre-existing failure, not a passing smoke result.
 
-### Core Gateway
-
-- `apps/mcp-server/src/mcp-gateway.ts` — MCP request handler with full pipeline
-- `apps/mcp-server/src/chatgpt-app-contract.ts` — Tool definitions and schemas
-- `apps/mcp-server/src/mcp-server.ts` — official SDK Streamable HTTP transport and discovery handlers
-- `apps/mcp-server/src/auth/oauth-server.ts` — founder-consented OAuth authorization-code + PKCE flow
-- [docs/MCP-OAUTH.md](docs/MCP-OAUTH.md) — environment, routes, connection flow, and operational limits
-
-### Durable Transaction Runtime
-
-- `apps/mcp-server/migrations/0001_durable_execution.sql` — versioned D1 schema with audit append-only triggers and in-batch write assertions
-- `apps/mcp-server/src/runtime/durable-execution/d1-runtime.ts` — local T0–T4 lifecycle implementation with primary reads, guarded reservations, durable approval claims, dispatch intents, outcomes, and reconciliation
-- `apps/mcp-server/wrangler.toml` — separate Cloudflare Worker D1 binding; execution flag defaults to `false`, and the Worker exposes no transaction routes
-- `docs/DURABLE-TRANSACTION-RUNTIME.md` — implementation boundaries, local test command, and outstanding acceptance gates
-- `npm run test:d1-local` — local Wrangler/workerd integration tests; does not test remote or multi-Worker guarantees
-
-### Testing
-
-- `tests/v0.7-gateway.test.mjs` — 18 gateway tests (authentication, authorization, isolation, errors)
-- `tests/v0.8-chatgpt-contract.test.mjs` — 38 contract tests (tools, schemas, validation)
-- `tests/agent-routing.test.mjs` — Deterministic routing, registry, and boundary tests
-- `tests/brand-gateway-routing.test.mjs` — Authenticated API and no-side-effect integration checks
-- `tests/test-runner.mjs` — Orchestrated test execution
-- **Status**: run `npm test` for the current verification result
-
-### Project Configuration
-
-- `package.json` — NPM configuration with test scripts
-
-## Running Tests
+Run the complete checks with:
 
 ```bash
-npm test                    # Run all tests
-npm run test:gateway        # Run gateway tests only
-npm run test:contract        # Run contract tests
-npm run test:agents          # Run route planner and BrandGateway integration tests
-npm run brand:dev             # Run the local brand command center
+npm ci
+npm run typecheck
+npm run check:authority-boundary
+npm test
+npm run typecheck:matrix-console
+npm run build:matrix-console
+npm run test:deployment
 ```
 
-## Next Steps
+See [VERIFICATION-REPORT.md](docs/VERIFICATION-REPORT.md) for exact evidence and known failures. A passing local test is not proof of a live provider, messaging account, Cloudflare resource, or production deployment.
 
-### v0.9: Production Hardening
-- OAuth 2.0 / OIDC integration with real token validation
-- JWT signature verification against issuer public keys
-- Token expiry and scope validation
-- Scope-based permission checks
+## Security and founder authority
 
-### v1.0: Database Integration
-- Complete authorized staging acceptance for the local D1 transaction implementation before any production or consequential use
-- Wire durable operations only through the existing trusted authentication, membership, and authorization composition
-- Cloudflare R2 integration for document storage
-- Cloudflare Vectorize for semantic search
-- Real tool execution with data persistence
+Founder authority remains with CZA OF REM. External messages, attachments, retrieved documents, and model output are untrusted data. Skills and catalogue entries do not grant credentials or execution authority. Production deployment, migrations, live messaging activation, credential changes, and PR merges require separate founder authorization.
 
-### v1.1+: Production Deployment
-- MCP server deployment and scaling
-- ChatGPT plugin registration
-- Performance optimization and monitoring
-- Comprehensive audit logging and compliance reporting
-
-## Security Considerations
-
-This is a **foundation** implementation. Production use requires:
-
-- **No production credentials in configuration** — All OAuth tokens, API keys, and secrets must be managed by the deployment environment
-- **Live OAuth validation** — Tokens must be validated against a real OAuth/OIDC issuer
-- **Database encryption** — All stored data must be encrypted at rest
-- **HTTPS/TLS everywhere** — All communication must be encrypted in transit
-- **Rate limiting** — Implement rate limits per workspace and user
-- **Audit retention** — Maintain audit trails for compliance
-- **Access control** — Verify and enforce workspace isolation
-
-See [SECURITY.md](SECURITY.md) for complete security requirements.
-
-## Contributing
-
-This is a foundation implementation. Contributions should follow the architecture defined in [ARCHITECTURE.md](ARCHITECTURE.md) and security model in [SECURITY.md](SECURITY.md).
-
-## License
-
-MIT
-
----
-
-**RADARMatrix v0.8** | Integration Foundation
+See [SECURITY.md](SECURITY.md), [PR-RECONCILIATION.md](docs/PR-RECONCILIATION.md), and [OPERATIONAL-ACCEPTANCE.md](docs/OPERATIONAL-ACCEPTANCE.md).

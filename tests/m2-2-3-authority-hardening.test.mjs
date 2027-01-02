@@ -413,7 +413,7 @@ test("C6: a caller cannot turn a write tool into a read tool (or vice versa) aft
     // (deriveActorAuthority is pure over its argument, so a direct
     // derivation over the MUTATED original sees the relabeling —
     // the grant path never uses that argument.)
-    const authority = deriveActorAuthority(contributor, TEST_REGISTRY);
+    const authority = deriveActorAuthority(contributor, { "radar.remember": entry });
     assert.ok(authority);
     assert.equal(authority.actor_can_write, false, "the pure derivation sees the mutated argument");
     assert.ok(

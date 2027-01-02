@@ -75,6 +75,12 @@ try {
 
   const unauth = await fetch(`http://127.0.0.1:${port}/api/tools/approvals`);
   check('R1: the approval surface requires authentication', unauth.status === 401);
+  const unauthChat = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ message: 'must not execute anonymously' }),
+  });
+  check('R1b: legacy chat requires founder authentication', unauthChat.status === 401);
 
   const invalid = await call('POST', '/api/tools/request', {
     tool: 'radar.browser_automation',
